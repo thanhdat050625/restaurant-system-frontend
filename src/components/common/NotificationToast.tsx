@@ -8,7 +8,7 @@ import {
   CreditCard,
   ShieldAlert,
   ShoppingBag,
-  Sparkles,
+  Smile,
   UserCheck,
   UtensilsCrossed,
   X,
@@ -154,7 +154,7 @@ function getPopupConfig(type: NotificationType) {
     case 'AUTH_DAILY_LOGIN':
     case 'AUTH_WELCOME':
       return {
-        icon: Sparkles,
+        icon: Smile,
         badgeText: 'FoodHub',
         accentBorder: 'border-l-4 border-l-primary',
         iconBg: 'bg-orange-100 text-orange-700 dark:bg-orange-950/70 dark:text-orange-300',

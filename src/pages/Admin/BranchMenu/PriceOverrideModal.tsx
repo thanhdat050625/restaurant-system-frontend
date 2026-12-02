@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Modal from '../../../components/ui/Modal';
 import { IBranchMenuItem } from '../../../types/admin/branch-menu.type';
 import {
-  Sparkles,
+  Tag,
   Check,
   Building2,
   TrendingUp,
@@ -182,7 +182,7 @@ const PriceOverrideModal: React.FC<PriceOverrideModalProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-sm text-gray-900 flex items-center gap-1.5">
                   Thiết lập giá riêng cho cơ sở này
-                  <Sparkles size={14} className="text-amber-500" />
+                  <Tag size={14} className="text-amber-500" />
                 </span>
                 {isCustomPrice && currentEnteredPrice > 0 && (
                   <span className="text-xs font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md">

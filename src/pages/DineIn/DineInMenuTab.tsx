@@ -8,7 +8,7 @@ import {
   UtensilsCrossed,
   Clock,
   Trash2,
-  Sparkles,
+  Flame,
   MessageSquare,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -271,7 +271,7 @@ export const DineInMenuTab: React.FC<DineInMenuTabProps> = ({
                   )}
                   {item.isFeatured && (
                     <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-amber-500 text-white text-[10px] font-bold inline-flex items-center gap-0.5 shadow-xs">
-                      <Sparkles size={10} />
+                      <Flame size={10} />
                       Hot
                     </span>
                   )}

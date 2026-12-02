@@ -13,7 +13,7 @@ import {
   ShoppingBag,
   Clock,
   Flame,
-  Sparkles,
+  BellRing,
   AlertCircle,
   Building2,
   CheckCircle2,
@@ -518,7 +518,7 @@ export const KitchenDashboard: React.FC = () => {
 
           <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 shadow-xs space-y-1">
             <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
-              <Sparkles size={13} /> Đã xong (READY)
+              <BellRing size={13} /> Đã xong (READY)
             </span>
             <p className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300">
               {summary.readyCount}

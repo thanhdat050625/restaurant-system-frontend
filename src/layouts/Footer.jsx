@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom';
-import { Share2, Camera, MessageCircle, Video, MapPin, Phone, Mail, ArrowUp } from 'lucide-react';
+import { MapPin, Phone, Mail, ArrowUp } from 'lucide-react';
 import { scrollToTop } from '../utils/helpers';
+import { useAuth } from '../features/auth/AuthContext';
 
 const Footer = () => {
+  const { isAuthenticated, logout } = useAuth();
+
   return (
     <footer className="bg-dark text-white relative overflow-hidden">
       {/* Decorative gradient */}
@@ -20,25 +23,9 @@ const Footer = () => {
                 Food<span className="text-primary">Hub</span>
               </span>
             </Link>
-            <p className="text-text-light text-sm leading-relaxed mb-6">
+            <p className="text-text-light text-sm leading-relaxed">
               Hương vị đỉnh cao, trải nghiệm tuyệt vời. Đặt món trước hoặc đặt bàn thưởng thức tại nhà hàng.
             </p>
-            <div className="flex gap-3">
-              {[
-                { icon: Share2, href: '#' },
-                { icon: Camera, href: '#' },
-                { icon: MessageCircle, href: '#' },
-                { icon: Video, href: '#' },
-              ].map((social, i) => (
-                <a
-                  key={i}
-                  href={social.href}
-                  className="w-10 h-10 bg-dark-card hover:bg-primary rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110"
-                >
-                  <social.icon size={18} />
-                </a>
-              ))}
-            </div>
           </div>
 
           {/* Quick Links */}
@@ -50,7 +37,6 @@ const Footer = () => {
                 { to: '/reservation', label: 'Đặt bàn' },
                 { to: '/about', label: 'Về chúng tôi' },
                 { to: '/contact', label: 'Liên hệ' },
-                { to: '/login', label: 'Đăng nhập' },
               ].map(link => (
                 <li key={link.to}>
                   <Link to={link.to} className="text-text-light hover:text-primary text-sm transition-colors duration-300">
@@ -58,6 +44,21 @@ const Footer = () => {
                   </Link>
                 </li>
               ))}
+              <li>
+                {isAuthenticated ? (
+                  <button
+                    type="button"
+                    onClick={logout}
+                    className="text-text-light hover:text-primary text-sm transition-colors duration-300"
+                  >
+                    Đăng xuất
+                  </button>
+                ) : (
+                  <Link to="/login" className="text-text-light hover:text-primary text-sm transition-colors duration-300">
+                    Đăng nhập
+                  </Link>
+                )}
+              </li>
             </ul>
           </div>
 

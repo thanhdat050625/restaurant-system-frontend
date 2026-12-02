@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { ITable } from '../../types/admin/table.type';
-import { Users, Lock, CheckCircle2, AlertTriangle, Sparkles, Coffee, QrCode } from 'lucide-react';
+import { Users, Lock, CheckCircle2, AlertTriangle, Info, Coffee, QrCode } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export interface TableMapProps {
@@ -153,7 +153,7 @@ export const TableMap: React.FC<TableMapProps> = ({
 
         {mode === 'customer' && (
           <div className="text-text-secondary dark:text-gray-400 font-medium flex items-center gap-1.5">
-            <Sparkles size={14} className="text-primary" />
+            <Info size={14} className="text-primary" />
             <span>Click vào các bàn màu xanh để chọn (có thể ghép tối đa 5 bàn, giữ trong 10 phút)</span>
           </div>
         )}

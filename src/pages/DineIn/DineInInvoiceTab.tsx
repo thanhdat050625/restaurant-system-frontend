@@ -8,7 +8,6 @@ import {
   ChefHat,
   Users,
   XCircle,
-  Sparkles,
   BellRing,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -61,7 +60,7 @@ const kitchenStatusConfig: Record<
   READY: {
     label: 'Đã ra món',
     cls: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
-    icon: <Sparkles size={12} />,
+    icon: <BellRing size={12} />,
   },
   SERVED: {
     label: 'Đã phục vụ',

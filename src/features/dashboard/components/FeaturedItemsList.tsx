@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, ChevronRight, UtensilsCrossed, Clock } from 'lucide-react';
+import { Star, ChevronRight, UtensilsCrossed, Clock } from 'lucide-react';
 import { MenuItem } from '../../../types/menuItem.type';
 import { formatPrice } from '../../../utils/helpers';
 
@@ -18,7 +18,7 @@ export const FeaturedItemsList: React.FC<FeaturedItemsListProps> = ({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
-            <Sparkles size={20} />
+            <Star size={20} />
           </div>
           <div>
             <h2 className="text-lg font-bold text-gray-900">Món Nổi Bật Chuỗi</h2>

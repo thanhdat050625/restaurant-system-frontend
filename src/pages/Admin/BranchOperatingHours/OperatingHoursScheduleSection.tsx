@@ -1,6 +1,6 @@
 import React from 'react';
 import { IDailyOperatingHour } from '../../../types/admin/branch-operating-hours.type';
-import { Clock, Sparkles } from 'lucide-react';
+import { Clock, CalendarCheck } from 'lucide-react';
 import Select from '../../../components/ui/Select';
 
 const DAY_NAMES: Record<number, string> = {
@@ -117,7 +117,7 @@ export const OperatingHoursScheduleSection: React.FC<OperatingHoursScheduleSecti
             onClick={onApplyToAllDays}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded-lg transition-colors cursor-pointer"
           >
-            <Sparkles size={14} />
+            <CalendarCheck size={14} />
             <span>Áp dụng giờ mặc định ({openingTime} - {closingTime}) cho cả tuần</span>
           </button>
         </div>

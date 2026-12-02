@@ -1,15 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { ArrowRight, Clock, Star, CalendarCheck, ShoppingBag } from 'lucide-react';
 import PageWrapper from '../../layouts/PageWrapper';
-import MenuCard from '../../components/common/MenuCard';
 import ComboCard from '../../components/common/ComboCard';
-import ReviewCard from '../../components/common/ReviewCard';
 import Modal from '../../components/ui/Modal';
 import { menuItems } from '../../assets/data/menuData';
 import { categories } from '../../assets/data/categoryData';
-import { reviews } from '../../assets/data/restaurantData';
 import { useCart } from '../../features/menu/CartContext';
 import { formatPrice } from '../../utils/helpers';
 
@@ -18,7 +15,6 @@ const Home = () => {
   const [selectedOption, setSelectedOption] = useState(null);
   const { addItem } = useCart();
 
-  const popularItems = menuItems.filter(item => item.isPopular).slice(0, 8);
   const comboItems = menuItems.filter(item => item.isCombo);
 
   const handleAddFromModal = () => {
@@ -54,7 +50,7 @@ const Home = () => {
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-32">
           <div className="max-w-2xl">
-            <motion.div
+            <Motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8 }}
@@ -63,9 +59,9 @@ const Home = () => {
                 <span className="w-2 h-2 bg-primary rounded-full animate-pulse" />
                 Nhà hàng đang mở cửa
               </span>
-            </motion.div>
+            </Motion.div>
 
-            <motion.h1
+            <Motion.h1
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.1 }}
@@ -75,18 +71,18 @@ const Home = () => {
               <span className="gradient-text">Đỉnh Cao</span>
               <br />
               Tại FoodHub
-            </motion.h1>
+            </Motion.h1>
 
-            <motion.p
+            <Motion.p
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.2 }}
               className="text-lg text-white/80 mb-8 max-w-lg leading-relaxed"
             >
               Đặt món online giao tận nơi hoặc đặt bàn trước tại nhà hàng. Trải nghiệm ẩm thực hoàn hảo chỉ với vài cú click.
-            </motion.p>
+            </Motion.p>
 
-            <motion.div
+            <Motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.3 }}
@@ -107,10 +103,10 @@ const Home = () => {
                 <CalendarCheck size={20} />
                 Đặt Bàn
               </Link>
-            </motion.div>
+            </Motion.div>
 
             {/* Stats */}
-            <motion.div
+            <Motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.5 }}
@@ -126,14 +122,14 @@ const Home = () => {
                   <p className="text-white/60 text-sm">{stat.label}</p>
                 </div>
               ))}
-            </motion.div>
+            </Motion.div>
           </div>
         </div>
       </section>
 
       <section className="py-20 bg-light dark:bg-dark overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -145,7 +141,7 @@ const Home = () => {
             <p className="text-text-secondary dark:text-text-light max-w-xl mx-auto">
               Đặt món hoặc đặt bàn chỉ với 3 bước đơn giản
             </p>
-          </motion.div>
+          </Motion.div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-0 md:gap-0 divide-y md:divide-y-0 md:divide-x divide-light-border dark:divide-dark-border">
             {[
@@ -153,7 +149,7 @@ const Home = () => {
               { num: '02', title: 'Đặt Hàng', desc: 'Xác nhận đơn hàng, chọn giao tận nơi hoặc đặt bàn trước tại nhà hàng.' },
               { num: '03', title: 'Thưởng Thức', desc: 'Nhận món tại nhà hoặc đến nhà hàng tận hưởng không gian ẩm thực tuyệt vời.' },
             ].map((step, i) => (
-              <motion.div
+              <Motion.div
                 key={i}
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -169,7 +165,7 @@ const Home = () => {
                   {step.title}
                 </h3>
                 <p className="text-text-secondary dark:text-text-light text-sm leading-relaxed">{step.desc}</p>
-              </motion.div>
+              </Motion.div>
             ))}
           </div>
         </div>
@@ -177,7 +173,7 @@ const Home = () => {
 
       <section className="py-16 bg-white dark:bg-dark-surface">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -196,12 +192,12 @@ const Home = () => {
               Xem tất cả
               <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
             </Link>
-          </motion.div>
+          </Motion.div>
 
           {/* Image-based category grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {categories.map((cat, i) => (
-              <motion.div
+              <Motion.div
                 key={cat.id}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -227,7 +223,7 @@ const Home = () => {
                   {/* Hover accent line */}
                   <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
                 </Link>
-              </motion.div>
+              </Motion.div>
             ))}
           </div>
         </div>
@@ -235,7 +231,7 @@ const Home = () => {
 
       <section className="py-20 bg-light dark:bg-dark">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -254,11 +250,11 @@ const Home = () => {
               Xem thực đơn
               <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
             </Link>
-          </motion.div>
+          </Motion.div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {comboItems.map((item, i) => (
-              <motion.div
+              <Motion.div
                 key={item.id}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -266,7 +262,7 @@ const Home = () => {
                 transition={{ delay: i * 0.1 }}
               >
                 <ComboCard item={item} />
-              </motion.div>
+              </Motion.div>
             ))}
           </div>
 
@@ -291,7 +287,7 @@ const Home = () => {
           <div className="absolute inset-0 bg-dark/80" />
         </div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -317,39 +313,7 @@ const Home = () => {
                 Chỉ Đặt Bàn
               </Link>
             </div>
-          </motion.div>
-        </div>
-      </section>
-
-      <section className="py-20 bg-white dark:bg-dark-surface">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-14"
-          >
-            <h2 className="text-3xl sm:text-4xl font-bold text-text-primary dark:text-white font-[family-name:var(--font-heading)] mb-4">
-              Khách Hàng <span className="text-primary">Nói Gì?</span>
-            </h2>
-            <p className="text-text-secondary dark:text-text-light max-w-xl mx-auto">
-              Hơn 10,000 khách hàng hài lòng với dịch vụ của chúng tôi
-            </p>
-          </motion.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {reviews.slice(0, 6).map((review, i) => (
-              <motion.div
-                key={review.id}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-              >
-                <ReviewCard review={review} />
-              </motion.div>
-            ))}
-          </div>
+          </Motion.div>
         </div>
       </section>
 

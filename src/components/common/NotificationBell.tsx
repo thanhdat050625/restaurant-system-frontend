@@ -13,7 +13,7 @@ import {
   Settings,
   ShieldAlert,
   ShoppingBag,
-  Sparkles,
+  Smile,
   UserCheck,
   UtensilsCrossed,
   Volume2,
@@ -137,7 +137,7 @@ function getItemVisual(type: NotificationType) {
     case 'AUTH_DAILY_LOGIN':
     case 'AUTH_WELCOME':
       return {
-        icon: Sparkles,
+        icon: Smile,
         iconClass:
           'bg-orange-100 text-orange-700 dark:bg-orange-950/70 dark:text-orange-300',
       };

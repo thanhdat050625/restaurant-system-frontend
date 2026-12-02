@@ -5,7 +5,7 @@ import {
   Flame,
   CheckCircle2,
   XCircle,
-  Sparkles,
+  BellRing,
   User,
   Receipt,
   CheckCheck,
@@ -222,7 +222,7 @@ export const KitchenDineInBatchCard: React.FC<KitchenDineInBatchCardProps> = ({
                         onClick={() => onUpdateItemStatus(item.id, 'READY')}
                         className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
                       >
-                        <Sparkles size={12} />
+                        <BellRing size={12} />
                         <span>Xong món</span>
                       </button>
                     )}
@@ -267,7 +267,7 @@ export const KitchenDineInBatchCard: React.FC<KitchenDineInBatchCardProps> = ({
               onClick={() => onUpdateBatchStatus(batch.id, 'READY')}
               className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
             >
-              <Sparkles size={14} />
+              <BellRing size={14} />
               <span>{isBatchBusy ? 'Đang cập nhật...' : 'Báo xong cả đợt'}</span>
             </button>
           )}
