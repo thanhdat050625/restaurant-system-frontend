@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../../features/auth/AuthContext';
 import { branchService } from '../../../services/admin/branchService';
 import { IBranch } from '../../../types/admin/branch.type';
@@ -27,17 +27,7 @@ const BranchOperatingHours: React.FC = () => {
   const [dailyHours, setDailyHours] = useState<IDailyOperatingHour[]>([]);
   const [capacity, setCapacity] = useState<IBranchCapacityStats | null>(null);
 
-  useEffect(() => {
-    fetchInitialBranches();
-  }, []);
-
-  useEffect(() => {
-    if (selectedBranchId) {
-      fetchBranchData();
-    }
-  }, [selectedBranchId]);
-
-  const fetchInitialBranches = async () => {
+  const fetchInitialBranches = useCallback(async () => {
     try {
       const res = await branchService.getBranches({ limit: 100 });
       const branchList = Array.isArray(res)
@@ -51,16 +41,16 @@ const BranchOperatingHours: React.FC = () => {
         setSelectedBranchId(staffBranchId);
       } else {
         setBranches(branchList);
-        if (branchList.length > 0 && !selectedBranchId) {
-          setSelectedBranchId(branchList[0].id);
+        if (branchList.length > 0) {
+          setSelectedBranchId((prev) => prev || branchList[0].id);
         }
       }
     } catch {
       toast.error('Lỗi khi tải danh sách chi nhánh');
     }
-  };
+  }, [isStaff, user]);
 
-  const fetchBranchData = async () => {
+  const fetchBranchData = useCallback(async () => {
     if (!selectedBranchId) return;
     try {
       setLoading(true);
@@ -85,7 +75,17 @@ const BranchOperatingHours: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedBranchId]);
+
+  useEffect(() => {
+    fetchInitialBranches();
+  }, [fetchInitialBranches]);
+
+  useEffect(() => {
+    if (selectedBranchId) {
+      fetchBranchData();
+    }
+  }, [selectedBranchId, fetchBranchData]);
 
   const autoSave = async (
     updates: {

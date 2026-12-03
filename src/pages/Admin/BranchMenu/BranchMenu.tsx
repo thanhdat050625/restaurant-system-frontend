@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../../features/auth/AuthContext';
 import { branchService } from '../../../services/admin/branchService';
 import { branchMenuService } from '../../../services/admin/branchMenuService';
@@ -49,17 +49,7 @@ const BranchMenu: React.FC = () => {
   const [isBulkUpdating, setIsBulkUpdating] = useState<boolean>(false);
   const [editingItem, setEditingItem] = useState<IBranchMenuItem | null>(null);
 
-  useEffect(() => {
-    fetchInitialData();
-  }, []);
-
-  useEffect(() => {
-    if (selectedBranchId) {
-      fetchBranchMenu();
-    }
-  }, [selectedBranchId, page, limit, search, categoryFilter, availabilityFilter, activeFilter]);
-
-  const fetchInitialData = async () => {
+  const fetchInitialData = useCallback(async () => {
     try {
       const [branchesRes, categoriesRes] = await Promise.all([
         branchService.getBranches({ limit: 100 }),
@@ -82,16 +72,16 @@ const BranchMenu: React.FC = () => {
       } else {
         setBranches(branchList);
         if (branchList.length > 0) {
-          setSelectedBranchId(branchList[0].id);
+          setSelectedBranchId((prev) => prev || branchList[0].id);
         }
       }
       setCategories(catList);
     } catch {
       toast.error('Lỗi khi tải thông tin chi nhánh và danh mục');
     }
-  };
+  }, [isStaff, user]);
 
-  const fetchBranchMenu = async (showSpinner = true) => {
+  const fetchBranchMenu = useCallback(async (showSpinner = true) => {
     if (!selectedBranchId) return;
 
     try {
@@ -127,7 +117,17 @@ const BranchMenu: React.FC = () => {
     } finally {
       if (showSpinner) setLoading(false);
     }
-  };
+  }, [selectedBranchId, page, limit, search, categoryFilter, availabilityFilter, activeFilter]);
+
+  useEffect(() => {
+    fetchInitialData();
+  }, [fetchInitialData]);
+
+  useEffect(() => {
+    if (selectedBranchId) {
+      fetchBranchMenu();
+    }
+  }, [selectedBranchId, fetchBranchMenu]);
 
   const handleToggleAvailability = async (item: IBranchMenuItem) => {
     const nextAvailability = !item.isAvailable;

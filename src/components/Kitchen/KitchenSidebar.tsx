@@ -3,6 +3,7 @@ import { NavLink, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../features/auth/AuthContext';
 import { branchService } from '../../services/admin/branchService';
 import ConfirmModal from '../ui/ConfirmModal';
+import SafeImage from '../common/SafeImage';
 import {
   ChefHat,
   LogOut,
@@ -65,9 +66,7 @@ const KitchenSidebar: React.FC<KitchenSidebarProps> = ({ onCloseMobile }) => {
       : 'Chưa gán chi nhánh';
   const kitchenUserName = user?.fullName ? user.fullName : 'Nhân sự bếp';
   const rawAvatar = user?.avatar ?? user?.avatarUrl;
-  const avatarSrc = rawAvatar
-    ? rawAvatar
-    : `https://ui-avatars.com/api/?name=${encodeURIComponent(kitchenUserName)}&background=FF6B35&color=fff&bold=true`;
+  const fallbackKitchenAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(kitchenUserName)}&background=FF6B35&color=fff&bold=true`;
 
   return (
     <>
@@ -135,8 +134,10 @@ const KitchenSidebar: React.FC<KitchenSidebarProps> = ({ onCloseMobile }) => {
         {/* Kitchen profile & Logout */}
         <div className="p-4 border-t border-gray-200 dark:border-slate-800 shrink-0">
           <div className="flex items-center gap-3 px-2 py-2 mb-2">
-            <img
-              src={avatarSrc}
+            <SafeImage
+              src={rawAvatar}
+              fallbackSrc={fallbackKitchenAvatar}
+              fallbackType="avatar"
               alt={kitchenUserName}
               className="w-8 h-8 rounded-full object-cover border border-gray-200 dark:border-slate-700 shadow-inner"
             />

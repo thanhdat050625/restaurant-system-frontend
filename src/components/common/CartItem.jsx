@@ -1,23 +1,18 @@
-import { motion } from 'framer-motion';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import { formatPrice } from '../../utils/helpers';
+import SafeImage from './SafeImage';
 
 const CartItem = ({ item, index, onUpdateQuantity, onRemove }) => {
   const optionPrice = item.selectedOptionPrice ? item.selectedOptionPrice : 0;
   const itemTotal = (item.price + optionPrice) * item.quantity;
 
   return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, x: -20 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: 20, height: 0 }}
-      className="flex gap-4 p-4 bg-white dark:bg-dark-surface rounded-2xl border border-light-border dark:border-dark-border hover:border-primary/30 transition-all duration-300"
-    >
+    <div className="flex gap-4 p-4 bg-white dark:bg-dark-surface rounded-2xl border border-light-border dark:border-dark-border hover:border-primary/30 transition-all duration-300">
       {/* Image */}
-      <img
+      <SafeImage
         src={item.image}
         alt={item.name}
+        fallbackType="dish"
         className="w-20 h-20 sm:w-24 sm:h-24 object-cover rounded-xl shrink-0"
       />
 
@@ -69,7 +64,7 @@ const CartItem = ({ item, index, onUpdateQuantity, onRemove }) => {
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 };
 

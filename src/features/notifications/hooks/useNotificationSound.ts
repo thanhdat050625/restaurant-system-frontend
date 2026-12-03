@@ -59,7 +59,10 @@ export function useNotificationSound() {
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const soundEnabledRef = useRef<boolean>(soundEnabled);
-  soundEnabledRef.current = soundEnabled;
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
 
   const ensureAudioContext = useCallback((): AudioContext | null => {
     if (typeof window === 'undefined') return null;
@@ -141,7 +144,9 @@ export function useNotificationSound() {
     setSoundEnabled(value);
     try {
       localStorage.setItem(SOUND_STORAGE_KEY, String(value));
-    } catch {}
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn localStorage
+    }
   }, []);
 
   const toggleSound = useCallback((): boolean => {

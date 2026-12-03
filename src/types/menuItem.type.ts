@@ -28,7 +28,7 @@ export interface CreateMenuItemInput {
   isActive?: boolean;
 }
 
-export interface UpdateMenuItemInput extends Partial<CreateMenuItemInput> {}
+export type UpdateMenuItemInput = Partial<CreateMenuItemInput>;
 
 export interface QueryMenuItemsParams {
   page?: number;

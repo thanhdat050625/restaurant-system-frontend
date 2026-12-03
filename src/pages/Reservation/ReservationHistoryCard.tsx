@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { IReservation, ReservationStatus } from '../../types/reservation.type';
 import { formatPrice } from '../../utils/helpers';
-import { formatReservationTablesText, getReservationDisplayFoodInfo } from './reservationUi';
+import { formatReservationTablesText, getReservationDisplayFoodInfo } from './reservationUtils';
 
 interface ReservationHistoryCardProps {
   reservation: IReservation;

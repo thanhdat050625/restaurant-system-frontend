@@ -122,7 +122,10 @@ export const KitchenDashboard: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [socketConnected, setSocketConnected] = useState<boolean>(false);
   const soundEnabledRef = useRef(soundEnabled);
-  soundEnabledRef.current = soundEnabled;
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
 
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
@@ -211,7 +214,10 @@ export const KitchenDashboard: React.FC = () => {
   );
 
   const fetchQueueRef = useRef(fetchQueue);
-  fetchQueueRef.current = fetchQueue;
+
+  useEffect(() => {
+    fetchQueueRef.current = fetchQueue;
+  }, [fetchQueue]);
 
   useEffect(() => {
     fetchQueue(true);

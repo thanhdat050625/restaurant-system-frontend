@@ -20,7 +20,10 @@ interface TableHoldEntry {
 export const useTableHold = (selectionKey: string) => {
   const [holds, setHolds] = useState<TableHoldEntry[]>([]);
   const holdsRef = useRef<TableHoldEntry[]>([]);
-  holdsRef.current = holds;
+
+  useEffect(() => {
+    holdsRef.current = holds;
+  }, [holds]);
 
   const clearHold = useCallback((notifyServer = true) => {
     const current = holdsRef.current;

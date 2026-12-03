@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, ImagePlus, RefreshCw, Trash2, UploadCloud } from 'lucide-react';
 import { UploadFolder, uploadService } from '../../services/uploadService';
+import SafeImage from './SafeImage';
 
 const ACCEPTED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
@@ -197,9 +198,10 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
                   : 'w-full sm:w-32 h-32 sm:h-24 rounded-xl'
               }`}
             >
-              <img
+              <SafeImage
                 src={previewUrl}
                 alt={label}
+                fallbackType={variant === 'avatar' ? 'avatar' : 'dish'}
                 className="w-full h-full object-cover"
               />
               {isUploading && (

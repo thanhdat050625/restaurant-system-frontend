@@ -3,6 +3,7 @@ import { NavLink, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../features/auth/AuthContext';
 import { branchService } from '../../services/admin/branchService';
 import ConfirmModal from '../ui/ConfirmModal';
+import SafeImage from '../common/SafeImage';
 import {
   BookOpenCheck,
   LogOut,
@@ -75,9 +76,7 @@ const StaffSidebar: React.FC<StaffSidebarProps> = ({ onCloseMobile }) => {
       : 'Chưa gán chi nhánh';
   const staffName = user?.fullName ? user.fullName : 'Nhân viên';
   const rawAvatar = user?.avatar ?? user?.avatarUrl;
-  const avatarSrc = rawAvatar
-    ? rawAvatar
-    : `https://ui-avatars.com/api/?name=${encodeURIComponent(staffName)}&background=3B82F6&color=fff&bold=true`;
+  const fallbackStaffAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(staffName)}&background=3B82F6&color=fff&bold=true`;
 
   return (
     <>
@@ -144,8 +143,10 @@ const StaffSidebar: React.FC<StaffSidebarProps> = ({ onCloseMobile }) => {
         {/* Staff profile & Logout */}
         <div className="p-4 border-t border-gray-200 dark:border-slate-800 shrink-0">
           <div className="flex items-center gap-3 px-3 py-2 mb-2">
-            <img
-              src={avatarSrc}
+            <SafeImage
+              src={rawAvatar}
+              fallbackSrc={fallbackStaffAvatar}
+              fallbackType="avatar"
               alt={staffName}
               className="w-8 h-8 rounded-full object-cover border border-gray-200 dark:border-slate-700 shrink-0"
             />

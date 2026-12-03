@@ -17,7 +17,7 @@ export interface CreateMenuCategoryInput {
   order?: number;
 }
 
-export interface UpdateMenuCategoryInput extends Partial<CreateMenuCategoryInput> {}
+export type UpdateMenuCategoryInput = Partial<CreateMenuCategoryInput>;
 
 export interface QueryMenuCategoriesParams {
   page?: number;

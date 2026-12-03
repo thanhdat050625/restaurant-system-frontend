@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import Select from '../../../components/ui/Select';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -56,11 +56,7 @@ const MenuItemForm: React.FC<MenuItemFormProps> = ({ initialData, onSubmit, onCa
     },
   });
 
-  useEffect(() => {
-    fetchCategories();
-  }, []);
-
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     try {
       setLoadingCategories(true);
       const res = await menuCategoryService.getAll(false);
@@ -72,7 +68,11 @@ const MenuItemForm: React.FC<MenuItemFormProps> = ({ initialData, onSubmit, onCa
     } finally {
       setLoadingCategories(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchCategories();
+  }, [fetchCategories]);
 
   useEffect(() => {
     if (initialData) {

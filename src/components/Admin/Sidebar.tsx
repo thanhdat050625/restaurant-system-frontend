@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { NavLink, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../features/auth/AuthContext';
 import ConfirmModal from '../ui/ConfirmModal';
+import SafeImage from '../common/SafeImage';
 import {
   Home,
   MapPin,
@@ -50,9 +51,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
 
   const adminName = user?.fullName ? user.fullName : 'Admin';
   const rawAdminAvatar = user?.avatar ?? user?.avatarUrl;
-  const avatarSrc = rawAdminAvatar
-    ? rawAdminAvatar
-    : `https://ui-avatars.com/api/?name=${encodeURIComponent(adminName)}&background=FF6B35&color=fff&bold=true`;
+  const fallbackAdminAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(adminName)}&background=FF6B35&color=fff&bold=true`;
 
   return (
     <>
@@ -99,8 +98,10 @@ const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
 
         <div className="p-4 border-t border-gray-200 dark:border-slate-800 shrink-0">
           <div className="flex items-center gap-3 px-3 py-2 mb-2">
-            <img
-              src={avatarSrc}
+            <SafeImage
+              src={rawAdminAvatar}
+              fallbackSrc={fallbackAdminAvatar}
+              fallbackType="avatar"
               alt={adminName}
               className="w-8 h-8 rounded-full border border-gray-200 dark:border-slate-700 object-cover"
             />

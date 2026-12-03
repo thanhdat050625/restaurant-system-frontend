@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ImageUploadField from '../../components/common/ImageUploadField';
+import SafeImage from '../../components/common/SafeImage';
 import Modal from '../../components/ui/Modal';
 import { useAuth } from '../../features/auth/AuthContext';
 import { AuthUser } from '../../features/auth/types/auth.type';
@@ -239,7 +240,6 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
   const fallbackAvatar = buildFallbackAvatar(
     fullName.trim().length > 0 ? fullName.trim() : getDisplayName(user),
   );
-  const previewSrc = trimmedAvatar.length > 0 ? trimmedAvatar : fallbackAvatar;
 
   const fullNameInvalid = Boolean(touched.fullName && errors.fullName);
   const phoneInvalid = Boolean(touched.phone && errors.phone);
@@ -274,8 +274,10 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
         {/* Xem trước ảnh đại diện */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-2xl bg-light dark:bg-dark-card border border-light-border dark:border-dark-border">
           <div className="relative w-16 h-16 rounded-2xl overflow-hidden ring-2 ring-primary/30 shrink-0 bg-white dark:bg-dark-surface">
-            <img
-              src={previewSrc}
+            <SafeImage
+              src={trimmedAvatar}
+              fallbackSrc={fallbackAvatar}
+              fallbackType="avatar"
               alt={fullName.trim().length > 0 ? fullName.trim() : getDisplayName(user)}
               className="w-full h-full object-cover"
             />

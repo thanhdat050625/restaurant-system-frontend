@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { CheckCircle2, Info, LayoutGrid, Timer, X } from 'lucide-react';
-import { ui, SectionTitle, StepActions } from './reservationUi';
+import { SectionTitle, StepActions } from './reservationUi';
+import { ui } from './reservationUtils';
 import TableMap from '../../components/table/TableMap';
 import { ITable } from '../../types/admin/table.type';
 import { tableService } from '../../services/admin/tableService';
@@ -52,10 +53,12 @@ export const ReservationTableStep: React.FC<ReservationTableStepProps> = ({
   const [tables, setTables] = useState<ITable[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
 
   const tablesRef = useRef<ITable[]>([]);
-  tablesRef.current = tables;
+  useEffect(() => {
+    tablesRef.current = tables;
+  }, [tables]);
 
   // 1. Tải sơ đồ bàn theo đúng khung giờ khách chọn
   const fetchTables = useCallback(
@@ -90,7 +93,9 @@ export const ReservationTableStep: React.FC<ReservationTableStepProps> = ({
   );
 
   const fetchTablesRef = useRef(fetchTables);
-  fetchTablesRef.current = fetchTables;
+  useEffect(() => {
+    fetchTablesRef.current = fetchTables;
+  }, [fetchTables]);
 
   useEffect(() => {
     fetchTables(true);

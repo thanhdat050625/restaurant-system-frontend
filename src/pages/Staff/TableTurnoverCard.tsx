@@ -46,7 +46,7 @@ export const TableTurnoverCard: React.FC<TableTurnoverCardProps> = ({
   isUpdating,
 }) => {
   const [showConfirmLeave, setShowConfirmLeave] = useState(false);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
 
   // Timer đếm giây chạy liên tục khi bàn đang DIRTY
   useEffect(() => {

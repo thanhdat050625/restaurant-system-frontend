@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Modal from '../../../components/ui/Modal';
+import SafeImage from '../../../components/common/SafeImage';
 import { IBranchMenuItem } from '../../../types/admin/branch-menu.type';
 import {
   Tag,
@@ -99,9 +100,10 @@ const PriceOverrideModal: React.FC<PriceOverrideModalProps> = ({
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="flex items-center gap-3.5 p-3.5 bg-gray-50/80 rounded-xl border border-gray-200/80">
-          <img
-            src={item.menuItem?.imageUrl || 'https://placehold.co/100x100?text=Food'}
+          <SafeImage
+            src={item.menuItem?.imageUrl}
             alt={item.menuItem?.name}
+            fallbackType="dish"
             className="w-16 h-16 rounded-xl object-cover ring-2 ring-white shadow-xs shrink-0"
           />
           <div className="min-w-0 flex-1">

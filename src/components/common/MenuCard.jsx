@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { Star, Clock, Plus, ShoppingBag } from 'lucide-react';
 import { useCart } from '../../features/menu/CartContext';
 import { formatPrice } from '../../utils/helpers';
+import SafeImage from './SafeImage';
 
 const MenuCard = ({ item, onQuickView }) => {
   const [isHovered, setIsHovered] = useState(false);
@@ -21,7 +22,7 @@ const MenuCard = ({ item, onQuickView }) => {
   };
 
   return (
-    <motion.div
+    <Motion.div
       layout
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
@@ -34,9 +35,10 @@ const MenuCard = ({ item, onQuickView }) => {
     >
       {/* Image */}
       <div className="relative overflow-hidden h-48 sm:h-52">
-        <img
+        <SafeImage
           src={item.image}
           alt={item.name}
+          fallbackType="dish"
           className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
@@ -61,13 +63,13 @@ const MenuCard = ({ item, onQuickView }) => {
         </div>
 
         {/* Quick add button */}
-        <motion.button
+        <Motion.button
           animate={{ opacity: isHovered ? 1 : 0, scale: isHovered ? 1 : 0.8 }}
           onClick={handleAddToCart}
           className="absolute bottom-3 right-3 w-10 h-10 bg-primary hover:bg-primary-dark text-white rounded-full flex items-center justify-center shadow-lg transition-colors duration-300"
         >
           {isAdding ? <ShoppingBag size={18} className="animate-pulse" /> : <Plus size={20} />}
-        </motion.button>
+        </Motion.button>
       </div>
 
       {/* Content */}
@@ -118,7 +120,7 @@ const MenuCard = ({ item, onQuickView }) => {
           </div>
         </div>
       </div>
-    </motion.div>
+    </Motion.div>
   );
 };
 

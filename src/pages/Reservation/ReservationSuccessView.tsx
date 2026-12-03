@@ -18,7 +18,7 @@ import PageWrapper from '../../layouts/PageWrapper';
 import PageHero from '../../components/ui/PageHero';
 import { IReservation } from '../../types/reservation.type';
 import { formatPrice } from '../../utils/helpers';
-import { formatReservationTablesText, ui } from './reservationUi';
+import { formatReservationTablesText, ui } from './reservationUtils';
 
 const HERO_IMAGE = 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1920';
 

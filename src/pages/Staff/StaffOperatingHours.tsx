@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../features/auth/AuthContext';
 import { branchService } from '../../services/admin/branchService';
 import {
@@ -24,15 +24,7 @@ const StaffOperatingHours: React.FC = () => {
   const [dailyHours, setDailyHours] = useState<IDailyOperatingHour[]>([]);
   const [capacity, setCapacity] = useState<IBranchCapacityStats | null>(null);
 
-  useEffect(() => {
-    if (branchId) {
-      fetchData();
-    } else {
-      setLoading(false);
-    }
-  }, [branchId]);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     if (!branchId) return;
     try {
       setLoading(true);
@@ -57,7 +49,15 @@ const StaffOperatingHours: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [branchId]);
+
+  useEffect(() => {
+    if (branchId) {
+      fetchData();
+    } else {
+      setLoading(false);
+    }
+  }, [branchId, fetchData]);
 
   const autoSave = async (
     updates: {

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '../../components/ui/Modal';
+import SafeImage from '../../components/common/SafeImage';
 import { dineInService } from '../../services/dineInService';
 import {
   IDineInMenuItem,
@@ -257,18 +258,18 @@ export const DineInMenuTab: React.FC<DineInMenuTabProps> = ({
                 }`}
               >
                 <div className="w-24 h-24 rounded-xl overflow-hidden bg-gray-100 dark:bg-slate-800 shrink-0 relative">
-                  {item.imageUrl ? (
-                    <img
-                      src={item.imageUrl}
-                      alt={item.name}
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-gray-400">
-                      <UtensilsCrossed size={24} />
-                    </div>
-                  )}
+                  <SafeImage
+                    src={item.imageUrl}
+                    alt={item.name}
+                    fallbackType="dish"
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                    fallbackNode={
+                      <div className="w-full h-full flex items-center justify-center text-gray-400">
+                        <UtensilsCrossed size={24} />
+                      </div>
+                    }
+                  />
                   {item.isFeatured && (
                     <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-amber-500 text-white text-[10px] font-bold inline-flex items-center gap-0.5 shadow-xs">
                       <Flame size={10} />

@@ -12,7 +12,7 @@ import { ReservationQRModal } from '../Reservation/ReservationQRModal';
 import { ReservationDetailModal } from '../Reservation/ReservationDetailModal';
 import { OrderFoodModal } from '../Reservation/OrderFoodModal';
 import TableQRModal, { TableQRTarget } from '../../components/table/TableQRModal';
-import { buildTableQrTarget } from '../Reservation/reservationUi';
+import { buildTableQrTarget } from '../Reservation/reservationUtils';
 import ConfirmModal from '../../components/ui/ConfirmModal';
 
 export const ProfileReservationsTab: React.FC = () => {

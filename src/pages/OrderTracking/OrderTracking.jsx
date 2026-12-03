@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import PageWrapper from '../../layouts/PageWrapper';
+import SafeImage from '../../components/common/SafeImage';
 import { formatPrice } from '../../utils/helpers';
 import { pickupOrderService } from '../../services/pickupOrderService';
 import { paymentService } from '../../services/paymentService';
@@ -326,11 +327,12 @@ const OrderTracking = () => {
               </p>
 
               <div className="p-4 bg-white border border-gray-200 rounded-2xl inline-block shadow-inner">
-                <img
+                <SafeImage
                   src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(
                     order.qrPayload || order.orderCode,
                   )}`}
                   alt="Pickup QR Code"
+                  fallbackType="qr"
                   className="w-40 h-40 mx-auto"
                 />
               </div>

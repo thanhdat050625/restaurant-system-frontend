@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { branchService } from '../../../services/admin/branchService';
 import { IBranch } from '../../../types/admin/branch.type';
 import { PaginationMeta } from '../../../types/api-response.type';
@@ -7,6 +7,7 @@ import ConfirmModal from '../../../components/ui/ConfirmModal';
 import BranchForm, { BranchFormData } from './BranchForm';
 import BranchOperatingHoursModal from './BranchOperatingHoursModal';
 import Pagination from '../../../components/common/Pagination';
+import SafeImage from '../../../components/common/SafeImage';
 import { Search, Filter, Plus, Clock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Select from '../../../components/ui/Select';
@@ -35,11 +36,7 @@ const Branches: React.FC = () => {
   const [operatingHoursBranch, setOperatingHoursBranch] = useState<IBranch | null>(null);
   const [isOperatingHoursModalOpen, setIsOperatingHoursModalOpen] = useState<boolean>(false);
 
-  useEffect(() => {
-    fetchBranches();
-  }, [page, limit, search, statusFilter]);
-
-  const fetchBranches = async (showSpinner = true) => {
+  const fetchBranches = useCallback(async (showSpinner = true) => {
     try {
       if (showSpinner) setLoading(true);
       const params: any = { page, limit };
@@ -60,7 +57,11 @@ const Branches: React.FC = () => {
     } finally {
       if (showSpinner) setLoading(false);
     }
-  };
+  }, [page, limit, search, statusFilter]);
+
+  useEffect(() => {
+    fetchBranches();
+  }, [fetchBranches]);
 
   const handlePageChange = (newPage: number) => {
     setPage(newPage);
@@ -211,17 +212,17 @@ const Branches: React.FC = () => {
                     <tr key={branch.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
                       <td className="p-3 text-sm font-medium text-gray-900">
                         <div className="flex items-center gap-3">
-                          {branch.imageUrl ? (
-                            <img
-                              src={branch.imageUrl}
-                              alt={branch.name}
-                              className="w-11 h-11 rounded-lg object-cover border border-gray-200 shrink-0"
-                            />
-                          ) : (
-                            <div className="w-11 h-11 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400 text-xs shrink-0 font-medium">
-                              No img
-                            </div>
-                          )}
+                          <SafeImage
+                            src={branch.imageUrl}
+                            alt={branch.name}
+                            fallbackType="branch"
+                            className="w-11 h-11 rounded-lg object-cover border border-gray-200 shrink-0"
+                            fallbackNode={
+                              <div className="w-11 h-11 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400 text-xs shrink-0 font-medium">
+                                No img
+                              </div>
+                            }
+                          />
                           <span>{branch.name}</span>
                         </div>
                       </td>

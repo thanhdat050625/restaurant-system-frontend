@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 
 const pageVariants = {
   initial: { opacity: 0, y: 20 },
@@ -8,7 +8,7 @@ const pageVariants = {
 
 const PageWrapper = ({ children, className = '' }) => {
   return (
-    <motion.main
+    <Motion.main
       variants={pageVariants}
       initial="initial"
       animate="animate"
@@ -17,7 +17,7 @@ const PageWrapper = ({ children, className = '' }) => {
       className={`min-h-screen ${className}`}
     >
       {children}
-    </motion.main>
+    </Motion.main>
   );
 };
 

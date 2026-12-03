@@ -1,6 +1,6 @@
 import React from 'react';
 import { Check } from 'lucide-react';
-import { ui } from './reservationUi';
+import { ui } from './reservationUtils';
 
 const STEPS = [
   { title: 'Thời gian', description: 'Chi nhánh, ngày & giờ' },

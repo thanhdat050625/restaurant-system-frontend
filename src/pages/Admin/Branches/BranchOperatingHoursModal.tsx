@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { IBranch } from '../../../types/admin/branch.type';
 import {
   IDailyOperatingHour,
@@ -33,13 +33,7 @@ export const BranchOperatingHoursModal: React.FC<BranchOperatingHoursModalProps>
   const [dailyHours, setDailyHours] = useState<IDailyOperatingHour[]>([]);
   const [capacity, setCapacity] = useState<IBranchCapacityStats | null>(null);
 
-  useEffect(() => {
-    if (isOpen && branch) {
-      fetchData();
-    }
-  }, [isOpen, branch]);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     if (!branch) return;
     try {
       setLoading(true);
@@ -64,7 +58,13 @@ export const BranchOperatingHoursModal: React.FC<BranchOperatingHoursModalProps>
     } finally {
       setLoading(false);
     }
-  };
+  }, [branch]);
+
+  useEffect(() => {
+    if (isOpen && branch) {
+      fetchData();
+    }
+  }, [isOpen, branch, fetchData]);
 
   const handleToggleDay = (dayOfWeek: number) => {
     setDailyHours((prev) =>

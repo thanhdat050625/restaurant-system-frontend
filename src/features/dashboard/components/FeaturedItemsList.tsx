@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Star, ChevronRight, UtensilsCrossed, Clock } from 'lucide-react';
 import { MenuItem } from '../../../types/menuItem.type';
 import { formatPrice } from '../../../utils/helpers';
+import SafeImage from '../../../components/common/SafeImage';
 
 interface FeaturedItemsListProps {
   loading: boolean;
@@ -45,17 +46,17 @@ export const FeaturedItemsList: React.FC<FeaturedItemsListProps> = ({
               className="flex items-center justify-between p-2.5 rounded-xl border border-gray-100 bg-gray-50/50 hover:bg-white transition-all gap-3"
             >
               <div className="flex items-center gap-3 min-w-0">
-                {item.imageUrl ? (
-                  <img
-                    src={item.imageUrl}
-                    alt={item.name}
-                    className="w-10 h-10 rounded-lg object-cover border border-gray-200 shrink-0"
-                  />
-                ) : (
-                  <div className="w-10 h-10 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center font-bold text-xs shrink-0">
-                    <UtensilsCrossed size={16} />
-                  </div>
-                )}
+                <SafeImage
+                  src={item.imageUrl}
+                  alt={item.name}
+                  fallbackType="dish"
+                  className="w-10 h-10 rounded-lg object-cover border border-gray-200 shrink-0"
+                  fallbackNode={
+                    <div className="w-10 h-10 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center font-bold text-xs shrink-0">
+                      <UtensilsCrossed size={16} />
+                    </div>
+                  }
+                />
                 <div className="min-w-0">
                   <h4 className="text-xs font-bold text-gray-900 truncate">{item.name}</h4>
                   <p className="text-[11px] text-gray-500 flex items-center gap-1 mt-0.5">

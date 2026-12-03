@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { tableTypeService } from '../../../services/admin/tableTypeService';
 import { ITableType } from '../../../types/admin/table-type.type';
 import { PaginationMeta } from '../../../types/api-response.type';
@@ -30,11 +30,7 @@ const TableTypes: React.FC = () => {
   const [deleteTableType, setDeleteTableType] = useState<ITableType | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  useEffect(() => {
-    fetchTableTypes();
-  }, [page, limit, search, capacityFilter]);
-
-  const fetchTableTypes = async (showSpinner = true) => {
+  const fetchTableTypes = useCallback(async (showSpinner = true) => {
     try {
       if (showSpinner) setLoading(true);
       const params: any = { page, limit };
@@ -55,7 +51,11 @@ const TableTypes: React.FC = () => {
     } finally {
       if (showSpinner) setLoading(false);
     }
-  };
+  }, [page, limit, search, capacityFilter]);
+
+  useEffect(() => {
+    fetchTableTypes();
+  }, [fetchTableTypes]);
 
   const handlePageChange = (newPage: number) => {
     setPage(newPage);
