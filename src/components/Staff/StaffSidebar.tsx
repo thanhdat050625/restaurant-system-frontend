@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { NavLink, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../features/auth/AuthContext';
 import { branchService } from '../../services/admin/branchService';
+import ConfirmModal from '../ui/ConfirmModal';
 import {
   BookOpenCheck,
   LogOut,
@@ -12,36 +13,48 @@ import {
   ShoppingBag,
   CalendarCheck,
   ChefHat,
+  X,
 } from 'lucide-react';
 
-const StaffSidebar: React.FC = () => {
+interface StaffSidebarProps {
+  onCloseMobile?: () => void;
+}
+
+const StaffSidebar: React.FC<StaffSidebarProps> = ({ onCloseMobile }) => {
   const { logout, user } = useAuth();
   const navigate = useNavigate();
 
-  const initialBranchName = (user as any)?.branch?.name || (user as any)?.branchName || '';
+  const initialBranchName = user?.branch?.name ?? user?.branchName ?? '';
   const [branchName, setBranchName] = useState<string>(initialBranchName);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState<boolean>(false);
+
+  const branchId = user?.branchId ?? user?.branch?.id ?? '';
 
   useEffect(() => {
-    if ((user as any)?.branch?.name) {
-      setBranchName((user as any).branch.name);
+    if (user?.branch?.name) {
+      setBranchName(user.branch.name);
       return;
     }
 
-    const bId = (user as any)?.branchId;
-    if (bId) {
-      branchService
-        .getBranchById(bId)
-        .then((res: any) => {
-          const b = (res as any)?.data !== undefined ? (res as any).data : res;
-          if (b?.name) {
-            setBranchName(b.name);
-          }
-        })
-        .catch(() => {});
-    }
-  }, [user]);
+    if (!branchId) return;
 
-  const handleLogout = async () => {
+    let active = true;
+    branchService
+      .getBranchById(branchId)
+      .then((res) => {
+        if (active && res?.data?.name) {
+          setBranchName(res.data.name);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [user?.branch?.name, branchId]);
+
+  const handleConfirmLogout = async () => {
+    setShowLogoutConfirm(false);
     await logout();
     navigate('/login');
   };
@@ -50,103 +63,132 @@ const StaffSidebar: React.FC = () => {
     { name: 'Quản lý đặt bàn', path: '/staff/reservations', icon: <CalendarCheck size={18} /> },
     { name: 'Dọn & Xoay vòng bàn', path: '/staff/table-turnover', icon: <BrushCleaning size={18} /> },
     { name: 'Đơn mang về', path: '/staff/pickup-orders', icon: <ShoppingBag size={18} /> },
-    { name: 'Màn hình Bếp (KDS)', path: '/kitchen', icon: <ChefHat size={18} /> },
+    { name: 'Màn hình Bếp', path: '/kitchen', icon: <ChefHat size={18} /> },
     { name: 'Menu chi nhánh', path: '/staff/menu', icon: <BookOpenCheck size={18} /> },
     { name: 'Giờ & Sức chứa', path: '/staff/operating-hours', icon: <Clock size={18} /> },
   ];
 
-  const displayName = branchName || 'Đang tải cơ sở...';
-  const staffName = user?.fullName || 'Staff';
-  const rawAvatar = (user as any)?.avatar || (user as any)?.avatarUrl;
+  const displayName = branchName
+    ? branchName
+    : branchId
+      ? 'Đang tải cơ sở...'
+      : 'Chưa gán chi nhánh';
+  const staffName = user?.fullName ? user.fullName : 'Nhân viên';
+  const rawAvatar = user?.avatar ?? user?.avatarUrl;
   const avatarSrc = rawAvatar
     ? rawAvatar
     : `https://ui-avatars.com/api/?name=${encodeURIComponent(staffName)}&background=3B82F6&color=fff&bold=true`;
 
   return (
-    <aside className="w-64 bg-white border-r border-gray-200 flex flex-col h-full shadow-sm">
-      {/* Brand Header */}
-      <div className="h-16 shrink-0 flex items-center justify-between px-6 border-b border-gray-200">
-        <div>
-          <h1 className="text-lg font-bold text-gray-800 leading-tight">FoodHub Staff</h1>
-          <span className="text-[11px] font-semibold text-primary uppercase tracking-wider">Cổng nhân viên</span>
-        </div>
-      </div>
-
-      {/* Branch Badge Card */}
-      <div className="p-4 border-b border-gray-100 bg-gray-50/50">
-        <div className="flex items-center gap-2 px-3 py-2 bg-white rounded-xl border border-gray-200 shadow-sm">
-          <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
-            <Building2 size={16} />
+    <>
+      <aside className="w-64 bg-white dark:bg-slate-900 border-r border-gray-200 dark:border-slate-800 flex flex-col h-full shadow-sm transition-colors">
+        {/* Brand Header */}
+        <div className="h-16 shrink-0 flex items-center justify-between px-6 border-b border-gray-200 dark:border-slate-800">
+          <div>
+            <h1 className="text-lg font-bold text-gray-800 dark:text-white leading-tight">FoodHub Staff</h1>
+            <span className="text-[11px] font-semibold text-primary uppercase tracking-wider">Cổng nhân viên</span>
           </div>
-          <div className="min-w-0">
-            <p className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Chi nhánh làm việc</p>
-            <p className="text-xs font-bold text-gray-800 truncate" title={displayName}>
-              {displayName}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Navigation */}
-      <div className="p-4 flex-1 overflow-y-auto min-h-0 custom-scrollbar">
-        <div className="mb-4 px-2">
-          <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold">Tác vụ phục vụ</p>
-        </div>
-        <nav className="space-y-1">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-                  isActive
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-                }`
-              }
+          {onCloseMobile && (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Đóng menu điều hướng"
+              className="lg:hidden p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800"
             >
-              <span>{item.icon}</span>
-              {item.name}
-            </NavLink>
-          ))}
-        </nav>
-      </div>
+              <X size={18} />
+            </button>
+          )}
+        </div>
 
-      {/* Staff profile & Logout */}
-      <div className="p-4 border-t border-gray-200 shrink-0">
-        <div className="flex items-center gap-3 px-2 py-2 mb-2">
-          <img
-            src={avatarSrc}
-            alt={staffName}
-            className="w-9 h-9 rounded-full object-cover border border-gray-200 shadow-inner"
-          />
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-bold text-gray-800 truncate">{staffName}</p>
-            <p className="text-[11px] text-gray-400 truncate">{user?.email}</p>
+        {/* Branch Badge Card */}
+        <div className="p-4 border-b border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-900/60">
+          <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 shadow-sm">
+            <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+              <Building2 size={16} />
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] uppercase font-bold text-gray-500 dark:text-slate-400 tracking-wider">Chi nhánh làm việc</p>
+              <p className="text-xs font-bold text-gray-800 dark:text-white truncate" title={displayName}>
+                {displayName}
+              </p>
+            </div>
           </div>
         </div>
 
-        <div className="space-y-1">
-          <Link
-            to="/"
-            target="_blank"
-            className="flex items-center justify-between w-full px-3 py-1.5 text-xs text-gray-600 hover:text-primary hover:bg-gray-50 rounded-lg transition-colors"
-          >
-            <span className="flex items-center gap-2">
-              <ExternalLink size={14} />
-              Xem trang khách
-            </span>
-          </Link>
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 w-full px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 rounded-lg transition-colors font-medium cursor-pointer"
-          >
-            <LogOut size={14} />
-            Đăng xuất
-          </button>
+        {/* Navigation */}
+        <div className="p-4 flex-1 overflow-y-auto min-h-0 custom-scrollbar">
+          <div className="mb-4 px-2">
+            <p className="text-xs text-gray-500 dark:text-slate-400 uppercase tracking-wider font-semibold">Tác vụ phục vụ</p>
+          </div>
+          <nav className="space-y-1">
+            {navItems.map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                onClick={onCloseMobile}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                    isActive
+                      ? 'bg-primary text-white shadow-sm'
+                      : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white'
+                  }`
+                }
+              >
+                <span>{item.icon}</span>
+                <span>{item.name}</span>
+              </NavLink>
+            ))}
+          </nav>
         </div>
-      </div>
-    </aside>
+
+        {/* Staff profile & Logout */}
+        <div className="p-4 border-t border-gray-200 dark:border-slate-800 shrink-0">
+          <div className="flex items-center gap-3 px-2 py-2 mb-2">
+            <img
+              src={avatarSrc}
+              alt={staffName}
+              className="w-9 h-9 rounded-full object-cover border border-gray-200 dark:border-slate-700 shadow-inner"
+            />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-bold text-gray-800 dark:text-white truncate">{staffName}</p>
+              <p className="text-[11px] text-gray-500 dark:text-slate-400 truncate">{user?.email}</p>
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <Link
+              to="/"
+              target="_blank"
+              className="flex items-center justify-between w-full px-3 py-1.5 text-xs text-gray-600 dark:text-gray-300 hover:text-primary dark:hover:text-primary-light hover:bg-gray-50 dark:hover:bg-slate-800 rounded-lg transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <ExternalLink size={14} />
+                Xem trang khách
+              </span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setShowLogoutConfirm(true)}
+              className="flex items-center gap-2 w-full px-3 py-1.5 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors font-medium cursor-pointer"
+            >
+              <LogOut size={14} />
+              Đăng xuất
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <ConfirmModal
+        isOpen={showLogoutConfirm}
+        onClose={() => setShowLogoutConfirm(false)}
+        onConfirm={handleConfirmLogout}
+        title="Xác nhận đăng xuất"
+        message="Bạn có chắc chắn muốn đăng xuất khỏi cổng nhân viên?"
+        confirmText="Đăng xuất"
+        cancelText="Ở lại"
+        type="warning"
+      />
+    </>
   );
 };
 

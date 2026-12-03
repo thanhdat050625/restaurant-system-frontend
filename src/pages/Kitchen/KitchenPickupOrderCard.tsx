@@ -81,7 +81,7 @@ export const KitchenPickupOrderCard: React.FC<KitchenPickupOrderCardProps> = ({
               <Clock size={12} />
               <span>Hẹn {order.pickupTime}</span>
             </div>
-            <div className="text-[10px] text-gray-400 inline-flex items-center gap-1">
+            <div className="text-[10px] text-gray-500 dark:text-gray-400 inline-flex items-center gap-1">
               <Calendar size={10} />
               {new Date(order.pickupDate).toLocaleDateString('vi-VN')}
             </div>

@@ -125,7 +125,7 @@ export const KitchenDineInBatchCard: React.FC<KitchenDineInBatchCardProps> = ({
               <Clock size={11} />
               <span>{waitMinutes}p</span>
             </div>
-            <div className="text-[10px] text-gray-400 mt-0.5">
+            <div className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">
               {new Date(batch.createdAt).toLocaleTimeString('vi-VN', {
                 hour: '2-digit',
                 minute: '2-digit',

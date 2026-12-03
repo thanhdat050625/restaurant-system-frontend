@@ -1,8 +1,13 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
+import { Menu } from 'lucide-react';
 import NotificationBell from '../common/NotificationBell';
 
-const Topbar: React.FC = () => {
+interface TopbarProps {
+  onOpenMobileMenu?: () => void;
+}
+
+const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu }) => {
   const location = useLocation();
 
   const getPageTitle = () => {
@@ -23,19 +28,35 @@ const Topbar: React.FC = () => {
         return 'Quản lý Món ăn';
       case '/admin/branch-menu':
         return 'Quản lý Menu Chi nhánh';
+      case '/admin/pickup-orders':
+        return 'Quản lý Đơn Mang Về';
       case '/admin/operating-hours':
         return 'Quản lý Giờ & Sức chứa';
+      case '/kitchen':
+        return 'Màn hình Bếp';
       default:
         return 'Admin Portal';
     }
   };
 
   return (
-    <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 shadow-sm">
-      <div>
-        <h2 className="text-xl font-semibold text-gray-800">{getPageTitle()}</h2>
+    <header className="h-16 shrink-0 bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-slate-800 flex items-center justify-between gap-3 px-4 sm:px-6 shadow-sm transition-colors">
+      <div className="flex items-center gap-3 min-w-0">
+        {onOpenMobileMenu && (
+          <button
+            type="button"
+            onClick={onOpenMobileMenu}
+            aria-label="Mở menu điều hướng"
+            className="lg:hidden p-2 -ml-2 rounded-xl text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          >
+            <Menu size={20} />
+          </button>
+        )}
+        <h2 className="text-base sm:text-xl font-semibold text-gray-800 dark:text-white truncate">
+          {getPageTitle()}
+        </h2>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 shrink-0">
         <NotificationBell variant="staff" />
       </div>
     </header>
