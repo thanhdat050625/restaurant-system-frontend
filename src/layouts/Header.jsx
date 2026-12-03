@@ -358,7 +358,7 @@ const Header = () => {
                       )}
                       {['KITCHEN', 'STAFF', 'ADMIN'].includes(user?.role) && (
                         <Link to="/kitchen" className="flex items-center gap-2 px-4 py-3 text-sm text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
-                          <ChefHat size={16} /> Màn hình Bếp (KDS)
+                          <ChefHat size={16} /> Màn hình Bếp
                         </Link>
                       )}
                       <button
@@ -440,7 +440,7 @@ const Header = () => {
                     )}
                     {['KITCHEN', 'STAFF', 'ADMIN'].includes(user?.role) && (
                       <Link to="/kitchen" className="block px-4 py-3 rounded-xl text-sm font-medium text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
-                        Màn hình Bếp (KDS)
+                        Màn hình Bếp
                       </Link>
                     )}
                     <button onClick={logout} className="w-full text-left px-4 py-3 rounded-xl text-sm font-medium text-error hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">

@@ -39,10 +39,11 @@ export interface AuthUser {
     phone?: string | null;
     gender?: string | null;
     avatar?: string | null;
+    avatarUrl?: string | null;
     role: string;
     isActive: boolean;
     branchId?: string | null;
-    branch?: any;
+    branch?: { id?: string; name?: string } | null;
     branchName?: string;
     createdAt: string;
     updatedAt: string;
