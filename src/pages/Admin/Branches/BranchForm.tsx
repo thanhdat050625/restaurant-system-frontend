@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import Select from '../../../components/ui/Select';
+import ImageUploadField from '../../../components/common/ImageUploadField';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { IBranch, IProvince, IWard } from '../../../types/admin/branch.type';
@@ -16,6 +17,7 @@ const branchSchema = z.object({
   phone: z.string().min(10, 'Số điện thoại không hợp lệ'),
   latitude: z.number().min(-90, 'Vĩ độ phải từ -90 đến 90').max(90, 'Vĩ độ phải từ -90 đến 90'),
   longitude: z.number().min(-180, 'Kinh độ phải từ -180 đến 180').max(180, 'Kinh độ phải từ -180 đến 180'),
+  imageUrl: z.string().url('URL ảnh không hợp lệ').nullable().optional(),
   status: z.enum(['ACTIVE', 'INACTIVE', 'CLOSED']),
 });
 
@@ -49,12 +51,14 @@ const BranchForm: React.FC<BranchFormProps> = ({ initialData, onSubmit, onCancel
       phone: '',
       latitude: 0,
       longitude: 0,
+      imageUrl: null,
       status: 'ACTIVE',
     },
   });
 
   const [provinces, setProvinces] = React.useState<IProvince[]>([]);
   const [wards, setWards] = React.useState<IWard[]>([]);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const selectedProvinceCode = watch('address.provinceCode');
 
   useEffect(() => {
@@ -88,6 +92,7 @@ const BranchForm: React.FC<BranchFormProps> = ({ initialData, onSubmit, onCancel
         phone: initialData.phone,
         latitude: initialData.latitude,
         longitude: initialData.longitude,
+        imageUrl: initialData.imageUrl ?? null,
         status: initialData.status,
       });
     } else {
@@ -101,6 +106,7 @@ const BranchForm: React.FC<BranchFormProps> = ({ initialData, onSubmit, onCancel
         phone: '',
         latitude: 0,
         longitude: 0,
+        imageUrl: null,
         status: 'ACTIVE',
       });
     }
@@ -222,6 +228,24 @@ const BranchForm: React.FC<BranchFormProps> = ({ initialData, onSubmit, onCancel
       </div>
 
       <div>
+        <Controller
+          name="imageUrl"
+          control={control}
+          render={({ field }) => (
+            <ImageUploadField
+              label="Ảnh đại diện chi nhánh"
+              folder="branches"
+              value={field.value}
+              onChange={field.onChange}
+              onUploadingChange={setIsUploadingImage}
+              disabled={isLoading}
+              externalError={errors.imageUrl?.message}
+            />
+          )}
+        />
+      </div>
+
+      <div>
         <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
           Trạng thái
         </label>
@@ -249,7 +273,7 @@ const BranchForm: React.FC<BranchFormProps> = ({ initialData, onSubmit, onCancel
           <button
             type="button"
             onClick={onCancel}
-            disabled={isLoading}
+            disabled={isLoading || isUploadingImage}
             className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-200 transition-colors disabled:opacity-50 cursor-pointer"
           >
             Hủy
@@ -257,7 +281,7 @@ const BranchForm: React.FC<BranchFormProps> = ({ initialData, onSubmit, onCancel
         )}
         <button
           type="submit"
-          disabled={isLoading}
+          disabled={isLoading || isUploadingImage}
           className="px-5 py-2.5 text-sm font-semibold text-white bg-primary hover:bg-primary-dark rounded-xl shadow-xs transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer"
         >
           {isLoading && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />}

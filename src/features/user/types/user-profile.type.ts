@@ -29,6 +29,6 @@ export interface UserProfile {
 export interface UpdateUserProfileRequest {
   fullName?: string;
   phone?: string;
-  avatar?: string;
+  avatar?: string | null;
   gender?: Gender;
 }

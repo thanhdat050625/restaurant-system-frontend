@@ -21,7 +21,7 @@ export interface CreateMenuItemInput {
   description?: string;
   price: number;
   originalPrice?: number;
-  imageUrl?: string;
+  imageUrl?: string | null;
   isFeatured?: boolean;
   preparationTime?: number;
   categoryId: string;

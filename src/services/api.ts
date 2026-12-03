@@ -25,6 +25,18 @@ const apiClient = axios.create({
   },
 });
 
+apiClient.interceptors.request.use((config) => {
+  // Để trình duyệt tự gắn boundary multipart/form-data khi gửi FormData
+  if (config.data instanceof FormData && config.headers) {
+    if (typeof (config.headers as { delete?: (name: string) => void }).delete === 'function') {
+      (config.headers as { delete: (name: string) => void }).delete('Content-Type');
+    } else {
+      delete config.headers['Content-Type'];
+    }
+  }
+  return config;
+});
+
 let isRefreshing = false;
 let failedQueue: Array<{ resolve: (value?: any) => void; reject: (reason?: any) => void }> = [];
 
