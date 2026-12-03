@@ -87,28 +87,28 @@ export const KitchenDineInBatchCard: React.FC<KitchenDineInBatchCardProps> = ({
         >
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-extrabold uppercase tracking-wide">
-                <Utensils size={10} />
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-600 text-white text-xs font-extrabold uppercase tracking-wide">
+                <Utensils size={12} />
                 Tại bàn
               </span>
-              <span className="text-sm font-extrabold text-gray-900 dark:text-white">
+              <span className="text-base font-extrabold text-gray-900 dark:text-white">
                 {batch.table.tableNumber}
               </span>
-              <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">
+              <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
                 (Tầng {batch.table.floor})
               </span>
-              <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[11px] font-extrabold">
+              <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-xs font-extrabold">
                 Đợt #{batch.batchNumber}
               </span>
             </div>
 
-            <div className="flex items-center gap-3 text-[11px] text-gray-500 dark:text-gray-400 mt-1.5 flex-wrap">
+            <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400 mt-1.5 flex-wrap">
               <span className="inline-flex items-center gap-1">
-                <User size={11} />
+                <User size={13} />
                 {batch.invoice.customerName}
               </span>
               <span className="inline-flex items-center gap-1 font-mono">
-                <Receipt size={11} />
+                <Receipt size={13} />
                 {batch.invoice.invoiceCode}
               </span>
             </div>
@@ -125,7 +125,7 @@ export const KitchenDineInBatchCard: React.FC<KitchenDineInBatchCardProps> = ({
               <Clock size={11} />
               <span>{waitMinutes}p</span>
             </div>
-            <div className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">
+            <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
               {new Date(batch.createdAt).toLocaleTimeString('vi-VN', {
                 hour: '2-digit',
                 minute: '2-digit',
@@ -136,7 +136,7 @@ export const KitchenDineInBatchCard: React.FC<KitchenDineInBatchCardProps> = ({
 
         {/* Batch Note */}
         {batch.note && (
-          <div className="mx-4 mt-3 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300 font-medium">
+          <div className="mx-4 mt-3 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-sm text-amber-800 dark:text-amber-300 font-medium">
             Ghi chú chung: {batch.note}
           </div>
         )}
@@ -175,14 +175,14 @@ export const KitchenDineInBatchCard: React.FC<KitchenDineInBatchCardProps> = ({
                       </p>
                     )}
                     {isCancelled && item.cancelledReason && (
-                      <p className="text-[11px] text-red-600 dark:text-red-400 mt-0.5">
+                      <p className="text-xs text-red-600 dark:text-red-400 mt-0.5">
                         Lý do: {item.cancelledReason}
                       </p>
                     )}
                   </div>
 
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${meta.badgeCls}`}
+                    className={`px-2 py-0.5 rounded-full text-xs font-bold border shrink-0 ${meta.badgeCls}`}
                   >
                     {meta.label}
                   </span>
@@ -196,9 +196,9 @@ export const KitchenDineInBatchCard: React.FC<KitchenDineInBatchCardProps> = ({
                         type="button"
                         disabled={isItemBusy}
                         onClick={() => onRequestCancelItem(item, batchLabel)}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                        className="px-2.5 py-1 rounded-lg text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
                       >
-                        <XCircle size={12} />
+                        <XCircle size={13} />
                         <span>Hết/Hủy</span>
                       </button>
                     )}
@@ -208,9 +208,9 @@ export const KitchenDineInBatchCard: React.FC<KitchenDineInBatchCardProps> = ({
                         type="button"
                         disabled={isItemBusy}
                         onClick={() => onUpdateItemStatus(item.id, 'PREPARING')}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500 hover:bg-amber-600 text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                        className="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
                       >
-                        <Flame size={12} />
+                        <Flame size={13} />
                         <span>Nấu</span>
                       </button>
                     )}
@@ -220,9 +220,9 @@ export const KitchenDineInBatchCard: React.FC<KitchenDineInBatchCardProps> = ({
                         type="button"
                         disabled={isItemBusy}
                         onClick={() => onUpdateItemStatus(item.id, 'READY')}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                        className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
                       >
-                        <BellRing size={12} />
+                        <BellRing size={13} />
                         <span>Xong món</span>
                       </button>
                     )}
@@ -232,9 +232,9 @@ export const KitchenDineInBatchCard: React.FC<KitchenDineInBatchCardProps> = ({
                         type="button"
                         disabled={isItemBusy}
                         onClick={() => onUpdateItemStatus(item.id, 'SERVED')}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-teal-600 hover:bg-teal-700 text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                        className="px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
                       >
-                        <CheckCircle2 size={12} />
+                        <CheckCircle2 size={13} />
                         <span>Đã ra bàn</span>
                       </button>
                     )}
@@ -254,9 +254,9 @@ export const KitchenDineInBatchCard: React.FC<KitchenDineInBatchCardProps> = ({
               type="button"
               disabled={isBatchBusy}
               onClick={() => onUpdateBatchStatus(batch.id, 'PREPARING')}
-              className="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+              className="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
             >
-              <Flame size={14} />
+              <Flame size={16} />
               <span>{isBatchBusy ? 'Đang cập nhật...' : 'Nhận làm cả đợt'}</span>
             </button>
           )}
@@ -265,9 +265,9 @@ export const KitchenDineInBatchCard: React.FC<KitchenDineInBatchCardProps> = ({
               type="button"
               disabled={isBatchBusy}
               onClick={() => onUpdateBatchStatus(batch.id, 'READY')}
-              className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+              className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
             >
-              <BellRing size={14} />
+              <BellRing size={16} />
               <span>{isBatchBusy ? 'Đang cập nhật...' : 'Báo xong cả đợt'}</span>
             </button>
           )}
@@ -276,9 +276,9 @@ export const KitchenDineInBatchCard: React.FC<KitchenDineInBatchCardProps> = ({
               type="button"
               disabled={isBatchBusy}
               onClick={() => onUpdateBatchStatus(batch.id, 'SERVED')}
-              className="w-full py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+              className="w-full py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
             >
-              <CheckCheck size={14} />
+              <CheckCheck size={16} />
               <span>{isBatchBusy ? 'Đang cập nhật...' : 'Xác nhận đã ra cả đợt'}</span>
             </button>
           )}

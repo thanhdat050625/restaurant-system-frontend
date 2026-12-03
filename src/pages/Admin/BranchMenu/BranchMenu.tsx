@@ -267,10 +267,10 @@ const BranchMenu: React.FC = () => {
           <button
             onClick={handleSyncMenu}
             disabled={syncing || !selectedBranchId}
-            className="px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+            className="px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
             title="Đồng bộ món mới nhất từ thực đơn chuỗi"
           >
-            <RefreshCw size={14} className={syncing ? 'animate-spin' : ''} />
+            <RefreshCw size={15} className={syncing ? 'animate-spin' : ''} />
             <span>{syncing ? 'Đang đồng bộ...' : 'Đồng bộ món mới'}</span>
           </button>
 
@@ -278,7 +278,7 @@ const BranchMenu: React.FC = () => {
             <div className="flex items-center gap-2 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-300">
               <Building2 size={16} className="text-primary shrink-0" />
               <div className="flex flex-col">
-                <span className="text-[10px] font-bold text-gray-400 uppercase">Cơ Sở Phục Vụ</span>
+                <span className="text-xs font-bold text-gray-400 uppercase">Cơ Sở Phục Vụ</span>
                 <Select
                   tone="light"
                   variant="ghost"

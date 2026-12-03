@@ -212,7 +212,7 @@ export function showNotificationPopup(
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-2 mb-1">
                 <span
-                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide ${cfg.badgeClass}`}
+                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide ${cfg.badgeClass}`}
                 >
                   {cfg.badgeText}
                 </span>

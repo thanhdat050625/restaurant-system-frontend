@@ -390,23 +390,23 @@ export const KitchenDashboard: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-gray-900 dark:text-white flex items-center gap-2">
+            <h1 className="text-xl font-bold tracking-tight text-gray-900 dark:text-white flex items-center gap-2">
               <ChefHat className="text-primary shrink-0" size={24} />
               <span>Màn hình Bếp</span>
             </h1>
             <span
-              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${
                 socketConnected
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900/60'
                   : 'bg-red-50 text-red-600 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-900/60'
               }`}
             >
-              {socketConnected ? <Wifi size={11} /> : <WifiOff size={11} />}
+              {socketConnected ? <Wifi size={12} /> : <WifiOff size={12} />}
               {socketConnected ? 'Realtime Live' : 'Mất kết nối'}
             </span>
           </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 truncate flex items-center gap-1.5">
-            <Building2 size={13} className="text-primary shrink-0" />
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 truncate flex items-center gap-1.5">
+            <Building2 size={15} className="text-primary shrink-0" />
             <span>{activeBranchName}</span>
             {user?.fullName && <span>• {user.fullName}</span>}
           </p>
@@ -418,7 +418,7 @@ export const KitchenDashboard: React.FC = () => {
               value={selectedBranchId}
               onChange={(e) => setSelectedBranchId(e.target.value)}
               aria-label="Chọn chi nhánh cho bếp"
-              className="w-full sm:w-auto max-w-full px-3 py-2 text-xs font-semibold rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-gray-800 dark:text-gray-100 outline-none focus:border-primary cursor-pointer shadow-2xs"
+              className="w-full sm:w-auto max-w-full px-3 py-2 text-sm font-semibold rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-gray-800 dark:text-gray-100 outline-none focus:border-primary cursor-pointer shadow-2xs"
             >
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -432,9 +432,9 @@ export const KitchenDashboard: React.FC = () => {
             type="button"
             onClick={toggleTheme}
             aria-label="Đổi giao diện Sáng/Tối"
-            className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 text-xs font-semibold text-gray-700 dark:text-gray-200 inline-flex items-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
+            className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 text-sm font-semibold text-gray-700 dark:text-gray-200 inline-flex items-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
           >
-            {isDark ? <Sun size={15} className="text-amber-400" /> : <Moon size={15} className="text-slate-600" />}
+            {isDark ? <Sun size={16} className="text-amber-400" /> : <Moon size={16} className="text-slate-600" />}
             <span>{isDark ? 'Chế độ sáng' : 'Chế độ tối'}</span>
           </button>
 
@@ -442,9 +442,9 @@ export const KitchenDashboard: React.FC = () => {
             type="button"
             onClick={() => fetchQueue(false)}
             disabled={refreshing || loading}
-            className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 disabled:opacity-60 text-xs font-bold text-gray-700 dark:text-gray-200 inline-flex items-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
+            className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 disabled:opacity-60 text-sm font-semibold text-gray-700 dark:text-gray-200 inline-flex items-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
           >
-            <RefreshCw size={14} className={refreshing ? 'animate-spin text-primary' : ''} />
+            <RefreshCw size={15} className={refreshing ? 'animate-spin text-primary' : ''} />
             <span>Làm mới</span>
           </button>
         </div>
@@ -453,43 +453,43 @@ export const KitchenDashboard: React.FC = () => {
       {/* 4 KPI Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-xs space-y-1">
-          <span className="text-xs font-medium text-gray-600 dark:text-gray-300">
+          <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
             Tổng món/đơn đang xử lý
           </span>
           <p className="text-2xl font-extrabold text-gray-900 dark:text-white">
             {summary.totalActive}
           </p>
-          <span className="text-[11px] text-gray-500 dark:text-gray-400">Tại bàn &amp; Mang về</span>
+          <span className="text-xs text-gray-500 dark:text-gray-400">Tại bàn &amp; Mang về</span>
         </div>
 
         <div className="p-4 rounded-2xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50 shadow-xs space-y-1">
-          <span className="text-xs font-semibold text-blue-700 dark:text-blue-400 flex items-center gap-1">
-            <Clock size={13} /> Chờ làm (QUEUED)
+          <span className="text-sm font-semibold text-blue-700 dark:text-blue-400 flex items-center gap-1">
+            <Clock size={15} /> Chờ làm (QUEUED)
           </span>
           <p className="text-2xl font-extrabold text-blue-700 dark:text-blue-300">
             {summary.queuedCount}
           </p>
-          <span className="text-[11px] text-blue-600/80 dark:text-blue-400/80">Món mới gửi xuống</span>
+          <span className="text-xs text-blue-600/80 dark:text-blue-400/80">Món mới gửi xuống</span>
         </div>
 
         <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 shadow-xs space-y-1">
-          <span className="text-xs font-semibold text-amber-700 dark:text-amber-400 flex items-center gap-1">
-            <Flame size={13} /> Đang nấu (PREPARING)
+          <span className="text-sm font-semibold text-amber-700 dark:text-amber-400 flex items-center gap-1">
+            <Flame size={15} /> Đang nấu (PREPARING)
           </span>
           <p className="text-2xl font-extrabold text-amber-700 dark:text-amber-300">
             {summary.preparingCount}
           </p>
-          <span className="text-[11px] text-amber-600/80 dark:text-amber-400/80">Đầu bếp đang chế biến</span>
+          <span className="text-xs text-amber-600/80 dark:text-amber-400/80">Đầu bếp đang chế biến</span>
         </div>
 
         <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 shadow-xs space-y-1">
-          <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
-            <BellRing size={13} /> Đã xong (READY)
+          <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+            <BellRing size={15} /> Đã xong (READY)
           </span>
           <p className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300">
             {summary.readyCount}
           </p>
-          <span className="text-[11px] text-emerald-600/80 dark:text-emerald-400/80">Chờ phục vụ / khách nhận</span>
+          <span className="text-xs text-emerald-600/80 dark:text-emerald-400/80">Chờ phục vụ / khách nhận</span>
         </div>
       </div>
 
@@ -500,15 +500,15 @@ export const KitchenDashboard: React.FC = () => {
           {(
             [
               { value: 'ALL', label: 'Tất cả nguồn', icon: null },
-              { value: 'DINE_IN', label: `Tại bàn (${dineInBatches.length})`, icon: <Utensils size={13} /> },
-              { value: 'PICKUP', label: `Mang về (${filteredPickupOrders.length})`, icon: <ShoppingBag size={13} /> },
+              { value: 'DINE_IN', label: `Tại bàn (${dineInBatches.length})`, icon: <Utensils size={15} /> },
+              { value: 'PICKUP', label: `Mang về (${filteredPickupOrders.length})`, icon: <ShoppingBag size={15} /> },
             ] as { value: KitchenSourceFilter; label: string; icon: React.ReactNode }[]
           ).map((opt) => (
             <button
               key={opt.value}
               type="button"
               onClick={() => setSourceFilter(opt.value)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                 sourceFilter === opt.value
                   ? 'bg-primary text-white shadow-xs'
                   : 'bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700'
@@ -534,7 +534,7 @@ export const KitchenDashboard: React.FC = () => {
               key={opt.value}
               type="button"
               onClick={() => setStatusFilter(opt.value)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
                 statusFilter === opt.value
                   ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
                   : 'bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700'
@@ -561,9 +561,9 @@ export const KitchenDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => fetchQueue(true)}
-            className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <RefreshCw size={14} />
+            <RefreshCw size={15} />
             <span>Thử lại</span>
           </button>
         </div>
@@ -572,10 +572,10 @@ export const KitchenDashboard: React.FC = () => {
           <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-500 flex items-center justify-center mx-auto">
             <CheckCircle2 size={30} />
           </div>
-          <h3 className="text-base font-extrabold text-gray-900 dark:text-white">
+          <h3 className="text-lg font-bold text-gray-900 dark:text-white">
             Nhà bếp hiện đang trống đơn!
           </h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400 max-w-md mx-auto">
+          <p className="text-sm text-gray-500 dark:text-gray-400 max-w-md mx-auto">
             Khi khách hàng tại bàn quét QR gọi món hoặc có đơn mang về được duyệt, phiếu bếp sẽ tự động xuất hiện ngay tại đây theo thời gian thực.
           </p>
         </div>
@@ -622,7 +622,7 @@ export const KitchenDashboard: React.FC = () => {
       >
         <div className="space-y-4">
           <div className="space-y-2">
-            <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
+            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300">
               Chọn nhanh lý do:
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -631,7 +631,7 @@ export const KitchenDashboard: React.FC = () => {
                   key={preset}
                   type="button"
                   onClick={() => setCancelReason(preset)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-lg text-sm font-medium border cursor-pointer ${
                     cancelReason === preset
                       ? 'bg-red-50 dark:bg-red-950/50 border-red-300 dark:border-red-800 text-red-700 dark:text-red-300'
                       : 'bg-gray-50 dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-600 dark:text-gray-300'
@@ -644,7 +644,7 @@ export const KitchenDashboard: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
               Lý do cụ thể (hiển thị cho bàn &amp; thu ngân):
             </label>
             <input
@@ -652,7 +652,7 @@ export const KitchenDashboard: React.FC = () => {
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
               placeholder="Nhập lý do hủy món..."
-              className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 text-gray-900 dark:text-white outline-none focus:border-primary"
+              className="w-full px-3 py-2 text-sm rounded-xl bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 text-gray-900 dark:text-white outline-none focus:border-primary"
             />
           </div>
 
@@ -661,7 +661,7 @@ export const KitchenDashboard: React.FC = () => {
               type="button"
               disabled={cancellingItem}
               onClick={() => setCancelTarget(null)}
-              className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-200 text-xs font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-200 text-sm font-semibold cursor-pointer"
             >
               Quay lại
             </button>
@@ -669,7 +669,7 @@ export const KitchenDashboard: React.FC = () => {
               type="button"
               disabled={cancellingItem}
               onClick={handleConfirmCancelItem}
-              className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-sm font-bold cursor-pointer"
             >
               {cancellingItem ? 'Đang xử lý...' : 'Xác nhận hủy món'}
             </button>

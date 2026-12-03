@@ -50,22 +50,22 @@ export const KitchenPickupOrderCard: React.FC<KitchenPickupOrderCardProps> = ({
         <div className="px-4 py-3 rounded-t-xl border-b border-gray-100 dark:border-slate-800 bg-purple-50/60 dark:bg-purple-950/20 flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-600 text-white text-[10px] font-extrabold uppercase tracking-wide">
-                <ShoppingBag size={10} />
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-600 text-white text-xs font-extrabold uppercase tracking-wide">
+                <ShoppingBag size={12} />
                 Mang về
               </span>
-              <span className="text-sm font-mono font-extrabold text-gray-900 dark:text-white">
+              <span className="text-base font-mono font-extrabold text-gray-900 dark:text-white">
                 #{order.orderCode}
               </span>
             </div>
 
-            <div className="flex items-center gap-3 text-[11px] text-gray-600 dark:text-gray-300 mt-1.5 flex-wrap">
+            <div className="flex items-center gap-3 text-xs text-gray-600 dark:text-gray-300 mt-1.5 flex-wrap">
               <span className="inline-flex items-center gap-1 font-semibold">
-                <User size={11} />
+                <User size={13} />
                 {order.customerName}
               </span>
               <span className="inline-flex items-center gap-1 font-mono text-gray-500 dark:text-gray-400">
-                <Phone size={11} />
+                <Phone size={13} />
                 {order.customerPhone}
               </span>
             </div>
@@ -73,16 +73,16 @@ export const KitchenPickupOrderCard: React.FC<KitchenPickupOrderCardProps> = ({
 
           <div className="text-right shrink-0 space-y-1">
             <span
-              className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${badge.cls}`}
+              className={`inline-block px-2 py-0.5 rounded-full text-xs font-bold border ${badge.cls}`}
             >
               {badge.label}
             </span>
-            <div className="flex items-center justify-end gap-1 text-xs font-extrabold text-purple-700 dark:text-purple-300">
-              <Clock size={12} />
+            <div className="flex items-center justify-end gap-1 text-sm font-extrabold text-purple-700 dark:text-purple-300">
+              <Clock size={14} />
               <span>Hẹn {order.pickupTime}</span>
             </div>
-            <div className="text-[10px] text-gray-500 dark:text-gray-400 inline-flex items-center gap-1">
-              <Calendar size={10} />
+            <div className="text-xs text-gray-500 dark:text-gray-400 inline-flex items-center gap-1">
+              <Calendar size={12} />
               {new Date(order.pickupDate).toLocaleDateString('vi-VN')}
             </div>
           </div>
@@ -90,7 +90,7 @@ export const KitchenPickupOrderCard: React.FC<KitchenPickupOrderCardProps> = ({
 
         {/* Special Notes */}
         {order.specialNotes && (
-          <div className="mx-4 mt-3 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300 font-medium">
+          <div className="mx-4 mt-3 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-sm text-amber-800 dark:text-amber-300 font-medium">
             Ghi chú khách: {order.specialNotes}
           </div>
         )}
@@ -127,9 +127,9 @@ export const KitchenPickupOrderCard: React.FC<KitchenPickupOrderCardProps> = ({
             type="button"
             disabled={isBusy}
             onClick={() => onUpdateStatus(order.id, 'PREPARING')}
-            className="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+            className="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
           >
-            <Flame size={14} />
+            <Flame size={16} />
             <span>{isBusy ? 'Đang cập nhật...' : 'Bắt đầu làm món'}</span>
           </button>
         )}
@@ -139,9 +139,9 @@ export const KitchenPickupOrderCard: React.FC<KitchenPickupOrderCardProps> = ({
             type="button"
             disabled={isBusy}
             onClick={() => onUpdateStatus(order.id, 'READY')}
-            className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+            className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
           >
-            <PackageCheck size={14} />
+            <PackageCheck size={16} />
             <span>{isBusy ? 'Đang cập nhật...' : 'Đã xong - Sẵn sàng giao'}</span>
           </button>
         )}
@@ -151,9 +151,9 @@ export const KitchenPickupOrderCard: React.FC<KitchenPickupOrderCardProps> = ({
             type="button"
             disabled={isBusy}
             onClick={() => onUpdateStatus(order.id, 'COMPLETED')}
-            className="w-full py-2 px-3 rounded-xl bg-gray-800 hover:bg-gray-900 dark:bg-slate-700 dark:hover:bg-slate-600 disabled:opacity-50 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+            className="w-full py-2 px-3 rounded-xl bg-gray-800 hover:bg-gray-900 dark:bg-slate-700 dark:hover:bg-slate-600 disabled:opacity-50 text-white text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
           >
-            <CheckCircle2 size={14} />
+            <CheckCircle2 size={16} />
             <span>{isBusy ? 'Đang cập nhật...' : 'Khách đã nhận - Hoàn tất'}</span>
           </button>
         )}

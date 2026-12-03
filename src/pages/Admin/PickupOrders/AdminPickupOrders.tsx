@@ -262,11 +262,11 @@ export const AdminPickupOrders: React.FC = () => {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
+          <h1 className="text-xl font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
             <ShoppingBag className="text-primary" size={24} />
             <span>Quản Lý Đơn Mang Về Toàn Chuỗi</span>
           </h1>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
             Theo dõi, tra cứu và kiểm soát tình hình đặt món mang về ghé lấy tại các chi nhánh
           </p>
         </div>
@@ -276,29 +276,29 @@ export const AdminPickupOrders: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsScanModalOpen(true)}
-            className="px-3.5 py-2 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 dark:border-primary/30 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+            className="px-3.5 py-2 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 dark:border-primary/30 text-sm font-bold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
             title="Bật Camera để quét mã QR trên điện thoại của khách hàng"
           >
-            <Camera size={14} />
+            <Camera size={16} />
             <span>Quét QR Camera</span>
           </button>
 
           {/* Quick verification input / Barcode gun */}
           <div className="flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-1 shadow-sm">
-            <QrCode size={15} className="text-primary ml-1" />
+            <QrCode size={16} className="text-primary ml-1" />
             <input
               type="text"
               placeholder="Nhập hoặc bắn mã (PU-...)"
               value={verifyCodeInput}
               onChange={(e) => setVerifyCodeInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleVerifyCode()}
-              className="text-xs px-2 py-1 bg-transparent text-gray-800 dark:text-gray-100 placeholder-gray-400 outline-none w-44"
+              className="text-sm px-2 py-1 bg-transparent text-gray-800 dark:text-gray-100 placeholder-gray-400 outline-none w-48"
             />
             <button
               type="button"
               onClick={() => handleVerifyCode()}
               disabled={isVerifying}
-              className="px-3 py-1 bg-primary hover:bg-primary-dark text-white text-xs font-bold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+              className="px-3 py-1 bg-primary hover:bg-primary-dark text-white text-sm font-bold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
             >
               {isVerifying ? 'Đang kiểm tra...' : 'Đối chiếu'}
             </button>
@@ -308,9 +308,9 @@ export const AdminPickupOrders: React.FC = () => {
             type="button"
             onClick={() => fetchOrders(true)}
             disabled={loading}
-            className="px-4 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700 text-xs font-semibold text-gray-700 dark:text-gray-200 rounded-xl flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
+            className="px-4 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700 text-sm font-semibold text-gray-700 dark:text-gray-200 rounded-xl flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
           >
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
             <span>Làm mới</span>
           </button>
         </div>
@@ -319,44 +319,44 @@ export const AdminPickupOrders: React.FC = () => {
       {/* KPI Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="p-4 bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-sm space-y-1">
-          <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">
+          <span className="text-sm text-gray-500 dark:text-gray-400 font-medium">
             Tổng số đơn (trang hiện tại)
           </span>
           <p className="text-2xl font-extrabold text-gray-800 dark:text-gray-100">{orders.length}</p>
-          <span className="text-[11px] text-gray-400">
+          <span className="text-xs text-gray-400">
             Tổng toàn hệ thống: {meta ? meta.totalItems : 0}
           </span>
         </div>
 
         <div className="p-4 bg-blue-50/50 dark:bg-blue-950/30 rounded-2xl border border-blue-200 dark:border-blue-900/40 shadow-sm space-y-1">
-          <span className="text-xs text-blue-700 dark:text-blue-400 font-medium">Đang xử lý</span>
+          <span className="text-sm text-blue-700 dark:text-blue-400 font-medium">Đang xử lý</span>
           <p className="text-2xl font-extrabold text-blue-700 dark:text-blue-300">
             {orders.filter((o) => ['PENDING', 'CONFIRMED', 'PREPARING'].includes(o.status)).length}
           </p>
-          <span className="text-[11px] text-blue-600 dark:text-blue-400">Chờ nhận & đang làm</span>
+          <span className="text-xs text-blue-600 dark:text-blue-400">Chờ nhận & đang làm</span>
         </div>
 
         <div className="p-4 bg-emerald-50/50 dark:bg-emerald-950/30 rounded-2xl border border-emerald-200 dark:border-emerald-900/40 shadow-sm space-y-1">
-          <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
+          <span className="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
             Đã giao thành công
           </span>
           <p className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300">
             {orders.filter((o) => o.status === 'COMPLETED').length}
           </p>
-          <span className="text-[11px] text-emerald-600 dark:text-emerald-400">Khách đã nhận món</span>
+          <span className="text-xs text-emerald-600 dark:text-emerald-400">Khách đã nhận món</span>
         </div>
 
         <div className="p-4 bg-primary/5 dark:bg-primary/10 rounded-2xl border border-primary/20 dark:border-primary/30 shadow-sm space-y-1">
-          <span className="text-xs text-primary font-medium">Doanh thu hoàn tất</span>
+          <span className="text-sm text-primary font-medium">Doanh thu hoàn tất</span>
           <p className="text-2xl font-extrabold text-primary">{formatPrice(totalRevenue)}</p>
-          <span className="text-[11px] text-gray-500 dark:text-gray-400">Từ các đơn COMPLETED</span>
+          <span className="text-xs text-gray-500 dark:text-gray-400">Từ các đơn COMPLETED</span>
         </div>
       </div>
 
       {/* Filter Bar */}
       <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         <div className="relative flex-1">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
             placeholder="Tìm theo mã đơn (PU-...), tên khách hoặc số điện thoại..."
@@ -365,7 +365,7 @@ export const AdminPickupOrders: React.FC = () => {
               setSearch(e.target.value);
               setPage(1);
             }}
-            className="w-full pl-9 pr-4 py-2 text-xs bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+            className="w-full pl-10 pr-4 py-2 text-sm bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
           />
         </div>
 
@@ -376,7 +376,7 @@ export const AdminPickupOrders: React.FC = () => {
               setSelectedBranchId(e.target.value);
               setPage(1);
             }}
-            className="px-3 py-2 text-xs bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl font-medium text-gray-700 dark:text-gray-200 outline-none focus:border-primary"
+            className="px-3 py-2 text-sm bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl font-medium text-gray-700 dark:text-gray-200 outline-none focus:border-primary"
           >
             <option value="ALL">Tất cả chi nhánh</option>
             {branches.map((b) => (
@@ -392,7 +392,7 @@ export const AdminPickupOrders: React.FC = () => {
               setStatusFilter(e.target.value as PickupOrderStatus | 'ALL');
               setPage(1);
             }}
-            className="px-3 py-2 text-xs bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl font-medium text-gray-700 dark:text-gray-200 outline-none focus:border-primary"
+            className="px-3 py-2 text-sm bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-xl font-medium text-gray-700 dark:text-gray-200 outline-none focus:border-primary"
           >
             <option value="ALL">Tất cả trạng thái</option>
             <option value="PENDING">Chờ duyệt</option>
@@ -408,8 +408,8 @@ export const AdminPickupOrders: React.FC = () => {
       {/* Orders Table */}
       <div className="bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-gray-50/80 dark:bg-slate-900/60 text-gray-500 dark:text-gray-400 font-semibold border-b border-gray-100 dark:border-slate-700">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-gray-50/80 dark:bg-slate-900/60 text-xs text-gray-500 dark:text-gray-400 font-semibold border-b border-gray-100 dark:border-slate-700">
               <tr>
                 <th className="p-3.5">MÃ ĐƠN</th>
                 <th className="p-3.5">KHÁCH HÀNG</th>
@@ -444,22 +444,22 @@ export const AdminPickupOrders: React.FC = () => {
                       key={order.id}
                       className="hover:bg-gray-50/60 dark:hover:bg-slate-700/40 transition-colors"
                     >
-                      <td className="p-3.5 font-bold font-mono text-primary text-[11px]">
+                      <td className="p-3.5 font-bold font-mono text-primary text-sm">
                         {order.orderCode}
                       </td>
                       <td className="p-3.5">
                         <p className="font-bold text-gray-800 dark:text-gray-100">{order.customerName}</p>
-                        <p className="text-[11px] text-gray-400 font-mono">{order.customerPhone}</p>
+                        <p className="text-xs text-gray-400 font-mono">{order.customerPhone}</p>
                       </td>
                       <td className="p-3.5 text-gray-600 dark:text-gray-300 font-medium">
                         {order.branch ? order.branch.name : '—'}
                       </td>
                       <td className="p-3.5 text-gray-600 dark:text-gray-300">
                         <div className="flex items-center gap-1 font-semibold text-gray-800 dark:text-gray-100">
-                          <Clock size={12} className="text-gray-400" />
+                          <Clock size={14} className="text-gray-400" />
                           <span>{order.pickupTime}</span>
                         </div>
-                        <span className="text-[10px] text-gray-400">
+                        <span className="text-xs text-gray-400">
                           {new Date(order.pickupDate).toLocaleDateString('vi-VN')}
                         </span>
                       </td>
@@ -468,7 +468,7 @@ export const AdminPickupOrders: React.FC = () => {
                       </td>
                       <td className="p-3.5">
                         <span
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold inline-block border ${
+                          className={`px-2.5 py-1 rounded-full text-xs font-bold inline-block border ${
                             statusBadge
                               ? statusBadge.badge
                               : 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-slate-800 dark:text-gray-300 dark:border-slate-700'
@@ -584,25 +584,25 @@ export const AdminPickupOrders: React.FC = () => {
         title={`Chi tiết đơn mang về #${selectedOrder?.orderCode}`}
       >
         {selectedOrder && (
-          <div className="space-y-4 text-xs">
+          <div className="space-y-4 text-sm">
             {/* Header / Customer Info */}
             <div className="flex justify-between items-start p-3.5 bg-gray-50 dark:bg-slate-800/80 border border-gray-200/70 dark:border-slate-700 rounded-xl">
               <div>
-                <p className="font-bold text-sm text-gray-800 dark:text-gray-100">
+                <p className="font-bold text-base text-gray-800 dark:text-gray-100">
                   {selectedOrder.customerName}
                 </p>
-                <p className="text-gray-500 dark:text-gray-400 font-mono text-xs">
+                <p className="text-gray-500 dark:text-gray-400 font-mono text-sm">
                   {selectedOrder.customerPhone}
                 </p>
                 {selectedOrder.customerEmail && (
-                  <p className="text-gray-400 text-[11px]">{selectedOrder.customerEmail}</p>
+                  <p className="text-gray-400 text-xs">{selectedOrder.customerEmail}</p>
                 )}
               </div>
               <div className="text-right">
-                <span className="font-bold text-gray-800 dark:text-gray-100 text-xs">
+                <span className="font-bold text-gray-800 dark:text-gray-100 text-sm">
                   {selectedOrder.branch?.name}
                 </span>
-                <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                   Giờ hẹn: <strong>{selectedOrder.pickupTime}</strong> —{' '}
                   {new Date(selectedOrder.pickupDate).toLocaleDateString('vi-VN')}
                 </p>
@@ -709,7 +709,7 @@ export const AdminPickupOrders: React.FC = () => {
 
               {/* Direct Status Selector for Administrator Override */}
               <div className="pt-2 border-t border-gray-200/60 dark:border-slate-700 flex items-center justify-between gap-2">
-                <span className="text-[11px] text-gray-500 dark:text-gray-400 font-medium">
+                <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">
                   Chuyển trực tiếp trạng thái:
                 </span>
                 <select
@@ -718,7 +718,7 @@ export const AdminPickupOrders: React.FC = () => {
                     handleUpdateStatus(selectedOrder.id, e.target.value as PickupOrderStatus)
                   }
                   disabled={updatingOrderId === selectedOrder.id}
-                  className="px-2.5 py-1 text-xs bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-lg font-semibold text-gray-700 dark:text-gray-200 outline-none focus:ring-1 focus:ring-primary cursor-pointer disabled:opacity-50"
+                  className="px-2.5 py-1 text-sm bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-lg font-semibold text-gray-700 dark:text-gray-200 outline-none focus:ring-1 focus:ring-primary cursor-pointer disabled:opacity-50"
                 >
                   <option value="PENDING">Chờ duyệt (PENDING)</option>
                   <option value="CONFIRMED">Đã nhận đơn (CONFIRMED)</option>
@@ -742,7 +742,7 @@ export const AdminPickupOrders: React.FC = () => {
                       <p className="font-semibold text-gray-800 dark:text-gray-100">
                         {item.quantity}x {item.menuItem ? item.menuItem.name : '—'}
                       </p>
-                      {item.note && <p className="text-[11px] text-gray-400 italic">"{item.note}"</p>}
+                      {item.note && <p className="text-xs text-gray-400 italic">"{item.note}"</p>}
                     </div>
                     <span className="font-bold text-gray-700 dark:text-gray-200">
                       {formatPrice(Number(item.subtotal))}
@@ -753,9 +753,9 @@ export const AdminPickupOrders: React.FC = () => {
             </div>
 
             {/* Total */}
-            <div className="pt-2 flex justify-between items-center text-sm font-bold border-t border-gray-100 dark:border-slate-700 text-gray-800 dark:text-gray-100">
+            <div className="pt-2 flex justify-between items-center text-base font-bold border-t border-gray-100 dark:border-slate-700 text-gray-800 dark:text-gray-100">
               <span>Tổng cộng:</span>
-              <span className="text-primary text-base">{formatPrice(Number(selectedOrder.totalAmount))}</span>
+              <span className="text-primary text-lg">{formatPrice(Number(selectedOrder.totalAmount))}</span>
             </div>
 
             {/* Close Button */}
@@ -763,7 +763,7 @@ export const AdminPickupOrders: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedOrder(null)}
-                className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-gray-200 font-semibold rounded-xl transition-colors cursor-pointer"
+                className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-gray-200 text-sm font-semibold rounded-xl transition-colors cursor-pointer"
               >
                 Đóng
               </button>
