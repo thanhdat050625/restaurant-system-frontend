@@ -130,23 +130,23 @@ const Home = () => {
         </div>
       </section>
 
-      <section className="py-20 bg-light dark:bg-dark overflow-hidden">
+      <section className="py-20 bg-gray-50 dark:bg-dark overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-16"
+            viewport={{ once: true, amount: 'some' }}
+            className="text-center mb-14"
           >
-            <h2 className="text-3xl sm:text-4xl font-bold text-text-primary dark:text-white font-[family-name:var(--font-heading)] mb-4">
-              Cách <span className="text-primary">Hoạt Động</span>
+            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white font-[family-name:var(--font-heading)] mb-4">
+              Cách <span className="text-orange-700 dark:text-primary-light">Hoạt Động</span>
             </h2>
-            <p className="text-text-secondary dark:text-text-light max-w-xl mx-auto">
+            <p className="text-base sm:text-lg font-medium text-gray-700 dark:text-gray-200 max-w-xl mx-auto">
               Đặt món hoặc đặt bàn chỉ với 3 bước đơn giản
             </p>
           </Motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-0 md:gap-0 divide-y md:divide-y-0 md:divide-x divide-light-border dark:divide-dark-border">
+          <div className="grid grid-cols-1 md:grid-cols-3 rounded-2xl overflow-hidden border border-gray-300 dark:border-slate-700 shadow-card divide-y md:divide-y-0 md:divide-x divide-gray-300 dark:divide-slate-700">
             {[
               { num: '01', title: 'Chọn Món', desc: 'Duyệt thực đơn đa dạng và chọn món yêu thích của bạn từ hơn 500 lựa chọn.' },
               { num: '02', title: 'Đặt Hàng', desc: 'Xác nhận đơn hàng, chọn giao tận nơi hoặc đặt bàn trước tại nhà hàng.' },
@@ -156,18 +156,17 @@ const Home = () => {
                 key={i}
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
+                viewport={{ once: true, amount: 'some' }}
                 transition={{ delay: i * 0.15 }}
-                className="relative px-10 py-12 bg-white dark:bg-dark-surface group hover:bg-primary/2 dark:hover:bg-primary/5 transition-colors duration-300"
+                className="relative px-8 sm:px-10 py-10 sm:py-12 bg-white dark:bg-dark-surface group hover:bg-orange-50/70 dark:hover:bg-dark-card transition-colors duration-300"
               >
-                {/* Big editorial number */}
-                <p className="text-[96px] font-bold leading-none text-primary/8 dark:text-primary/10 font-[family-name:var(--font-heading)] mb-2 group-hover:text-primary/12 transition-colors duration-500 select-none">
+                <p className="text-6xl sm:text-7xl font-bold leading-none text-orange-700 dark:text-primary-light font-[family-name:var(--font-heading)] mb-4 transition-transform duration-300 group-hover:translate-x-1 select-none">
                   {step.num}
                 </p>
-                <h3 className="text-xl font-bold text-text-primary dark:text-white mb-3 font-[family-name:var(--font-heading)]">
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-3 font-[family-name:var(--font-heading)]">
                   {step.title}
                 </h3>
-                <p className="text-text-secondary dark:text-text-light text-sm leading-relaxed">{step.desc}</p>
+                <p className="text-gray-700 dark:text-gray-200 text-sm sm:text-base leading-relaxed">{step.desc}</p>
               </Motion.div>
             ))}
           </div>
