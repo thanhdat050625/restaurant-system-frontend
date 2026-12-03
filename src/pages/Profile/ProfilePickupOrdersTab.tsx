@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { ShoppingBag, Clock, Building2, QrCode, RefreshCw } from 'lucide-react';
@@ -9,6 +9,7 @@ import {
 } from '../../services/pickupOrderService';
 import { socketService } from '../../services/socketService';
 import { useAuth } from '../../features/auth/AuthContext';
+import { extractEntityByKey } from '../../features/notifications/notificationVisuals';
 import { IPickupOrder } from '../../types/pickup-order.type';
 import { formatPrice } from '../../utils/helpers';
 import ConfirmModal from '../../components/ui/ConfirmModal';
@@ -26,6 +27,10 @@ export const ProfilePickupOrdersTab: React.FC = () => {
   // Cancel Modal
   const [cancelTarget, setCancelTarget] = useState<IPickupOrder | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
+
+  const handledCodeRef = useRef<string | null>(null);
+  const ordersRef = useRef<IPickupOrder[]>([]);
+  ordersRef.current = orders;
 
   const fetchMyOrders = useCallback(async (showSpinner = false) => {
     if (showSpinner) setLoading(true);
@@ -47,16 +52,45 @@ export const ProfilePickupOrdersTab: React.FC = () => {
   // Mở modal mã nhận hàng khi khách bấm vào thông báo đơn mang về (?tab=pickup-orders&code=PU-...)
   useEffect(() => {
     const codeParam = searchParams.get('code')?.trim();
-    if (!codeParam || loading) return;
+    if (!codeParam) {
+      handledCodeRef.current = null;
+      return;
+    }
+    if (loading) return;
 
-    const matched = orders.find((o) => o.orderCode === codeParam);
-    if (matched) {
-      setSelectedQrOrder(matched);
+    const clearCodeParam = () => {
       const next = new URLSearchParams(searchParams);
       next.delete('code');
       setSearchParams(next, { replace: true });
+    };
+
+    const matched = ordersRef.current.find((o) => o.orderCode === codeParam);
+    if (matched) {
+      setSelectedQrOrder(matched);
+      clearCodeParam();
+      return;
     }
-  }, [searchParams, setSearchParams, orders, loading]);
+
+    if (handledCodeRef.current === codeParam) return;
+    handledCodeRef.current = codeParam;
+
+    pickupOrderService
+      .getPickupOrderById(codeParam)
+      .then((res) => {
+        const found = extractEntityByKey<IPickupOrder>(res, 'orderCode');
+        if (found) {
+          setSelectedQrOrder(found);
+        } else {
+          toast.error('Không tìm thấy đơn mang về tương ứng.');
+        }
+      })
+      .catch(() => {
+        toast.error('Không tìm thấy đơn mang về tương ứng.');
+      })
+      .finally(() => {
+        clearCodeParam();
+      });
+  }, [searchParams, setSearchParams, loading]);
 
   // Lắng nghe cập nhật đơn mang về theo thời gian thực qua kênh user:${user.id}
   useEffect(() => {
