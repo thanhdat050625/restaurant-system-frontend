@@ -46,15 +46,6 @@ export function formatProviderLabel(provider?: string | null): string {
   }
 }
 
-export function isValidHttpUrl(value: string): boolean {
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
-
 export function extractApiErrorMessage(err: unknown, defaultMessage: string): string {
   if (axios.isAxiosError<{ message?: string | string[] }>(err)) {
     const rawMsg = err.response?.data?.message;

@@ -26,7 +26,7 @@ export interface IBranch {
   phone: string;
   latitude: number;
   longitude: number;
-  imageUrl?: string;
+  imageUrl?: string | null;
   openingTime?: string;
   closingTime?: string;
   slotDurationMinutes?: number;

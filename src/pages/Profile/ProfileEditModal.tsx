@@ -2,7 +2,6 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
-  Image as ImageIcon,
   Lock,
   Mail,
   Phone,
@@ -11,6 +10,7 @@ import {
   User,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import ImageUploadField from '../../components/common/ImageUploadField';
 import Modal from '../../components/ui/Modal';
 import { useAuth } from '../../features/auth/AuthContext';
 import { AuthUser } from '../../features/auth/types/auth.type';
@@ -20,7 +20,6 @@ import {
   extractApiErrorMessage,
   getDisplayName,
   getRawUserAvatar,
-  isValidHttpUrl,
 } from './profileUtils';
 
 interface ProfileEditModalProps {
@@ -29,13 +28,12 @@ interface ProfileEditModalProps {
   user: AuthUser | null;
 }
 
-type EditableField = 'fullName' | 'phone' | 'avatar';
+type EditableField = 'fullName' | 'phone';
 type GenderSelection = Gender | '';
 
 interface FormErrors {
   fullName?: string;
   phone?: string;
-  avatar?: string;
 }
 
 const PHONE_REGEX = /^[0-9]{10,11}$/;
@@ -48,7 +46,7 @@ const GENDER_OPTIONS: Array<{ value: Gender; label: string }> = [
 
 function validateField(
   field: EditableField,
-  values: { fullName: string; phone: string; avatar: string },
+  values: { fullName: string; phone: string },
 ): string | undefined {
   if (field === 'fullName') {
     const trimmed = values.fullName.trim();
@@ -61,17 +59,9 @@ function validateField(
     return undefined;
   }
 
-  if (field === 'phone') {
-    const normalized = values.phone.replace(/[\s.-]/g, '');
-    if (normalized.length > 0 && !PHONE_REGEX.test(normalized)) {
-      return 'Số điện thoại phải gồm 10–11 chữ số (ví dụ: 0901234567).';
-    }
-    return undefined;
-  }
-
-  const trimmedAvatar = values.avatar.trim();
-  if (trimmedAvatar.length > 0 && !isValidHttpUrl(trimmedAvatar)) {
-    return 'URL ảnh đại diện phải bắt đầu bằng http:// hoặc https://.';
+  const normalized = values.phone.replace(/[\s.-]/g, '');
+  if (normalized.length > 0 && !PHONE_REGEX.test(normalized)) {
+    return 'Số điện thoại phải gồm 10–11 chữ số (ví dụ: 0901234567).';
   }
   return undefined;
 }
@@ -90,13 +80,9 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
   const phoneId = useId();
   const phoneHintId = useId();
   const phoneErrorId = useId();
-  const avatarId = useId();
-  const avatarHintId = useId();
-  const avatarErrorId = useId();
 
   const fullNameRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
-  const avatarRef = useRef<HTMLInputElement>(null);
   const announceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [fullName, setFullName] = useState('');
@@ -107,13 +93,12 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
   const [touched, setTouched] = useState<Record<EditableField, boolean>>({
     fullName: false,
     phone: false,
-    avatar: false,
   });
   const [errors, setErrors] = useState<FormErrors>({});
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  const [previewBroken, setPreviewBroken] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -127,11 +112,10 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
     setPhone(user?.phone ? user.phone : '');
     setGender(initialGender);
     setAvatar(getRawUserAvatar(user));
-    setTouched({ fullName: false, phone: false, avatar: false });
+    setTouched({ fullName: false, phone: false });
     setErrors({});
     setLiveAnnouncement('');
     setSubmitError('');
-    setPreviewBroken(false);
   }, [isOpen, user]);
 
   useEffect(() => {
@@ -161,15 +145,10 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
     const nextValues = {
       fullName: field === 'fullName' ? nextValue : fullName,
       phone: field === 'phone' ? nextValue : phone,
-      avatar: field === 'avatar' ? nextValue : avatar,
     };
 
     if (field === 'fullName') setFullName(nextValue);
     if (field === 'phone') setPhone(nextValue);
-    if (field === 'avatar') {
-      setAvatar(nextValue);
-      setPreviewBroken(false);
-    }
 
     if (submitError) setSubmitError('');
 
@@ -182,23 +161,22 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
 
   const handleFieldBlur = (field: EditableField, label: string) => {
     setTouched((prev) => ({ ...prev, [field]: true }));
-    const nextErr = validateField(field, { fullName, phone, avatar });
+    const nextErr = validateField(field, { fullName, phone });
     setErrors((prev) => ({ ...prev, [field]: nextErr }));
     announceFieldError(label, nextErr);
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isSaving) return;
+    if (isSaving || isUploadingAvatar) return;
 
-    const currentValues = { fullName, phone, avatar };
+    const currentValues = { fullName, phone };
     const nextErrors: FormErrors = {
       fullName: validateField('fullName', currentValues),
       phone: validateField('phone', currentValues),
-      avatar: validateField('avatar', currentValues),
     };
 
-    setTouched({ fullName: true, phone: true, avatar: true });
+    setTouched({ fullName: true, phone: true });
     setErrors(nextErrors);
 
     if (nextErrors.fullName) {
@@ -207,10 +185,6 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
     }
     if (nextErrors.phone) {
       phoneRef.current?.focus();
-      return;
-    }
-    if (nextErrors.avatar) {
-      avatarRef.current?.focus();
       return;
     }
 
@@ -232,7 +206,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
     if (trimmedAvatar.length > 0) {
       payload.avatar = trimmedAvatar;
     } else if (previousAvatar.length > 0) {
-      payload.avatar = '';
+      payload.avatar = null;
     }
 
     if (gender === 'MALE' || gender === 'FEMALE' || gender === 'OTHER') {
@@ -262,15 +236,13 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
   };
 
   const trimmedAvatar = avatar.trim();
-  const canPreviewCustom = trimmedAvatar.length > 0 && isValidHttpUrl(trimmedAvatar) && !previewBroken;
   const fallbackAvatar = buildFallbackAvatar(
     fullName.trim().length > 0 ? fullName.trim() : getDisplayName(user),
   );
-  const previewSrc = canPreviewCustom ? trimmedAvatar : fallbackAvatar;
+  const previewSrc = trimmedAvatar.length > 0 ? trimmedAvatar : fallbackAvatar;
 
   const fullNameInvalid = Boolean(touched.fullName && errors.fullName);
   const phoneInvalid = Boolean(touched.phone && errors.phone);
-  const avatarInvalid = Boolean(touched.avatar && errors.avatar);
 
   const inputBaseClass =
     'w-full min-h-[44px] pl-10 pr-3.5 py-2.5 rounded-xl border text-base sm:text-sm bg-light dark:bg-dark text-text-primary dark:text-white placeholder:text-text-light focus:outline-none focus:ring-2 transition-colors';
@@ -279,7 +251,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={() => {
-        if (!isSaving) onClose();
+        if (!isSaving && !isUploadingAvatar) onClose();
       }}
       title="Chỉnh sửa thông tin cá nhân"
       subtitle="Cập nhật thông tin hiển thị và liên hệ trên FoodHub"
@@ -305,7 +277,6 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
             <img
               src={previewSrc}
               alt={fullName.trim().length > 0 ? fullName.trim() : getDisplayName(user)}
-              onError={() => setPreviewBroken(true)}
               className="w-full h-full object-cover"
             />
           </div>
@@ -316,17 +287,12 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
             <p className="text-xs text-text-secondary dark:text-text-light truncate mt-0.5">
               {user?.email}
             </p>
-            {previewBroken && trimmedAvatar.length > 0 && isValidHttpUrl(trimmedAvatar) && (
-              <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
-                Không tải được ảnh xem trước từ liên kết này.
-              </p>
-            )}
           </div>
           {trimmedAvatar.length > 0 && (
             <button
               type="button"
-              onClick={() => handleFieldChange('avatar', '')}
-              disabled={isSaving}
+              onClick={() => setAvatar('')}
+              disabled={isSaving || isUploadingAvatar}
               className="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-text-secondary dark:text-gray-300 bg-white dark:bg-dark-surface border border-light-border dark:border-dark-border hover:text-error hover:border-error/40 transition-colors disabled:opacity-50"
             >
               <RotateCcw size={13} />
@@ -422,7 +388,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
             Số điện thoại
           </label>
           <p id={phoneHintId} className="text-xs text-text-secondary dark:text-text-light mb-1.5">
-            Định dạng 10–11 chữ số (ví dụ: 0901234567)
+            Định dạng 10 chữ số (ví dụ: 0901234567)
           </p>
           <div className="relative">
             <Phone
@@ -493,54 +459,17 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
           </div>
         </fieldset>
 
-        {/* URL Ảnh đại diện */}
-        <div>
-          <label
-            htmlFor={avatarId}
-            className="block text-sm font-semibold text-text-primary dark:text-gray-200 mb-0.5"
-          >
-            Ảnh đại diện (URL)
-          </label>
-          <p id={avatarHintId} className="text-xs text-text-secondary dark:text-text-light mb-1.5">
-            Dán đường dẫn ảnh công khai (http:// hoặc https://)
-          </p>
-          <div className="relative">
-            <ImageIcon
-              size={17}
-              aria-hidden="true"
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-light"
-            />
-            <input
-              ref={avatarRef}
-              id={avatarId}
-              name="avatar"
-              type="url"
-              autoComplete="photo"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              enterKeyHint="done"
-              disabled={isSaving}
-              value={avatar}
-              onChange={(e) => handleFieldChange('avatar', e.target.value)}
-              onBlur={() => handleFieldBlur('avatar', 'Ảnh đại diện')}
-              placeholder="https://example.com/avatar.jpg"
-              aria-invalid={avatarInvalid ? 'true' : 'false'}
-              aria-describedby={avatarInvalid ? `${avatarHintId} ${avatarErrorId}` : avatarHintId}
-              className={`${inputBaseClass} ${
-                avatarInvalid
-                  ? 'border-error focus:border-error focus:ring-error/25'
-                  : 'border-light-border dark:border-dark-border focus:border-primary focus:ring-primary/25'
-              }`}
-            />
-          </div>
-          {avatarInvalid && (
-            <p id={avatarErrorId} className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-error">
-              <AlertCircle size={14} aria-hidden="true" className="shrink-0" />
-              <span>{errors.avatar}</span>
-            </p>
-          )}
-        </div>
+        {/* Tải ảnh đại diện trực tiếp */}
+        <ImageUploadField
+          label="Ảnh đại diện"
+          folder="avatars"
+          variant="avatar"
+          value={avatar || null}
+          onChange={(nextUrl) => setAvatar(nextUrl ?? '')}
+          onUploadingChange={setIsUploadingAvatar}
+          disabled={isSaving}
+          hint="Chọn ảnh từ thiết bị hoặc kéo thả để tải lên (JPG, PNG, WEBP tối đa 5MB)."
+        />
 
         {/* Lỗi từ máy chủ */}
         {submitError && (
@@ -558,14 +487,14 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            disabled={isSaving}
+            disabled={isSaving || isUploadingAvatar}
             className="min-h-[44px] px-5 py-2.5 rounded-xl border border-light-border dark:border-dark-border bg-white dark:bg-dark-card text-sm font-semibold text-text-primary dark:text-gray-200 hover:bg-light-card dark:hover:bg-slate-800 transition-colors disabled:opacity-50"
           >
             Hủy
           </button>
           <button
             type="submit"
-            disabled={isSaving}
+            disabled={isSaving || isUploadingAvatar}
             className="min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-sm font-semibold shadow-sm transition-colors disabled:opacity-70"
           >
             {isSaving ? (

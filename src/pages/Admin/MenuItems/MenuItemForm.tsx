@@ -6,6 +6,7 @@ import * as z from 'zod';
 import { MenuItem } from '../../../types/menuItem.type';
 import { MenuCategory } from '../../../types/menuCategory.type';
 import { menuCategoryService } from '../../../services/admin/menuCategory.service';
+import ImageUploadField from '../../../components/common/ImageUploadField';
 import toast from 'react-hot-toast';
 
 const menuItemSchema = z.object({
@@ -14,7 +15,7 @@ const menuItemSchema = z.object({
   price: z.number().min(0, 'Giá bán phải lớn hơn hoặc bằng 0'),
   originalPrice: z.number().min(0, 'Giá gốc phải lớn hơn hoặc bằng 0').optional().nullable(),
   description: z.string().optional().nullable(),
-  imageUrl: z.string().url('URL ảnh không hợp lệ').optional().or(z.literal('')).nullable(),
+  imageUrl: z.string().url('URL ảnh không hợp lệ').nullable().optional(),
   preparationTime: z.number().int().min(0, 'Thời gian chế biến không hợp lệ').optional().nullable(),
   isFeatured: z.boolean().default(false),
   isActive: z.boolean().default(true),
@@ -32,6 +33,7 @@ interface MenuItemFormProps {
 const MenuItemForm: React.FC<MenuItemFormProps> = ({ initialData, onSubmit, onCancel, isLoading = false }) => {
   const [categories, setCategories] = useState<MenuCategory[]>([]);
   const [loadingCategories, setLoadingCategories] = useState<boolean>(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   const {
     register,
@@ -47,7 +49,7 @@ const MenuItemForm: React.FC<MenuItemFormProps> = ({ initialData, onSubmit, onCa
       price: 0,
       originalPrice: null,
       description: '',
-      imageUrl: '',
+      imageUrl: null,
       preparationTime: 15,
       isFeatured: false,
       isActive: true,
@@ -80,7 +82,7 @@ const MenuItemForm: React.FC<MenuItemFormProps> = ({ initialData, onSubmit, onCa
         price: Number(initialData.price),
         originalPrice: initialData.originalPrice ? Number(initialData.originalPrice) : null,
         description: initialData.description ? initialData.description : '',
-        imageUrl: initialData.imageUrl ? initialData.imageUrl : '',
+        imageUrl: initialData.imageUrl ? initialData.imageUrl : null,
         preparationTime: initialData.preparationTime !== undefined && initialData.preparationTime !== null ? initialData.preparationTime : 15,
         isFeatured: initialData.isFeatured,
         isActive: initialData.isActive,
@@ -92,7 +94,7 @@ const MenuItemForm: React.FC<MenuItemFormProps> = ({ initialData, onSubmit, onCa
         price: 0,
         originalPrice: null,
         description: '',
-        imageUrl: '',
+        imageUrl: null,
         preparationTime: 15,
         isFeatured: false,
         isActive: true,
@@ -187,17 +189,21 @@ const MenuItemForm: React.FC<MenuItemFormProps> = ({ initialData, onSubmit, onCa
       </div>
 
       <div>
-        <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-          Đường dẫn ảnh (Cloudinary URL)
-        </label>
-        <input
-          {...register('imageUrl', {
-            setValueAs: (v) => (v === '' ? null : v)
-          })}
-          className="w-full px-3.5 py-2.5 bg-white border border-gray-300 rounded-xl text-sm text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-hidden transition-all shadow-2xs"
-          placeholder="https://res.cloudinary.com/..."
+        <Controller
+          name="imageUrl"
+          control={control}
+          render={({ field }) => (
+            <ImageUploadField
+              label="Ảnh món ăn"
+              folder="items"
+              value={field.value}
+              onChange={field.onChange}
+              onUploadingChange={setIsUploadingImage}
+              disabled={isLoading}
+              externalError={errors.imageUrl?.message}
+            />
+          )}
         />
-        {errors.imageUrl && <p className="mt-1 text-xs text-red-600 font-medium">{errors.imageUrl.message}</p>}
       </div>
 
       <div>
@@ -231,7 +237,7 @@ const MenuItemForm: React.FC<MenuItemFormProps> = ({ initialData, onSubmit, onCa
           <button
             type="button"
             onClick={onCancel}
-            disabled={isLoading}
+            disabled={isLoading || isUploadingImage}
             className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-200 transition-colors disabled:opacity-50 cursor-pointer"
           >
             Hủy
@@ -239,7 +245,7 @@ const MenuItemForm: React.FC<MenuItemFormProps> = ({ initialData, onSubmit, onCa
         )}
         <button
           type="submit"
-          disabled={isLoading}
+          disabled={isLoading || isUploadingImage}
           className="px-5 py-2.5 text-sm font-semibold text-white bg-primary hover:bg-primary-dark rounded-xl shadow-xs transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer"
         >
           {isLoading && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />}

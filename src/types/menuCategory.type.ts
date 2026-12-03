@@ -2,7 +2,7 @@ export interface MenuCategory {
   id: string;
   name: string;
   description?: string;
-  imageUrl?: string;
+  imageUrl?: string | null;
   isActive: boolean;
   order: number;
   createdAt: string;
@@ -12,7 +12,7 @@ export interface MenuCategory {
 export interface CreateMenuCategoryInput {
   name: string;
   description?: string;
-  imageUrl?: string;
+  imageUrl?: string | null;
   isActive?: boolean;
   order?: number;
 }

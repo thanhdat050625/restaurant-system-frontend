@@ -209,7 +209,22 @@ const Branches: React.FC = () => {
                 ) : (
                   branches.map((branch) => (
                     <tr key={branch.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-                      <td className="p-3 text-sm font-medium text-gray-900">{branch.name}</td>
+                      <td className="p-3 text-sm font-medium text-gray-900">
+                        <div className="flex items-center gap-3">
+                          {branch.imageUrl ? (
+                            <img
+                              src={branch.imageUrl}
+                              alt={branch.name}
+                              className="w-11 h-11 rounded-lg object-cover border border-gray-200 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-11 h-11 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400 text-xs shrink-0 font-medium">
+                              No img
+                            </div>
+                          )}
+                          <span>{branch.name}</span>
+                        </div>
+                      </td>
                       <td className="p-3 text-sm text-gray-600">
                         {branch.streetAddress}
                         {branch.ward?.name ? `, ${branch.ward.name}` : ''}
