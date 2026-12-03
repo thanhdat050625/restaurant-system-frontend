@@ -67,8 +67,8 @@ const StaffSidebar: React.FC = () => {
       {/* Brand Header */}
       <div className="h-16 shrink-0 flex items-center justify-between px-6 border-b border-gray-200">
         <div>
-          <h1 className="text-lg font-bold text-gray-800 leading-tight">FoodHub Staff</h1>
-          <span className="text-[11px] font-semibold text-primary uppercase tracking-wider">Cổng nhân viên</span>
+          <h1 className="text-xl font-bold text-primary leading-tight">FoodHub Staff</h1>
+          <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Cổng nhân viên</span>
         </div>
       </div>
 
@@ -79,8 +79,8 @@ const StaffSidebar: React.FC = () => {
             <Building2 size={16} />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Chi nhánh làm việc</p>
-            <p className="text-xs font-bold text-gray-800 truncate" title={displayName}>
+            <p className="text-xs uppercase font-semibold text-gray-500 tracking-wider">Chi nhánh làm việc</p>
+            <p className="text-sm font-semibold text-gray-900 truncate" title={displayName}>
               {displayName}
             </p>
           </div>
@@ -90,7 +90,7 @@ const StaffSidebar: React.FC = () => {
       {/* Navigation */}
       <div className="p-4 flex-1 overflow-y-auto min-h-0 custom-scrollbar">
         <div className="mb-4 px-2">
-          <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold">Tác vụ phục vụ</p>
+          <p className="text-xs text-gray-500 uppercase tracking-wider font-semibold">Tác vụ phục vụ</p>
         </div>
         <nav className="space-y-1">
           {navItems.map((item) => (
@@ -98,15 +98,15 @@ const StaffSidebar: React.FC = () => {
               key={item.path}
               to={item.path}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                `flex items-center gap-3 px-3 py-2 rounded-md transition-colors ${
                   isActive
-                    ? 'bg-primary text-white shadow-sm'
+                    ? 'bg-primary/10 text-primary font-medium'
                     : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
                 }`
               }
             >
-              <span>{item.icon}</span>
-              {item.name}
+              <span className="shrink-0">{item.icon}</span>
+              <span className="truncate">{item.name}</span>
             </NavLink>
           ))}
         </nav>
@@ -114,15 +114,15 @@ const StaffSidebar: React.FC = () => {
 
       {/* Staff profile & Logout */}
       <div className="p-4 border-t border-gray-200 shrink-0">
-        <div className="flex items-center gap-3 px-2 py-2 mb-2">
+        <div className="flex items-center gap-3 px-3 py-2 mb-2">
           <img
             src={avatarSrc}
             alt={staffName}
-            className="w-9 h-9 rounded-full object-cover border border-gray-200 shadow-inner"
+            className="w-8 h-8 rounded-full object-cover border border-gray-200 shrink-0"
           />
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-bold text-gray-800 truncate">{staffName}</p>
-            <p className="text-[11px] text-gray-400 truncate">{user?.email}</p>
+            <p className="text-sm font-medium text-gray-900 truncate">{staffName}</p>
+            <p className="text-xs text-gray-500 truncate">{user?.email}</p>
           </div>
         </div>
 
@@ -130,18 +130,18 @@ const StaffSidebar: React.FC = () => {
           <Link
             to="/"
             target="_blank"
-            className="flex items-center justify-between w-full px-3 py-1.5 text-xs text-gray-600 hover:text-primary hover:bg-gray-50 rounded-lg transition-colors"
+            className="flex items-center justify-between w-full px-3 py-2 text-sm text-gray-600 hover:text-primary hover:bg-gray-50 rounded-md transition-colors"
           >
             <span className="flex items-center gap-2">
-              <ExternalLink size={14} />
+              <ExternalLink size={16} />
               Xem trang khách
             </span>
           </Link>
           <button
             onClick={handleLogout}
-            className="flex items-center gap-2 w-full px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 rounded-lg transition-colors font-medium cursor-pointer"
+            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer"
           >
-            <LogOut size={14} />
+            <LogOut size={16} />
             Đăng xuất
           </button>
         </div>

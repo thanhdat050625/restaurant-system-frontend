@@ -118,20 +118,20 @@ export const AssignTableModal: React.FC<AssignTableModalProps> = ({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Xếp bàn cho khách">
-      <div className="space-y-4 text-xs">
+      <div className="space-y-4 text-sm">
         {/* Reservation summary bar */}
         <div className="p-3 bg-primary/5 dark:bg-primary/10 rounded-xl border border-primary/20 flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="font-bold text-gray-800 dark:text-gray-100">
               Khách: {reservation.customerName} ({reservation.guestCount} người)
             </p>
-            <p className="text-[11px] text-gray-500">
+            <p className="text-xs text-gray-500 dark:text-gray-400">
               Mã #{reservation.reservationCode} • Giờ hẹn: {reservation.reservationTime} • Ngày{' '}
               {reservation.reservationDate.split('T')[0]}
             </p>
           </div>
           {currentTablesLabel && (
-            <span className="px-2.5 py-1 bg-white dark:bg-slate-800 rounded-lg text-primary font-bold border border-primary/30">
+            <span className="px-2.5 py-1 bg-white dark:bg-slate-800 rounded-lg text-xs text-primary font-bold border border-primary/30">
               Bàn hiện tại: {currentTablesLabel}
             </span>
           )}
@@ -142,7 +142,7 @@ export const AssignTableModal: React.FC<AssignTableModalProps> = ({
           <button
             type="button"
             onClick={() => setSelectedFloor('ALL')}
-            className={`px-3 py-1.5 rounded-lg font-bold transition-colors cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
               selectedFloor === 'ALL'
                 ? 'bg-primary text-white'
                 : 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200'
@@ -155,7 +155,7 @@ export const AssignTableModal: React.FC<AssignTableModalProps> = ({
               key={f}
               type="button"
               onClick={() => setSelectedFloor(f)}
-              className={`px-3 py-1.5 rounded-lg font-bold transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
                 selectedFloor === f
                   ? 'bg-primary text-white'
                   : 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200'
@@ -167,7 +167,7 @@ export const AssignTableModal: React.FC<AssignTableModalProps> = ({
         </div>
 
         {/* Legend */}
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-gray-500 pt-1">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500 dark:text-gray-400 pt-1">
           <span className="flex items-center gap-1">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Trống (Sẵn sàng)
           </span>
@@ -184,12 +184,12 @@ export const AssignTableModal: React.FC<AssignTableModalProps> = ({
 
         {/* Tables grid */}
         {isLoading ? (
-          <div className="py-12 flex flex-col items-center justify-center gap-2 text-gray-400">
+          <div className="py-12 flex flex-col items-center justify-center gap-2 text-gray-500 dark:text-gray-400">
             <RefreshCw size={24} className="animate-spin text-primary" />
-            <p>Đang tải danh sách bàn...</p>
+            <p className="text-sm">Đang tải danh sách bàn...</p>
           </div>
         ) : displayedTables.length === 0 ? (
-          <div className="py-10 text-center text-gray-400">Không có bàn nào ở tầng này.</div>
+          <div className="py-10 text-center text-sm text-gray-500 dark:text-gray-400">Không có bàn nào ở tầng này.</div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-64 overflow-y-auto custom-scrollbar p-1">
             {displayedTables.map((t) => {
@@ -230,17 +230,17 @@ export const AssignTableModal: React.FC<AssignTableModalProps> = ({
                     {isSelected && <Check size={16} className="text-primary font-bold" />}
                   </div>
 
-                  <div className="flex items-center justify-between gap-1 text-[11px] text-gray-500">
+                  <div className="flex items-center justify-between gap-1 text-xs text-gray-500 dark:text-gray-400">
                     <span className="flex items-center gap-1">
                       <Users size={12} className={isSuitableCapacity ? 'text-primary' : 'text-gray-400'} />
                       {t.tableType?.capacity || 4} chỗ
                     </span>
-                    <span className="text-[10px]">Tầng {t.floor}</span>
+                    <span className="text-xs">Tầng {t.floor}</span>
                   </div>
 
                   <div className="pt-1 border-t border-gray-100 dark:border-slate-700">
                     <span
-                      className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold border ${statusCfg.badge}`}
+                      className={`inline-block px-1.5 py-0.5 rounded text-xs font-bold border ${statusCfg.badge}`}
                     >
                       {statusCfg.label}
                     </span>
@@ -253,7 +253,7 @@ export const AssignTableModal: React.FC<AssignTableModalProps> = ({
 
         {/* Footer actions */}
         <div className="pt-3 border-t border-gray-200 dark:border-slate-700 flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold text-gray-600 dark:text-gray-300">
+          <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">
             Đã chọn {selectedTableIds.length}/{MAX_ASSIGN_TABLES} bàn ({selectedTotalSeats}/{reservation.guestCount} chỗ)
           </span>
           <div className="flex items-center gap-2">
@@ -261,7 +261,7 @@ export const AssignTableModal: React.FC<AssignTableModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="px-4 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+            className="px-4 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 text-sm font-medium rounded-xl transition-colors cursor-pointer"
           >
             Hủy
           </button>
@@ -269,12 +269,12 @@ export const AssignTableModal: React.FC<AssignTableModalProps> = ({
             type="button"
             onClick={handleConfirm}
             disabled={selectedTableIds.length === 0 || isSubmitting}
-            className="px-4 py-2 bg-primary hover:bg-primary-hover active:scale-[0.98] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 bg-primary hover:bg-primary-hover active:scale-[0.98] text-white text-sm font-semibold rounded-xl flex items-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
           >
             {isSubmitting ? (
-              <RefreshCw size={14} className="animate-spin" />
+              <RefreshCw size={15} className="animate-spin" />
             ) : (
-              <Check size={14} />
+              <Check size={15} />
             )}
             <span>Xác nhận xếp bàn</span>
           </button>

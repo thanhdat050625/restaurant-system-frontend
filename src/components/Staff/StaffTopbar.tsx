@@ -64,7 +64,7 @@ const StaffTopbar: React.FC = () => {
         <div className="flex items-center gap-2.5 px-3.5 py-1.5 bg-orange-50/80 border border-orange-200/80 rounded-xl shadow-2xs">
           <Building2 size={16} className="text-primary shrink-0" />
           <div className="flex flex-col">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-orange-600">
+            <span className="text-xs font-semibold uppercase tracking-wider text-orange-600">
               Cơ Sở Làm Việc
             </span>
             <span className="text-sm font-bold text-gray-900 whitespace-nowrap">
@@ -73,7 +73,7 @@ const StaffTopbar: React.FC = () => {
           </div>
         </div>
 
-        <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded-xl text-xs font-bold">
+        <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded-xl text-sm font-semibold">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
           <span>Trong ca trực</span>
         </div>
