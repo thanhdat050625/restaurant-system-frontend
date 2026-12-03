@@ -218,10 +218,10 @@ export const StaffPickupOrders: React.FC = () => {
     return (
       <div className="p-8 text-center bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700">
         <Building2 size={48} className="mx-auto text-gray-400 mb-3" />
-        <h3 className="text-base font-bold text-gray-800 dark:text-gray-100">
+        <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100">
           Tài khoản chưa được gán chi nhánh
         </h3>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
           Vui lòng liên hệ Quản trị viên để phân quyền chi nhánh làm việc cho bạn.
         </p>
       </div>
@@ -245,11 +245,11 @@ export const StaffPickupOrders: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
-            <ShoppingBag className="text-primary" size={24} />
+          <h1 className="text-xl font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
+            <ShoppingBag className="text-primary" size={22} />
             <span>Quản Lý Đơn Mang Về</span>
           </h1>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
             Theo dõi danh sách khách đặt món trước và hẹn giờ ghé lấy tại chi nhánh
           </p>
         </div>
@@ -259,29 +259,29 @@ export const StaffPickupOrders: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsScanModalOpen(true)}
-            className="px-3.5 py-2 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 dark:border-primary/30 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+            className="px-3.5 py-2 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 dark:border-primary/30 text-sm font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
             title="Bật Camera để quét mã QR trên điện thoại của khách hàng"
           >
-            <Camera size={15} />
+            <Camera size={16} />
             <span>Quét QR Camera</span>
           </button>
 
           {/* Quick verification input / Barcode gun */}
           <div className="flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-1 shadow-sm">
-            <QrCode size={16} className="text-primary ml-1" />
+            <QrCode size={16} className="text-primary ml-1.5" />
             <input
               type="text"
               placeholder="Nhập hoặc bắn mã (PU-...)"
               value={verifyCodeInput}
               onChange={(e) => setVerifyCodeInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleVerifyCode()}
-              className="text-xs px-2 py-1 bg-transparent text-gray-800 dark:text-gray-100 placeholder-gray-400 outline-none w-44"
+              className="text-sm px-2 py-1 bg-transparent text-gray-800 dark:text-gray-100 placeholder-gray-400 outline-none w-48"
             />
             <button
               type="button"
               onClick={() => handleVerifyCode()}
               disabled={isVerifying}
-              className="px-3 py-1 bg-primary hover:bg-primary-dark text-white text-xs font-bold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+              className="px-3 py-1 bg-primary hover:bg-primary-dark text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
             >
               {isVerifying ? 'Đang kiểm tra...' : 'Đối chiếu'}
             </button>
@@ -291,9 +291,9 @@ export const StaffPickupOrders: React.FC = () => {
             type="button"
             onClick={() => fetchOrders(true)}
             disabled={loading}
-            className="px-3 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700 text-xs font-semibold text-gray-700 dark:text-gray-200 rounded-xl flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+            className="px-3.5 py-2 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700 text-sm font-medium text-gray-700 dark:text-gray-200 rounded-xl flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
           >
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
             <span>Làm mới</span>
           </button>
         </div>
@@ -302,17 +302,17 @@ export const StaffPickupOrders: React.FC = () => {
       {/* Filter bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-800 p-4 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-sm">
         <div className="relative flex-1">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
             placeholder="Tìm theo mã đơn (PU-...), tên khách hoặc số điện thoại..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-xs bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+            className="w-full pl-9 pr-4 py-2 text-sm bg-gray-50 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 text-gray-800 dark:text-gray-100 placeholder-gray-400 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
           />
         </div>
 
-        <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
           {[
             { id: 'ALL', label: 'Tất cả' },
             { id: 'PENDING', label: 'Chờ duyệt' },
@@ -325,7 +325,7 @@ export const StaffPickupOrders: React.FC = () => {
               key={tab.id}
               type="button"
               onClick={() => setStatusFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-xl text-sm font-medium whitespace-nowrap transition-colors cursor-pointer ${
                 statusFilter === tab.id
                   ? 'bg-primary text-white shadow-sm'
                   : 'bg-gray-100 dark:bg-slate-700 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
@@ -339,14 +339,14 @@ export const StaffPickupOrders: React.FC = () => {
 
       {/* Orders List */}
       {loading ? (
-        <div className="p-12 text-center text-gray-400 dark:text-gray-500 text-xs">
+        <div className="p-12 text-center text-gray-500 dark:text-gray-400 text-sm">
           Đang tải danh sách đơn mang về...
         </div>
       ) : filteredOrders.length === 0 ? (
         <div className="p-12 text-center bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700">
           <ShoppingBag size={48} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
-          <h3 className="text-sm font-bold text-gray-700 dark:text-gray-200">Chưa có đơn hàng nào</h3>
-          <p className="text-xs text-gray-400 mt-1">
+          <h3 className="text-base font-bold text-gray-700 dark:text-gray-200">Chưa có đơn hàng nào</h3>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
             Các đơn đặt món mang về của khách sẽ xuất hiện tại đây.
           </p>
         </div>
@@ -376,16 +376,16 @@ export const StaffPickupOrders: React.FC = () => {
 
                   {/* Customer & Time */}
                   <div className="space-y-1 mb-3">
-                    <h3 className="text-sm font-bold text-gray-800 dark:text-gray-100">{order.customerName}</h3>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 font-mono">{order.customerPhone}</p>
-                    <div className="flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-300 font-semibold bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1.5 rounded-xl border border-amber-200/80 dark:border-amber-800/60">
-                      <Clock size={13} className="text-amber-600 dark:text-amber-400" />
+                    <h3 className="text-base font-bold text-gray-800 dark:text-gray-100">{order.customerName}</h3>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 font-mono">{order.customerPhone}</p>
+                    <div className="flex items-center gap-1.5 text-sm text-amber-800 dark:text-amber-300 font-semibold bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1.5 rounded-xl border border-amber-200/80 dark:border-amber-800/60">
+                      <Clock size={14} className="text-amber-600 dark:text-amber-400" />
                       <span>Hẹn lấy: {order.pickupTime} ({new Date(order.pickupDate).toLocaleDateString('vi-VN')})</span>
                     </div>
                   </div>
 
                   {/* Items list preview */}
-                  <div className="space-y-1 pt-2 border-t border-gray-100 dark:border-slate-700/60 text-xs">
+                  <div className="space-y-1 pt-2 border-t border-gray-100 dark:border-slate-700/60 text-sm">
                     {(order.items ?? []).slice(0, 3).map((item) => (
                       <div key={item.id} className="flex justify-between text-gray-600 dark:text-gray-300">
                         <span>
@@ -397,15 +397,15 @@ export const StaffPickupOrders: React.FC = () => {
                       </div>
                     ))}
                     {(order.items?.length ?? 0) > 3 && (
-                      <p className="text-[11px] text-gray-400 italic">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 italic">
                         + {(order.items?.length ?? 0) - 3} món khác...
                       </p>
                     )}
                   </div>
 
-                  <div className="mt-3 pt-2 border-t border-gray-100 dark:border-slate-700/60 flex justify-between items-center text-xs">
+                  <div className="mt-3 pt-2 border-t border-gray-100 dark:border-slate-700/60 flex justify-between items-center text-sm">
                     <span className="text-gray-500 dark:text-gray-400 font-medium">Tổng tiền:</span>
-                    <span className="font-extrabold text-sm text-primary">
+                    <span className="font-extrabold text-base text-primary">
                       {formatPrice(Number(order.totalAmount))}
                     </span>
                   </div>
@@ -416,7 +416,7 @@ export const StaffPickupOrders: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedOrder(order)}
-                    className="flex-1 py-2 px-3 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                    className="flex-1 py-2 px-3 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 text-sm font-medium rounded-xl transition-colors cursor-pointer"
                   >
                     Chi tiết
                   </button>
@@ -426,7 +426,7 @@ export const StaffPickupOrders: React.FC = () => {
                       type="button"
                       disabled={isUpdating}
                       onClick={() => handleUpdateStatus(order.id, 'CONFIRMED')}
-                      className="flex-1 py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+                      className="flex-1 py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                     >
                       Tiếp nhận
                     </button>
@@ -437,7 +437,7 @@ export const StaffPickupOrders: React.FC = () => {
                       type="button"
                       disabled={isUpdating}
                       onClick={() => handleUpdateStatus(order.id, 'PREPARING')}
-                      className="flex-1 py-2 px-3 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+                      className="flex-1 py-2 px-3 bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                     >
                       Báo bếp nấu
                     </button>
@@ -448,7 +448,7 @@ export const StaffPickupOrders: React.FC = () => {
                       type="button"
                       disabled={isUpdating}
                       onClick={() => handleUpdateStatus(order.id, 'READY')}
-                      className="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+                      className="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                     >
                       Đã nấu xong
                     </button>
@@ -459,7 +459,7 @@ export const StaffPickupOrders: React.FC = () => {
                       type="button"
                       disabled={isUpdating}
                       onClick={() => handleUpdateStatus(order.id, 'COMPLETED')}
-                      className="flex-1 py-2 px-3 bg-primary hover:bg-primary-dark text-white text-xs font-bold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+                      className="flex-1 py-2 px-3 bg-primary hover:bg-primary-dark text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                     >
                       Đã giao món
                     </button>
@@ -469,7 +469,7 @@ export const StaffPickupOrders: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setCancelOrderTarget(order)}
-                      className="py-2 px-2.5 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl text-xs font-medium transition-colors cursor-pointer"
+                      className="py-2 px-2.5 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl text-sm font-medium transition-colors cursor-pointer"
                       title="Hủy đơn"
                     >
                       Hủy
@@ -489,24 +489,24 @@ export const StaffPickupOrders: React.FC = () => {
         title={`Chi tiết đơn mang về #${selectedOrder?.orderCode}`}
       >
         {selectedOrder && (
-          <div className="space-y-4 text-xs">
+          <div className="space-y-4 text-sm">
             <div className="flex justify-between items-center p-3 bg-gray-50 dark:bg-slate-800/80 border border-gray-200/70 dark:border-slate-700 rounded-xl">
               <div>
-                <p className="font-bold text-sm text-gray-800 dark:text-gray-100">
+                <p className="font-bold text-base text-gray-800 dark:text-gray-100">
                   {selectedOrder.customerName}
                 </p>
-                <p className="text-gray-500 dark:text-gray-400 font-mono">
+                <p className="text-gray-500 dark:text-gray-400 font-mono text-sm">
                   {selectedOrder.customerPhone}
                 </p>
                 {selectedOrder.customerEmail && (
-                  <p className="text-gray-400">{selectedOrder.customerEmail}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{selectedOrder.customerEmail}</p>
                 )}
               </div>
               <div className="text-right">
                 <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${statusConfig[selectedOrder.status]?.bg}`}>
                   {statusConfig[selectedOrder.status]?.label}
                 </span>
-                <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                   Giờ hẹn: <strong>{selectedOrder.pickupTime}</strong>
                 </p>
               </div>
@@ -529,7 +529,7 @@ export const StaffPickupOrders: React.FC = () => {
                       <p className="font-semibold text-gray-800 dark:text-gray-100">
                         {item.quantity}x {item.menuItem ? item.menuItem.name : '—'}
                       </p>
-                      {item.note && <p className="text-[11px] text-gray-400 italic">"{item.note}"</p>}
+                      {item.note && <p className="text-xs text-gray-500 dark:text-gray-400 italic">"{item.note}"</p>}
                     </div>
                     <span className="font-bold text-gray-700 dark:text-gray-200">
                       {formatPrice(Number(item.subtotal))}
@@ -548,7 +548,7 @@ export const StaffPickupOrders: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedOrder(null)}
-                className="px-4 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 font-semibold rounded-xl transition-colors cursor-pointer"
+                className="px-4 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 text-sm font-medium rounded-xl transition-colors cursor-pointer"
               >
                 Đóng
               </button>

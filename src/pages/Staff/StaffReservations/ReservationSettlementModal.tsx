@@ -135,27 +135,27 @@ export const ReservationSettlementModal: React.FC<ReservationSettlementModalProp
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`Quyết toán hóa đơn #${reservation.reservationCode}`} maxWidth="max-w-2xl">
       {isLoading ? (
-        <div className="py-16 flex flex-col items-center justify-center gap-2 text-gray-400">
+        <div className="py-16 flex flex-col items-center justify-center gap-2 text-gray-500 dark:text-gray-400">
           <RefreshCw size={26} className="animate-spin text-primary" />
-          <p className="text-xs">Đang tải bảng kê hóa đơn và tiền cọc...</p>
+          <p className="text-sm">Đang tải bảng kê hóa đơn và tiền cọc...</p>
         </div>
       ) : !bill ? (
-        <div className="py-10 text-center text-xs text-gray-500">
+        <div className="py-10 text-center text-sm text-gray-500 dark:text-gray-400">
           Không tìm thấy thông tin hóa đơn.
         </div>
       ) : (
-        <div className="space-y-4 text-xs">
+        <div className="space-y-4 text-sm">
           {/* Printable Invoice Container */}
           <div ref={printAreaRef} className="space-y-3">
             {/* Header Information Box */}
             <div className="p-3 bg-gray-50 dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
               <div className="space-y-0.5">
-                <div className="flex items-center gap-1.5 font-bold text-gray-800 dark:text-gray-100 text-sm">
-                  <User size={15} className="text-primary" />
+                <div className="flex items-center gap-1.5 font-bold text-gray-800 dark:text-gray-100 text-base">
+                  <User size={16} className="text-primary" />
                   <span>{bill.customerName}</span>
-                  <span className="font-mono text-xs font-normal text-gray-400">({bill.customerPhone})</span>
+                  <span className="font-mono text-xs font-normal text-gray-500 dark:text-gray-400">({bill.customerPhone})</span>
                 </div>
-                <div className="flex items-center gap-2 text-[11px] text-gray-500">
+                <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                   <span className="flex items-center gap-1">
                     <Clock size={12} />
                     {bill.reservationTime} · {bill.reservationDate.split('T')[0]}
@@ -169,7 +169,7 @@ export const ReservationSettlementModal: React.FC<ReservationSettlementModalProp
               </div>
 
               <div className="text-right">
-                <span className="font-mono text-[11px] text-gray-400 block">Mã hóa đơn</span>
+                <span className="font-mono text-xs text-gray-500 dark:text-gray-400 block">Mã hóa đơn</span>
                 <span className="font-mono font-bold text-sm text-primary">#{bill.reservationCode}</span>
               </div>
             </div>
@@ -178,24 +178,24 @@ export const ReservationSettlementModal: React.FC<ReservationSettlementModalProp
             <div className="border border-gray-200 dark:border-slate-700 rounded-xl overflow-hidden">
               <div className="px-3.5 py-2 bg-gray-100 dark:bg-slate-700/60 font-bold text-gray-700 dark:text-gray-200 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <UtensilsCrossed size={14} className="text-primary" />
+                  <UtensilsCrossed size={15} className="text-primary" />
                   Bảng kê món ăn phục vụ ({bill.items.length} món)
                 </span>
-                <span className="text-[11px] font-normal text-gray-400">Đơn giá × SL</span>
+                <span className="text-xs font-normal text-gray-500 dark:text-gray-400">Đơn giá × SL</span>
               </div>
 
               <div className="divide-y divide-gray-100 dark:divide-slate-700/60 max-h-48 overflow-y-auto custom-scrollbar">
                 {bill.items.length === 0 ? (
-                  <p className="p-3 text-center text-gray-400 italic">Không có món ăn trong đơn này.</p>
+                  <p className="p-3 text-center text-gray-500 dark:text-gray-400 italic">Không có món ăn trong đơn này.</p>
                 ) : (
                   bill.items.map((item) => (
                     <div key={item.id} className="p-2.5 flex items-center justify-between gap-2 hover:bg-gray-50 dark:hover:bg-slate-700/30">
                       <div className="min-w-0">
                         <p className="font-semibold text-gray-800 dark:text-gray-100 truncate">{item.name}</p>
-                        {item.note && <p className="text-[10px] text-amber-600 italic truncate">"{item.note}"</p>}
+                        {item.note && <p className="text-xs text-amber-600 italic truncate">"{item.note}"</p>}
                       </div>
                       <div className="text-right shrink-0">
-                        <span className="text-[11px] text-gray-400 font-mono">
+                        <span className="text-xs text-gray-500 dark:text-gray-400 font-mono">
                           {formatPrice(item.unitPrice)} × {item.quantity} ={' '}
                         </span>
                         <span className="font-bold font-mono text-gray-800 dark:text-gray-200">
@@ -246,22 +246,22 @@ export const ReservationSettlementModal: React.FC<ReservationSettlementModalProp
               <div className="flex items-center gap-2">
                 <CheckCircle2 size={20} className="shrink-0" />
                 <div>
-                  <p className="font-bold text-xs">Hóa đơn đã được quyết toán hoàn tất</p>
-                  <p className="text-[11px] opacity-80">Bàn đã chuyển sang hàng đợi dọn dẹp.</p>
+                  <p className="font-bold text-sm">Hóa đơn đã được quyết toán hoàn tất</p>
+                  <p className="text-xs opacity-80">Bàn đã chuyển sang hàng đợi dọn dẹp.</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={handlePrint}
-                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Printer size={13} />
+                <Printer size={14} />
                 <span>In hóa đơn</span>
               </button>
             </div>
           ) : (
             <div className="space-y-3 pt-1">
-              <h4 className="font-bold text-gray-700 dark:text-gray-200 text-xs">Phương thức quyết toán:</h4>
+              <h4 className="font-bold text-gray-700 dark:text-gray-200 text-sm">Phương thức quyết toán:</h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <button
@@ -278,9 +278,9 @@ export const ReservationSettlementModal: React.FC<ReservationSettlementModalProp
                 >
                   <div className="flex items-center gap-2 mb-1">
                     <Banknote size={17} className="text-amber-500" />
-                    <span className="font-bold text-xs text-gray-800 dark:text-gray-100">Tiền mặt tại quầy</span>
+                    <span className="font-bold text-sm text-gray-800 dark:text-gray-100">Tiền mặt tại quầy</span>
                   </div>
-                  <p className="text-[10px] text-gray-500">Thu tiền mặt trực tiếp tại bàn hoặc quầy thu ngân.</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Thu tiền mặt trực tiếp tại bàn hoặc quầy thu ngân.</p>
                 </button>
 
                 <button
@@ -296,12 +296,12 @@ export const ReservationSettlementModal: React.FC<ReservationSettlementModalProp
                   }`}
                 >
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="w-4 h-4 rounded bg-[#A50064] text-white flex items-center justify-center font-bold text-[9px]">
+                    <span className="w-5 h-5 rounded bg-[#A50064] text-white flex items-center justify-center font-bold text-xs">
                       M
                     </span>
-                    <span className="font-bold text-xs text-gray-800 dark:text-gray-100">Ví MoMo</span>
+                    <span className="font-bold text-sm text-gray-800 dark:text-gray-100">Ví MoMo</span>
                   </div>
-                  <p className="text-[10px] text-gray-500">Tạo mã thanh toán MoMo (hỗ trợ QR, ATM, Thẻ quốc tế).</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Tạo mã thanh toán MoMo (hỗ trợ QR, ATM, Thẻ quốc tế).</p>
                 </button>
 
                 <button
@@ -317,35 +317,35 @@ export const ReservationSettlementModal: React.FC<ReservationSettlementModalProp
                   }`}
                 >
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="w-4 h-4 rounded bg-[#0052cc] text-white flex items-center justify-center font-bold text-[9px]">
+                    <span className="w-5 h-5 rounded bg-[#0052cc] text-white flex items-center justify-center font-bold text-xs">
                       S
                     </span>
-                    <span className="font-bold text-xs text-gray-800 dark:text-gray-100">SePay</span>
+                    <span className="font-bold text-sm text-gray-800 dark:text-gray-100">SePay</span>
                   </div>
-                  <p className="text-[10px] text-gray-500">Tạo mã SePay (VietQR ngân hàng, Thẻ).</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Tạo mã SePay (VietQR ngân hàng, Thẻ).</p>
                 </button>
               </div>
 
               {paymentMethod === 'CASH' && (
-                <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-gray-500">Ghi chú quyết toán (tùy chọn):</label>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Ghi chú quyết toán (tùy chọn):</label>
                   <input
                     type="text"
                     value={cashNote}
                     onChange={(e) => setCashNote(e.target.value)}
                     placeholder="VD: Khách đưa 500k, thối 150k..."
-                    className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-gray-800 dark:text-gray-100 focus:outline-none focus:border-primary"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:border-primary"
                   />
                 </div>
               )}
 
               {onlinePayUrl && (
                 <div className="p-4 bg-primary/5 border border-primary/20 rounded-xl space-y-2 text-center">
-                  <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-primary">
+                  <div className="flex items-center justify-center gap-1.5 text-sm font-bold text-primary">
                     <QrCode size={16} />
                     <span>Mã thanh toán trực tuyến đã sẵn sàng</span>
                   </div>
-                  <p className="text-[11px] text-gray-500">
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
                     Bấm liên kết bên dưới để mở trang thanh toán hoặc cho khách quét mã:
                   </p>
                   <div className="pt-1 flex items-center justify-center gap-2">
@@ -353,13 +353,13 @@ export const ReservationSettlementModal: React.FC<ReservationSettlementModalProp
                       href={onlinePayUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
+                      className="px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-xl text-sm font-semibold flex items-center gap-1.5 transition-all shadow-sm"
                     >
                       <span>Mở cổng thanh toán</span>
-                      <ExternalLink size={13} />
+                      <ExternalLink size={14} />
                     </a>
                   </div>
-                  <p className="text-[10px] text-gray-400 italic">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 italic">
                     Hệ thống sẽ tự động cập nhật khi khách hoàn tất giao dịch.
                   </p>
                 </div>
@@ -372,9 +372,9 @@ export const ReservationSettlementModal: React.FC<ReservationSettlementModalProp
             <button
               type="button"
               onClick={handlePrint}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer"
             >
-              <Printer size={14} />
+              <Printer size={15} />
               <span>In phiếu tạm</span>
             </button>
 
@@ -382,7 +382,7 @@ export const ReservationSettlementModal: React.FC<ReservationSettlementModalProp
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-xl border border-gray-200 dark:border-slate-700 text-xs font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-gray-200 dark:border-slate-700 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
               >
                 Đóng
               </button>
@@ -392,21 +392,21 @@ export const ReservationSettlementModal: React.FC<ReservationSettlementModalProp
                   type="button"
                   disabled={isSubmitting}
                   onClick={handleSettle}
-                  className="px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-xl text-sm font-semibold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {isSubmitting ? (
                     <>
-                      <RefreshCw size={13} className="animate-spin" />
+                      <RefreshCw size={14} className="animate-spin" />
                       <span>Đang xử lý...</span>
                     </>
                   ) : paymentMethod === 'CASH' ? (
                     <>
-                      <CheckCircle2 size={14} />
+                      <CheckCircle2 size={15} />
                       <span>Xác nhận thu {formatPrice(bill.remainingAmount)}</span>
                     </>
                   ) : (
                     <>
-                      <QrCode size={14} />
+                      <QrCode size={15} />
                       <span>Tạo mã thanh toán {paymentMethod === 'SEPAY' ? 'SePay' : 'MoMo'}</span>
                     </>
                   )}

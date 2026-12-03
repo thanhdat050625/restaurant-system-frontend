@@ -173,7 +173,7 @@ export const StaffModal: React.FC<StaffModalProps> = ({
               />
             </div>
             {staffToEdit && (
-              <p className="text-[11px] text-gray-400 mt-1">Email đăng nhập cố định không thể thay đổi</p>
+              <p className="text-xs text-gray-400 mt-1">Email đăng nhập cố định không thể thay đổi</p>
             )}
           </div>
 
@@ -213,7 +213,7 @@ export const StaffModal: React.FC<StaffModalProps> = ({
                 options={branches.map((b) => ({ value: b.id, label: b.name }))}
               />
               {staffToEdit && (
-                <p className="text-[11px] text-orange-600 mt-1">Chọn chi nhánh khác để điều chuyển</p>
+                <p className="text-xs text-orange-600 mt-1">Chọn chi nhánh khác để điều chuyển</p>
               )}
             </div>
 

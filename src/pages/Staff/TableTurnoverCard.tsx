@@ -88,11 +88,11 @@ export const TableTurnoverCard: React.FC<TableTurnoverCardProps> = ({
               <span className="font-extrabold text-base sm:text-lg text-slate-800 dark:text-slate-100">
                 {table.tableNumber}
               </span>
-              <span className="text-[11px] text-slate-400 font-medium">Tầng {table.floor}</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Tầng {table.floor}</span>
             </div>
 
             <span
-              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+              className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
                 isUrgent
                   ? 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300'
                   : `${currentStatus.bg} ${currentStatus.text}`
@@ -102,8 +102,8 @@ export const TableTurnoverCard: React.FC<TableTurnoverCardProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-            <Users size={14} className="text-primary" />
+          <div className="flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300">
+            <Users size={15} className="text-primary" />
             <span>
               {table.tableType?.name || 'Bàn'} ({table.tableType?.capacity || 4} chỗ)
             </span>
@@ -112,7 +112,7 @@ export const TableTurnoverCard: React.FC<TableTurnoverCardProps> = ({
           {/* Timer đếm thời gian chờ dọn nếu bàn đang bẩn */}
           {table.status === 'DIRTY' && (
             <div
-              className={`mt-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-between ${
+              className={`mt-2 px-2.5 py-1.5 rounded-xl text-sm font-semibold flex items-center justify-between ${
                 isUrgent
                   ? 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300 border border-red-200'
                   : isWarning
@@ -122,13 +122,13 @@ export const TableTurnoverCard: React.FC<TableTurnoverCardProps> = ({
             >
               <div className="flex items-center gap-1.5">
                 {isUrgent ? (
-                  <ShieldAlert size={14} className="text-red-600 animate-bounce" />
+                  <ShieldAlert size={15} className="text-red-600 animate-bounce" />
                 ) : (
-                  <Clock size={14} className={isWarning ? 'text-amber-600' : 'text-slate-400'} />
+                  <Clock size={15} className={isWarning ? 'text-amber-600' : 'text-slate-400'} />
                 )}
                 <span>Chờ dọn:</span>
               </div>
-              <span className="font-mono font-bold text-sm">{timerText}</span>
+              <span className="font-mono font-bold text-base">{timerText}</span>
             </div>
           )}
 
@@ -149,8 +149,8 @@ export const TableTurnoverCard: React.FC<TableTurnoverCardProps> = ({
 
           {/* Lượt khách đặt tiếp theo trong ngày */}
           {table.nextReservation && (
-            <div className="mt-2 px-2.5 py-1 rounded-lg bg-orange-50/80 dark:bg-orange-950/30 border border-orange-200/60 text-[11px] text-orange-800 dark:text-orange-300 flex items-center gap-1.5">
-              <Clock size={12} className="text-orange-600 shrink-0" />
+            <div className="mt-2 px-2.5 py-1 rounded-lg bg-orange-50/80 dark:bg-orange-950/30 border border-orange-200/60 text-xs text-orange-800 dark:text-orange-300 flex items-center gap-1.5">
+              <Clock size={13} className="text-orange-600 shrink-0" />
               <span>
                 Lượt tới: <strong>{table.nextReservation.reservationTime}</strong> ({table.nextReservation.guestCount}k)
               </span>
@@ -158,7 +158,7 @@ export const TableTurnoverCard: React.FC<TableTurnoverCardProps> = ({
           )}
 
           {table.note && (
-            <p className="mt-1.5 text-[11px] text-slate-400 italic line-clamp-1">
+            <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 italic line-clamp-1">
               "{table.note}"
             </p>
           )}
@@ -172,10 +172,10 @@ export const TableTurnoverCard: React.FC<TableTurnoverCardProps> = ({
                 <button
                   type="button"
                   onClick={() => onViewQr(table)}
-                  className="py-1.5 px-2 bg-orange-50 hover:bg-orange-100 text-primary dark:bg-orange-950/40 dark:hover:bg-orange-900/50 text-[11px] font-bold rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                  className="py-1.5 px-2 bg-orange-50 hover:bg-orange-100 text-primary dark:bg-orange-950/40 dark:hover:bg-orange-900/50 text-xs font-bold rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer"
                   title="Xem mã QR gọi món của bàn"
                 >
-                  <QrCode size={13} />
+                  <QrCode size={14} />
                   <span>QR Bàn</span>
                 </button>
               )}
@@ -183,10 +183,10 @@ export const TableTurnoverCard: React.FC<TableTurnoverCardProps> = ({
                 <button
                   type="button"
                   onClick={() => onViewInvoice(table)}
-                  className="py-1.5 px-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 dark:text-emerald-300 text-[11px] font-bold rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                  className="py-1.5 px-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 dark:text-emerald-300 text-xs font-bold rounded-xl flex items-center justify-center gap-1 transition-colors cursor-pointer"
                   title="Xem hóa đơn bàn ăn & thanh toán"
                 >
-                  <Receipt size={13} />
+                  <Receipt size={14} />
                   <span>Hóa đơn</span>
                 </button>
               )}
@@ -198,9 +198,9 @@ export const TableTurnoverCard: React.FC<TableTurnoverCardProps> = ({
               type="button"
               disabled={isUpdating}
               onClick={() => onUpdateStatus(table.id, 'AVAILABLE')}
-              className="w-full py-2 px-3 bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+              className="w-full py-2 px-3 bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
             >
-              <BrushCleaning size={14} />
+              <BrushCleaning size={15} />
               <span>Đã dọn sạch</span>
             </button>
           ) : table.status === 'OCCUPIED' ? (
@@ -208,9 +208,9 @@ export const TableTurnoverCard: React.FC<TableTurnoverCardProps> = ({
               type="button"
               disabled={isUpdating}
               onClick={() => setShowConfirmLeave(true)}
-              className="w-full py-2 px-3 bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 dark:text-blue-300 text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full py-2 px-3 bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 dark:text-blue-300 text-sm font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
             >
-              <UserCheck size={14} />
+              <UserCheck size={15} />
               <span>Khách rời bàn</span>
             </button>
           ) : table.status === 'AVAILABLE' ? (
@@ -218,9 +218,9 @@ export const TableTurnoverCard: React.FC<TableTurnoverCardProps> = ({
               type="button"
               disabled={isUpdating}
               onClick={() => onUpdateStatus(table.id, 'OCCUPIED')}
-              className="w-full py-2 px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-slate-200 text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full py-2 px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-slate-200 text-sm font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
             >
-              <CheckCircle size={14} className="text-emerald-500" />
+              <CheckCircle size={15} className="text-emerald-500" />
               <span>Xếp khách vào</span>
             </button>
           ) : (
@@ -228,7 +228,7 @@ export const TableTurnoverCard: React.FC<TableTurnoverCardProps> = ({
               type="button"
               disabled={isUpdating}
               onClick={() => onUpdateStatus(table.id, 'AVAILABLE')}
-              className="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+              className="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-xl transition-colors cursor-pointer"
             >
               Mở lại bàn
             </button>

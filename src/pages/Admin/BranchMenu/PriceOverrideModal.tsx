@@ -106,10 +106,10 @@ const PriceOverrideModal: React.FC<PriceOverrideModalProps> = ({
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white text-orange-600 border border-orange-200/60 uppercase tracking-wide">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-white text-orange-600 border border-orange-200/60 uppercase tracking-wide">
                 {item.menuItem?.category?.name || 'Món Ăn'}
               </span>
-              <span className="text-[11px] font-semibold text-gray-600 flex items-center gap-1">
+              <span className="text-xs font-semibold text-gray-600 flex items-center gap-1">
                 <Building2 size={13} className="text-gray-400" />
                 <strong className="text-gray-800">{branchName}</strong>
               </span>
@@ -233,7 +233,7 @@ const PriceOverrideModal: React.FC<PriceOverrideModalProps> = ({
               </div>
 
               <div>
-                <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider block mb-2">
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">
                   Điều Chỉnh Nhanh Theo % Giá Chuỗi:
                 </span>
                 <div className="flex items-center gap-1.5 flex-wrap">

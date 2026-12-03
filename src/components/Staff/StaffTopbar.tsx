@@ -91,7 +91,7 @@ const StaffTopbar: React.FC<StaffTopbarProps> = ({ onOpenMobileMenu }) => {
         <div className="hidden sm:flex items-center gap-2.5 px-3.5 py-1.5 bg-orange-50/80 dark:bg-orange-950/30 border border-orange-200/80 dark:border-orange-900/50 rounded-xl shadow-2xs max-w-[200px]">
           <Building2 size={16} className="text-primary shrink-0" />
           <div className="flex flex-col min-w-0">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400">
+            <span className="text-xs font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-400">
               Cơ Sở Làm Việc
             </span>
             <span className="text-sm font-bold text-gray-900 dark:text-gray-100 truncate" title={displayName}>
@@ -100,7 +100,7 @@ const StaffTopbar: React.FC<StaffTopbarProps> = ({ onOpenMobileMenu }) => {
           </div>
         </div>
 
-        <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-900/50 rounded-xl text-xs font-bold">
+        <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-900/50 rounded-xl text-sm font-semibold">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
           <span>Trong ca trực</span>
         </div>

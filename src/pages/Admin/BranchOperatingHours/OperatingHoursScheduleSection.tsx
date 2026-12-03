@@ -160,7 +160,7 @@ export const OperatingHoursScheduleSection: React.FC<OperatingHoursScheduleSecti
                           {DAY_NAMES[item.dayOfWeek]}
                         </span>
                         {isWeekend && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-700">
+                          <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-orange-100 text-orange-700">
                             Cuối tuần
                           </span>
                         )}

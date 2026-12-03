@@ -186,11 +186,11 @@ export const BranchMenuTable: React.FC<BranchMenuTableProps> = ({
                         {formatVND(currentPrice)}
                       </div>
                       {hasPriceOverride ? (
-                        <div className="text-[11px] text-gray-400 line-through">
+                        <div className="text-xs text-gray-400 line-through">
                           Gốc: {formatVND(defaultPrice)}
                         </div>
                       ) : (
-                        <span className="text-[10px] text-gray-400">Giá niêm yết</span>
+                        <span className="text-xs text-gray-400">Giá niêm yết</span>
                       )}
                     </td>
 

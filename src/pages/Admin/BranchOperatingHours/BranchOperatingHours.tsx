@@ -196,7 +196,7 @@ const BranchOperatingHours: React.FC = () => {
           <div className="flex items-center gap-2 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-300">
             <Building2 size={16} className="text-primary shrink-0" />
             <div className="flex flex-col">
-              <span className="text-[10px] font-bold text-gray-400 uppercase">Cơ Sở Phục Vụ</span>
+              <span className="text-xs font-bold text-gray-400 uppercase">Cơ Sở Phục Vụ</span>
               <Select
                 tone="light"
                 variant="ghost"

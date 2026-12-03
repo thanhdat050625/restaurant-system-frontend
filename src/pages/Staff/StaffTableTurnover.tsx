@@ -149,8 +149,8 @@ export const StaffTableTurnover: React.FC = () => {
     return (
       <div className="p-8 text-center bg-white rounded-2xl border border-gray-200">
         <Building2 size={48} className="mx-auto text-gray-400 mb-3" />
-        <h3 className="text-base font-bold text-gray-800">Tài khoản chưa được gán chi nhánh</h3>
-        <p className="text-xs text-gray-500 mt-1">
+        <h3 className="text-lg font-bold text-gray-800">Tài khoản chưa được gán chi nhánh</h3>
+        <p className="text-sm text-gray-500 mt-1">
           Vui lòng liên hệ Quản trị viên để phân quyền chi nhánh làm việc cho bạn.
         </p>
       </div>
@@ -188,11 +188,11 @@ export const StaffTableTurnover: React.FC = () => {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-gray-800 flex items-center gap-2">
-            <BrushCleaning className="text-primary" size={24} />
+          <h1 className="text-xl font-bold text-gray-800 flex items-center gap-2">
+            <BrushCleaning className="text-primary" size={22} />
             <span>Quản Lý Dọn Bàn & Xoay Vòng Bàn</span>
           </h1>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="text-sm text-gray-500 mt-1">
             Theo dõi thời gian thực các bàn ăn cần dọn dẹp sau khi khách rời đi và chuyển về sẵn sàng đón khách
           </p>
         </div>
@@ -201,9 +201,9 @@ export const StaffTableTurnover: React.FC = () => {
           type="button"
           onClick={() => fetchTurnover(true)}
           disabled={isLoading}
-          className="px-4 py-2 bg-white border border-gray-200 hover:bg-gray-50 text-xs font-semibold text-gray-700 rounded-xl flex items-center gap-2 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+          className="px-4 py-2 bg-white border border-gray-200 hover:bg-gray-50 text-sm font-medium text-gray-700 rounded-lg flex items-center gap-2 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
         >
-          <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
+          <RefreshCw size={15} className={isLoading ? 'animate-spin' : ''} />
           <span>Làm mới</span>
         </button>
       </div>
@@ -211,21 +211,21 @@ export const StaffTableTurnover: React.FC = () => {
       {/* KPI Stats summary */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         <div className="p-4 bg-white rounded-2xl border border-gray-200 shadow-sm space-y-1">
-          <span className="text-xs text-gray-500 font-medium">Tỷ lệ lấp đầy</span>
+          <span className="text-xs text-gray-500 font-semibold">Tỷ lệ lấp đầy</span>
           <p className="text-2xl font-extrabold text-gray-800">{summary.occupancyRate}%</p>
-          <span className="text-[11px] text-gray-400">Tổng {summary.total} bàn phục vụ</span>
+          <span className="text-xs text-gray-500">Tổng {summary.total} bàn phục vụ</span>
         </div>
 
         <div className="p-4 bg-white rounded-2xl border border-gray-200 shadow-sm space-y-1">
-          <span className="text-xs text-blue-600 font-medium">Đang có khách</span>
+          <span className="text-xs text-blue-600 font-semibold">Đang có khách</span>
           <p className="text-2xl font-extrabold text-blue-700">{summary.occupied}</p>
-          <span className="text-[11px] text-gray-400">Bàn đang dùng bữa</span>
+          <span className="text-xs text-gray-500">Bàn đang dùng bữa</span>
         </div>
 
         <div className="p-4 bg-white rounded-2xl border border-amber-200 shadow-sm space-y-1 bg-amber-50/40">
-          <span className="text-xs text-amber-700 font-medium">Đang giữ chỗ online</span>
+          <span className="text-xs text-amber-700 font-semibold">Đang giữ chỗ online</span>
           <p className="text-2xl font-extrabold text-amber-700">{(summary as any)?.locked || 0}</p>
-          <span className="text-[11px] text-amber-600">Khách đang chọn bàn</span>
+          <span className="text-xs text-amber-600">Khách đang chọn bàn</span>
         </div>
 
         <div
@@ -242,15 +242,15 @@ export const StaffTableTurnover: React.FC = () => {
             )}
           </div>
           <p className="text-2xl font-extrabold text-amber-800">{summary.dirty}</p>
-          <span className="text-[11px] text-amber-700 font-medium">
+          <span className="text-xs text-amber-700 font-medium">
             {summary.dirty > 0 ? 'Ưu tiên xử lý kịp thời' : 'Không có bàn chờ dọn'}
           </span>
         </div>
 
         <div className="p-4 bg-white rounded-2xl border border-emerald-200 shadow-sm space-y-1 bg-emerald-50/50">
-          <span className="text-xs text-emerald-700 font-medium">Sẵn sàng đón khách</span>
+          <span className="text-xs text-emerald-700 font-semibold">Sẵn sàng đón khách</span>
           <p className="text-2xl font-extrabold text-emerald-700">{summary.available}</p>
-          <span className="text-[11px] text-emerald-600">Bàn sạch sẽ</span>
+          <span className="text-xs text-emerald-600">Bàn sạch sẽ</span>
         </div>
       </div>
 
@@ -262,13 +262,13 @@ export const StaffTableTurnover: React.FC = () => {
               <BrushCleaning size={18} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-gray-800 flex items-center gap-2">
+              <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
                 <span>Hàng Đợi Cần Dọn Dẹp</span>
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-200 text-amber-900">
                   {dirtyTables.length} bàn
                 </span>
               </h2>
-              <p className="text-xs text-gray-500">
+              <p className="text-sm text-gray-500">
                 Ưu tiên dọn bàn có thời gian chờ lâu nhất để xoay vòng phục vụ lượt khách tiếp theo
               </p>
             </div>
@@ -279,9 +279,9 @@ export const StaffTableTurnover: React.FC = () => {
               type="button"
               onClick={handleBulkClean}
               disabled={isBulkCleaning}
-              className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+              className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold rounded-xl flex items-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
             >
-              <BrushCleaning size={14} className={isBulkCleaning ? 'animate-spin' : ''} />
+              <BrushCleaning size={15} className={isBulkCleaning ? 'animate-spin' : ''} />
               <span>Dọn sạch tất cả ({dirtyTables.length} bàn)</span>
             </button>
           )}
@@ -290,8 +290,8 @@ export const StaffTableTurnover: React.FC = () => {
         {dirtyTables.length === 0 ? (
           <div className="p-6 text-center bg-white/80 rounded-xl border border-emerald-200 flex flex-col items-center justify-center gap-1.5 text-emerald-700">
             <CheckCircle2 size={28} className="text-emerald-500" />
-            <span className="text-sm font-bold">Tất cả bàn ăn đã được dọn dẹp sạch sẽ!</span>
-            <span className="text-xs text-emerald-600">Hiện tại không có bàn nào trong hàng đợi chờ dọn.</span>
+            <span className="text-base font-bold">Tất cả bàn ăn đã được dọn dẹp sạch sẽ!</span>
+            <span className="text-sm text-emerald-600">Hiện tại không có bàn nào trong hàng đợi chờ dọn.</span>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
@@ -314,7 +314,7 @@ export const StaffTableTurnover: React.FC = () => {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Layers className="text-gray-500" size={20} />
-            <h2 className="text-base font-bold text-gray-800">
+            <h2 className="text-lg font-bold text-gray-800">
               Sơ Đồ Toàn Bộ Bàn Phục Vụ ({displayedTables.length} bàn)
             </h2>
           </div>
@@ -322,7 +322,7 @@ export const StaffTableTurnover: React.FC = () => {
           {/* Filters */}
           <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
             {/* Lọc theo tầng */}
-            <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl text-xs font-medium">
+            <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl text-sm font-medium">
               <button
                 type="button"
                 onClick={() => setSelectedFloor('ALL')}
@@ -354,7 +354,7 @@ export const StaffTableTurnover: React.FC = () => {
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
-              className="px-3 py-1.5 text-xs bg-gray-100 border border-gray-200 rounded-xl font-medium text-gray-700 outline-none focus:ring-2 focus:ring-primary/20"
+              className="px-3 py-1.5 text-sm bg-gray-100 border border-gray-200 rounded-xl font-medium text-gray-700 outline-none focus:ring-2 focus:ring-primary/20"
             >
               <option value="ALL">Tất cả trạng thái</option>
               <option value="AVAILABLE">Sẵn sàng</option>
@@ -366,7 +366,7 @@ export const StaffTableTurnover: React.FC = () => {
         </div>
 
         {displayedTables.length === 0 ? (
-          <div className="p-8 text-center text-gray-400 text-xs">
+          <div className="p-8 text-center text-gray-500 text-sm">
             Không tìm thấy bàn nào phù hợp với bộ lọc đã chọn.
           </div>
         ) : (
