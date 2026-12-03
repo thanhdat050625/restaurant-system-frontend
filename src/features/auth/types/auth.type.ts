@@ -43,7 +43,7 @@ export interface AuthUser {
     role: string;
     isActive: boolean;
     branchId?: string | null;
-    branch?: { id?: string; name?: string } | null;
+    branch?: { id?: string; name?: string; address?: string; status?: string } | null;
     branchName?: string;
     createdAt: string;
     updatedAt: string;

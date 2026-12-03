@@ -16,7 +16,8 @@ import {
   resendOtp as resendOtpService,
 } from '../auth/services/auth.service';
 
-import { getMe } from '../user/services/user.service';
+import { getMe, updateProfile as updateProfileService } from '../user/services/user.service';
+import { UpdateUserProfileRequest } from '../user/types/user-profile.type';
 import { IAuthContext } from '../../types/auth.type';
 import { AuthUser } from './types/auth.type';
 
@@ -52,6 +53,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setIsCheckingAuth(false);
     }
+  }, []);
+
+  /**
+   * Cập nhật thông tin hồ sơ người dùng hiện tại và đồng bộ state user tức thì.
+   */
+  const updateUserProfile = useCallback(async (data: UpdateUserProfileRequest) => {
+    const response = await updateProfileService(data);
+
+    if (response?.success && response?.data) {
+      setUser(response.data);
+    }
+
+    return response;
   }, []);
 
   /**
@@ -190,6 +204,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isCheckingAuth,
 
         checkAuth,
+        updateUserProfile,
 
         login,
         logout,
