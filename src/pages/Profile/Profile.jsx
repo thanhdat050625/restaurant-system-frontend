@@ -7,6 +7,7 @@ import {
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import PageWrapper from '../../layouts/PageWrapper';
 import ConfirmModal from '../../components/ui/ConfirmModal';
+import SafeImage from '../../components/common/SafeImage';
 import { useAuth } from '../../features/auth/AuthContext';
 import NotificationSettingsPanel from '../../features/notifications/NotificationSettingsPanel';
 import { ProfileEditModal } from './ProfileEditModal';
@@ -34,7 +35,6 @@ const Profile = () => {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [failedAvatarUrl, setFailedAvatarUrl] = useState('');
 
   // Tab nằm trên URL (?tab=reservations) để menu header link thẳng tới từng mục
   const tabParam = searchParams.get('tab');
@@ -43,10 +43,7 @@ const Profile = () => {
 
   const displayName = getDisplayName(user);
   const rawAvatar = getRawUserAvatar(user);
-  const avatarSrc =
-    rawAvatar && failedAvatarUrl !== rawAvatar
-      ? rawAvatar
-      : buildFallbackAvatar(displayName);
+  const fallbackAvatar = buildFallbackAvatar(displayName);
 
   const handleConfirmLogout = async () => {
     setIsLoggingOut(true);
@@ -75,12 +72,11 @@ const Profile = () => {
             <div className="relative flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6">
               <div className="flex items-center gap-4 sm:gap-6 flex-1 min-w-0">
                 <div className="relative shrink-0">
-                  <img
-                    src={avatarSrc}
+                  <SafeImage
+                    src={rawAvatar}
+                    fallbackSrc={fallbackAvatar}
+                    fallbackType="avatar"
                     alt={displayName}
-                    onError={() => {
-                      if (rawAvatar) setFailedAvatarUrl(rawAvatar);
-                    }}
                     className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover ring-4 ring-white/30 shadow-xl bg-white/20"
                   />
                   <span

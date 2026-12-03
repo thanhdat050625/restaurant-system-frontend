@@ -1,6 +1,7 @@
 import React from 'react';
 import { Calendar, Building2, User } from 'lucide-react';
 import Modal from '../../components/ui/Modal';
+import SafeImage from '../../components/common/SafeImage';
 import { IReservation } from '../../types/reservation.type';
 
 interface ReservationQRModalProps {
@@ -45,9 +46,10 @@ export const ReservationQRModal: React.FC<ReservationQRModalProps> = ({
       <div className="text-center space-y-4">
         {/* QR Code Container */}
         <div className="p-3 bg-white rounded-2xl border-2 border-slate-200 dark:border-slate-700 inline-block shadow-sm">
-          <img
+          <SafeImage
             src={qrImageUrl}
             alt="Mã QR Đặt bàn"
+            fallbackType="qr"
             className="w-52 h-52 object-contain mx-auto"
           />
         </div>

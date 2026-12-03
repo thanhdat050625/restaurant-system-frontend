@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { menuItemService } from '../../../services/admin/menuItem.service';
 import { menuCategoryService } from '../../../services/admin/menuCategory.service';
 import { MenuItem } from '../../../types/menuItem.type';
@@ -8,6 +8,7 @@ import Modal from '../../../components/ui/Modal';
 import ConfirmModal from '../../../components/ui/ConfirmModal';
 import MenuItemForm from './MenuItemForm';
 import Pagination from '../../../components/common/Pagination';
+import SafeImage from '../../../components/common/SafeImage';
 import { Search, Plus, Star, Clock, Filter, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Select from '../../../components/ui/Select';
@@ -34,15 +35,7 @@ const MenuItems: React.FC = () => {
   const [deleteItem, setDeleteItem] = useState<MenuItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  useEffect(() => {
-    fetchCategories();
-  }, []);
-
-  useEffect(() => {
-    fetchMenuItems();
-  }, [page, limit, search, selectedCategoryId, activeFilter]);
-
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     try {
       const res = await menuCategoryService.getAll({ includeInactive: true, limit: 100 });
       const list = Array.isArray(res) ? res : (Array.isArray((res as any)?.data) ? (res as any).data : []);
@@ -50,9 +43,9 @@ const MenuItems: React.FC = () => {
     } catch (error) {
       console.error('Error fetching categories:', error);
     }
-  };
+  }, []);
 
-  const fetchMenuItems = async (showSpinner = true) => {
+  const fetchMenuItems = useCallback(async (showSpinner = true) => {
     try {
       if (showSpinner) setLoading(true);
       const params: any = {
@@ -85,7 +78,15 @@ const MenuItems: React.FC = () => {
     } finally {
       if (showSpinner) setLoading(false);
     }
-  };
+  }, [page, limit, search, selectedCategoryId, activeFilter]);
+
+  useEffect(() => {
+    fetchCategories();
+  }, [fetchCategories]);
+
+  useEffect(() => {
+    fetchMenuItems();
+  }, [fetchMenuItems]);
 
   const handlePageChange = (newPage: number) => {
     setPage(newPage);
@@ -280,17 +281,17 @@ const MenuItems: React.FC = () => {
                     <tr key={item.id} className="hover:bg-gray-50 transition-colors">
                       <td className="p-3">
                         <div className="flex items-center gap-3">
-                          {item.imageUrl ? (
-                            <img
-                              src={item.imageUrl}
-                              alt={item.name}
-                              className="w-12 h-12 rounded-lg object-cover border border-gray-200 shrink-0"
-                            />
-                          ) : (
-                            <div className="w-12 h-12 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400 text-xs shrink-0 font-medium">
-                              No img
-                            </div>
-                          )}
+                          <SafeImage
+                            src={item.imageUrl}
+                            alt={item.name}
+                            fallbackType="dish"
+                            className="w-12 h-12 rounded-lg object-cover border border-gray-200 shrink-0"
+                            fallbackNode={
+                              <div className="w-12 h-12 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400 text-xs shrink-0 font-medium">
+                                No img
+                              </div>
+                            }
+                          />
                           <div>
                             <div className="font-semibold text-gray-900 flex items-center gap-1.5">
                               {item.name}

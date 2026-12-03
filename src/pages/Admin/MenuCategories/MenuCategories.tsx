@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { menuCategoryService } from '../../../services/admin/menuCategory.service';
 import { MenuCategory } from '../../../types/menuCategory.type';
 import { PaginationMeta } from '../../../types/api-response.type';
@@ -6,6 +6,7 @@ import Modal from '../../../components/ui/Modal';
 import ConfirmModal from '../../../components/ui/ConfirmModal';
 import MenuCategoryForm, { MenuCategoryFormData } from './MenuCategoryForm';
 import Pagination from '../../../components/common/Pagination';
+import SafeImage from '../../../components/common/SafeImage';
 import { Search, Filter, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Select from '../../../components/ui/Select';
@@ -30,11 +31,7 @@ const MenuCategories: React.FC = () => {
   const [deleteCategory, setDeleteCategory] = useState<MenuCategory | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  useEffect(() => {
-    fetchCategories();
-  }, [page, limit, search, activeFilter]);
-
-  const fetchCategories = async (showSpinner = true) => {
+  const fetchCategories = useCallback(async (showSpinner = true) => {
     try {
       if (showSpinner) setLoading(true);
       const params: any = {
@@ -68,7 +65,11 @@ const MenuCategories: React.FC = () => {
     } finally {
       if (showSpinner) setLoading(false);
     }
-  };
+  }, [page, limit, search, activeFilter]);
+
+  useEffect(() => {
+    fetchCategories();
+  }, [fetchCategories]);
 
   const handlePageChange = (newPage: number) => {
     setPage(newPage);
@@ -229,13 +230,17 @@ const MenuCategories: React.FC = () => {
                   categories.map((category) => (
                     <tr key={category.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
                       <td className="p-3">
-                        {category.imageUrl ? (
-                          <img src={category.imageUrl} alt={category.name} className="w-12 h-12 rounded object-cover border" />
-                        ) : (
-                          <div className="w-12 h-12 bg-gray-100 rounded flex items-center justify-center text-gray-400 text-xs">
-                            No img
-                          </div>
-                        )}
+                        <SafeImage
+                          src={category.imageUrl}
+                          alt={category.name}
+                          fallbackType="category"
+                          className="w-12 h-12 rounded object-cover border"
+                          fallbackNode={
+                            <div className="w-12 h-12 bg-gray-100 rounded flex items-center justify-center text-gray-400 text-xs">
+                              No img
+                            </div>
+                          }
+                        />
                       </td>
                       <td className="p-3 text-sm font-medium text-gray-900">{category.name}</td>
                       <td className="p-3 text-sm text-center">{category.order}</td>

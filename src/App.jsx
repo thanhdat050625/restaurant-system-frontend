@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { Toaster } from 'react-hot-toast';
@@ -9,48 +10,53 @@ import { ThemeProvider } from './hooks/ThemeContext';
 import Header from './layouts/Header';
 import Footer from './layouts/Footer';
 import ScrollToTop from './components/common/ScrollToTop';
-import PortalLayoutSelector from './components/common/PortalLayoutSelector';
+import PageLoader from './components/common/PageLoader';
 
 import Home from './pages/Home/Home';
-import Menu from './pages/Menu/Menu';
-import Cart from './pages/Cart/Cart';
-import Checkout from './pages/Checkout/Checkout';
-import Reservation from './pages/Reservation/Reservation';
-import BranchesPage from './pages/Branches/BranchesPage';
-import Login from './pages/Auth/Login';
-import Register from './pages/Auth/Register';
-import ForgotPassword from './pages/Auth/ForgotPassword';
-import Profile from './pages/Profile/Profile';
-import OrderTracking from './pages/OrderTracking/OrderTracking';
-import PaymentResult from './pages/Payment/PaymentResult';
-import About from './pages/About/About';
-import Contact from './pages/Contact/Contact';
-import TableOrderPage from './pages/DineIn/TableOrderPage';
-
-// Kitchen Imports
-import KitchenRoute from './components/common/KitchenRoute';
-import KitchenDashboard from './pages/Kitchen/KitchenDashboard';
-
-// Staff Imports
 import ProtectedRoute from './components/common/ProtectedRoute';
+import KitchenRoute from './components/common/KitchenRoute';
 import StaffRoute from './components/common/StaffRoute';
-import { StaffReservations } from './pages/Staff/StaffReservations';
-import StaffOperatingHours from './pages/Staff/StaffOperatingHours';
-import StaffTableTurnover from './pages/Staff/StaffTableTurnover';
-import StaffPickupOrders from './pages/Staff/StaffPickupOrders';
-
-// Admin Imports
 import AdminRoute from './components/common/AdminRoute';
-import Dashboard from './pages/Admin/Dashboard/Dashboard';
-import Branches from './pages/Admin/Branches/Branches';
-import Staff from './pages/Admin/Staff/Staff';
-import TableTypes from './pages/Admin/TableTypes/TableTypes';
-import Tables from './pages/Admin/Tables/Tables';
-import MenuCategories from './pages/Admin/MenuCategories/MenuCategories';
-import MenuItems from './pages/Admin/MenuItems/MenuItems';
-import BranchMenu from './pages/Admin/BranchMenu/BranchMenu';
-import BranchOperatingHours from './pages/Admin/BranchOperatingHours/BranchOperatingHours';
-import AdminPickupOrders from './pages/Admin/PickupOrders/AdminPickupOrders';
+
+const PortalLayoutSelector = lazy(() => import('./components/common/PortalLayoutSelector'));
+
+const Menu = lazy(() => import('./pages/Menu/Menu'));
+const Cart = lazy(() => import('./pages/Cart/Cart'));
+const Checkout = lazy(() => import('./pages/Checkout/Checkout'));
+const Reservation = lazy(() => import('./pages/Reservation/Reservation'));
+const BranchesPage = lazy(() => import('./pages/Branches/BranchesPage'));
+const Login = lazy(() => import('./pages/Auth/Login'));
+const Register = lazy(() => import('./pages/Auth/Register'));
+const ForgotPassword = lazy(() => import('./pages/Auth/ForgotPassword'));
+const Profile = lazy(() => import('./pages/Profile/Profile'));
+const OrderTracking = lazy(() => import('./pages/OrderTracking/OrderTracking'));
+const PaymentResult = lazy(() => import('./pages/Payment/PaymentResult'));
+const About = lazy(() => import('./pages/About/About'));
+const Contact = lazy(() => import('./pages/Contact/Contact'));
+const TableOrderPage = lazy(() => import('./pages/DineIn/TableOrderPage'));
+
+// Kitchen lazy routes
+const KitchenDashboard = lazy(() => import('./pages/Kitchen/KitchenDashboard'));
+
+// Staff lazy routes
+const StaffReservations = lazy(() =>
+  import('./pages/Staff/StaffReservations').then((mod) => ({ default: mod.StaffReservations })),
+);
+const StaffOperatingHours = lazy(() => import('./pages/Staff/StaffOperatingHours'));
+const StaffTableTurnover = lazy(() => import('./pages/Staff/StaffTableTurnover'));
+const StaffPickupOrders = lazy(() => import('./pages/Staff/StaffPickupOrders'));
+
+// Admin lazy routes
+const Dashboard = lazy(() => import('./pages/Admin/Dashboard/Dashboard'));
+const Branches = lazy(() => import('./pages/Admin/Branches/Branches'));
+const Staff = lazy(() => import('./pages/Admin/Staff/Staff'));
+const TableTypes = lazy(() => import('./pages/Admin/TableTypes/TableTypes'));
+const Tables = lazy(() => import('./pages/Admin/Tables/Tables'));
+const MenuCategories = lazy(() => import('./pages/Admin/MenuCategories/MenuCategories'));
+const MenuItems = lazy(() => import('./pages/Admin/MenuItems/MenuItems'));
+const BranchMenu = lazy(() => import('./pages/Admin/BranchMenu/BranchMenu'));
+const BranchOperatingHours = lazy(() => import('./pages/Admin/BranchOperatingHours/BranchOperatingHours'));
+const AdminPickupOrders = lazy(() => import('./pages/Admin/PickupOrders/AdminPickupOrders'));
 
 const getSafeRedirectPath = (from) => {
   if (
@@ -99,8 +105,9 @@ const Layout = () => {
       <ScrollToTop />
       {showLayout && <Header />}
       <AnimatePresence mode="wait">
-        <Routes>
-          <Route path="/" element={<Home />} />
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/" element={<Home />} />
           <Route path="/menu" element={<Menu />} />
           <Route path="/menu/:categorySlug" element={<Menu />} />
           <Route path="/branches" element={<BranchesPage />} />
@@ -160,7 +167,8 @@ const Layout = () => {
               <Route path="operating-hours" element={<BranchOperatingHours />} />
             </Route>
           </Route>
-        </Routes>
+          </Routes>
+        </Suspense>
       </AnimatePresence>
       {showLayout && <Footer />}
     </>

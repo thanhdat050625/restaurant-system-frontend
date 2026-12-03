@@ -4,6 +4,7 @@ import { motion as Motion } from 'framer-motion';
 import { ArrowRight, Clock, Star, CalendarCheck, ShoppingBag } from 'lucide-react';
 import PageWrapper from '../../layouts/PageWrapper';
 import ComboCard from '../../components/common/ComboCard';
+import SafeImage from '../../components/common/SafeImage';
 import Modal from '../../components/ui/Modal';
 import { menuItems } from '../../assets/data/menuData';
 import { categories } from '../../assets/data/categoryData';
@@ -35,9 +36,11 @@ const Home = () => {
       <section className="relative min-h-screen flex items-center overflow-hidden">
         {/* Background */}
         <div className="absolute inset-0">
-          <img
+          <SafeImage
             src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1920"
             alt="Restaurant ambience"
+            fallbackType="cover"
+            hideOnError
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-dark/90 via-dark/70 to-dark/40" />
@@ -208,9 +211,10 @@ const Home = () => {
                   to={`/menu/${cat.slug}`}
                   className="group relative block aspect-[4/3] rounded-2xl overflow-hidden"
                 >
-                  <img
+                  <SafeImage
                     src={cat.image}
                     alt={cat.name}
+                    fallbackType="category"
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   {/* Overlay */}
@@ -279,9 +283,11 @@ const Home = () => {
 
       <section className="relative py-24 overflow-hidden">
         <div className="absolute inset-0">
-          <img
+          <SafeImage
             src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1920"
             alt="Fine dining"
+            fallbackType="cover"
+            hideOnError
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-dark/80" />
@@ -325,9 +331,10 @@ const Home = () => {
       >
         {selectedItem && (
           <div>
-            <img
+            <SafeImage
               src={selectedItem.image}
               alt={selectedItem.name}
+              fallbackType="dish"
               className="w-full h-56 object-cover rounded-xl mb-4"
             />
             <p className="text-text-secondary dark:text-text-light text-sm mb-4">

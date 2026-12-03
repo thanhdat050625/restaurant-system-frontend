@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import {
   ShoppingBag,
@@ -30,8 +30,9 @@ import { PaginationMeta } from '../../../types/api-response.type';
 import Pagination from '../../../components/common/Pagination';
 import Modal from '../../../components/ui/Modal';
 import ConfirmModal from '../../../components/ui/ConfirmModal';
-import QrScannerModal from '../../../components/common/QrScannerModal';
 import { formatPrice } from '../../../utils/helpers';
+
+const QrScannerModal = lazy(() => import('../../../components/common/QrScannerModal'));
 import { socketService } from '../../../services/socketService';
 import { useAuth } from '../../../features/auth/AuthContext';
 
@@ -786,12 +787,16 @@ export const AdminPickupOrders: React.FC = () => {
       />
 
       {/* Camera QR Scanner Modal */}
-      <QrScannerModal
-        isOpen={isScanModalOpen}
-        onClose={() => setIsScanModalOpen(false)}
-        onScanSuccess={(code) => handleVerifyCode(code)}
-        title="Quét mã QR nhận món của khách hàng"
-      />
+      {isScanModalOpen && (
+        <Suspense fallback={null}>
+          <QrScannerModal
+            isOpen={isScanModalOpen}
+            onClose={() => setIsScanModalOpen(false)}
+            onScanSuccess={(code) => handleVerifyCode(code)}
+            title="Quét mã QR nhận món của khách hàng"
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

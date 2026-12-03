@@ -2,7 +2,8 @@ import React, { useMemo } from 'react';
 import { Building2, CalendarDays, Users, Clock, AlertCircle, Minus, Plus, Sunrise, Sun, Sunset, Moon, MapPin, Timer } from 'lucide-react';
 import { IBranch } from '../../types/admin/branch.type';
 import { IAvailableSlot } from '../../types/reservation.type';
-import { ui, SectionTitle, StepActions } from './reservationUi';
+import { SectionTitle, StepActions } from './reservationUi';
+import { ui } from './reservationUtils';
 import Select from '../../components/ui/Select';
 
 interface ReservationDateTimeStepProps {

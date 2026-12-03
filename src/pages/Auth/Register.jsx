@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { Mail, Lock, Eye, EyeOff, User, Phone, ArrowLeft, KeyRound, CheckCircle2 } from 'lucide-react';
 import PageWrapper from '../../layouts/PageWrapper';
+import SafeImage from '../../components/common/SafeImage';
 import { useAuth } from '../../features/auth/AuthContext';
 
 const Register = () => {
@@ -163,7 +164,7 @@ const Register = () => {
       <section className="min-h-screen flex">
         {/* Left - Image */}
         <div className="hidden lg:flex lg:w-1/2 relative">
-          <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1200" alt="" className="w-full h-full object-cover" />
+          <SafeImage src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1200" alt="" fallbackType="cover" hideOnError className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-r from-dark/80 to-dark/40 flex items-center justify-center">
             <div className="text-center px-12">
               <div className="w-16 h-16 bg-gradient-to-br from-primary to-accent rounded-2xl flex items-center justify-center mx-auto mb-6">
@@ -180,19 +181,19 @@ const Register = () => {
           <div className="w-full max-w-xl overflow-hidden relative min-h-[500px] flex items-center">
 
             {isSuccess ? (
-              <motion.div
+              <Motion.div
                 initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
                 className="w-full text-center py-10"
               >
-                <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', delay: 0.2 }} className="w-24 h-24 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-6">
+                <Motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', delay: 0.2 }} className="w-24 h-24 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-6">
                   <CheckCircle2 size={48} className="text-success" />
-                </motion.div>
+                </Motion.div>
                 <h2 className="text-3xl font-bold text-text-primary dark:text-white font-[family-name:var(--font-heading)] mb-3">Đăng ký thành công!</h2>
                 <p className="text-text-secondary dark:text-text-light">Tài khoản của bạn đã được kích hoạt.</p>
                 <p className="text-text-light text-sm mt-4">Tự động chuyển về trang đăng nhập...</p>
-              </motion.div>
+              </Motion.div>
             ) : (
-              <motion.div
+              <Motion.div
                 initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}
                 className="w-full"
               >
@@ -310,7 +311,7 @@ const Register = () => {
                 <p className="text-center text-text-secondary dark:text-text-light text-sm mt-6">
                   Đã có tài khoản? <Link to="/login" className="text-primary hover:text-primary-dark font-semibold">Đăng nhập</Link>
                 </p>
-              </motion.div>
+              </Motion.div>
             )}
 
           </div>

@@ -1,10 +1,11 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { Star, Clock, Plus, ShoppingBag, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { menuItems as fallbackMenuItems } from '../../../assets/data/menuData';
 import { categories as fallbackCategories } from '../../../assets/data/categoryData';
 import { publicMenuService } from '../../../services/publicMenuService';
+import SafeImage from '../../../components/common/SafeImage';
 
 const toSlug = (str) => {
   if (!str) return '';
@@ -20,13 +21,13 @@ const toSlug = (str) => {
 import { useCart } from '../../../features/menu/CartContext';
 import { formatPrice } from '../../../utils/helpers';
 
-const Slide = ({ item, isActive, isPrev, onAddToCart, onOpenDetail, isAdding }) => {
+const Slide = ({ item, isActive, onAddToCart, onOpenDetail, isAdding }) => {
   // Determine position: active = 0%, prev (above) = -100%, next (below) = +100%
   // We only animate bg + content, position is handled by parent
   return (
     <div className="relative w-full h-full flex items-end justify-start overflow-hidden">
       {/* Full-screen background — always rendered, animates independently */}
-      <motion.div
+      <Motion.div
         className="absolute inset-0 z-0"
         animate={{
           scale: isActive ? 1.0 : 1.05,
@@ -34,12 +35,14 @@ const Slide = ({ item, isActive, isPrev, onAddToCart, onOpenDetail, isAdding }) 
         }}
         transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
       >
-        <img
-          src={item.image} alt={item.name}
+        <SafeImage
+          src={item.image}
+          alt={item.name}
+          fallbackType="dish"
           className="w-full h-full object-cover object-center"
           loading="lazy"
         />
-      </motion.div>
+      </Motion.div>
 
       {/* Vignette Overlay (Darkens edges to hide blur/crop and focus on center) */}
       <div 
@@ -54,7 +57,7 @@ const Slide = ({ item, isActive, isPrev, onAddToCart, onOpenDetail, isAdding }) 
       />
 
       {/* Content — slides in from bottom when active */}
-      <motion.div
+      <Motion.div
         className="relative z-20 w-full px-8 md:px-20 pb-16 md:pb-24 text-white"
         animate={{
           opacity: isActive ? 1 : 0,
@@ -109,7 +112,7 @@ const Slide = ({ item, isActive, isPrev, onAddToCart, onOpenDetail, isAdding }) 
 
         {/* Actions */}
         <div className="flex gap-3 flex-wrap">
-          <motion.button
+          <Motion.button
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.96 }}
             onClick={() => onAddToCart(item)}
@@ -117,17 +120,17 @@ const Slide = ({ item, isActive, isPrev, onAddToCart, onOpenDetail, isAdding }) 
           >
             {isAdding ? <ShoppingBag size={20} className="animate-bounce" /> : <Plus size={20} />}
             {item.options?.length > 0 ? 'Tùy chọn & thêm' : 'Thêm vào giỏ'}
-          </motion.button>
-          <motion.button
+          </Motion.button>
+          <Motion.button
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.96 }}
             onClick={() => onOpenDetail(item)}
             className="flex items-center gap-2 px-6 py-3.5 bg-white/10 hover:bg-white/18 text-white font-medium text-base rounded-full backdrop-blur-sm border border-white/15 transition-all"
           >
             Xem chi tiết
-          </motion.button>
+          </Motion.button>
         </div>
-      </motion.div>
+      </Motion.div>
     </div>
   );
 };
@@ -135,7 +138,7 @@ const Slide = ({ item, isActive, isPrev, onAddToCart, onOpenDetail, isAdding }) 
 const DetailPanel = ({ item, onClose, onAdd }) => {
   const [selectedOption, setSelectedOption] = useState(null);
   return (
-    <motion.div
+    <Motion.div
       className="fixed right-0 bottom-0 z-[200] w-full sm:w-[420px] flex flex-col overflow-y-auto scrollbar-hide border-l border-white/10"
       style={{
         top: '64px', // clear the app fixed header (~64px tall)
@@ -160,7 +163,7 @@ const DetailPanel = ({ item, onClose, onAdd }) => {
 
       {/* Image */}
       <div className="relative h-52 shrink-0">
-        <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+        <SafeImage src={item.image} alt={item.name} fallbackType="dish" className="w-full h-full object-cover" />
         <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(8,5,2,0.9), transparent 55%)' }} />
         <div className="absolute bottom-4 left-5 right-5">
           <h3 className="text-xl font-black text-white leading-tight" style={{ fontFamily: 'Georgia, serif' }}>{item.name}</h3>
@@ -204,7 +207,7 @@ const DetailPanel = ({ item, onClose, onAdd }) => {
           </button>
         </div>
       </div>
-    </motion.div>
+    </Motion.div>
   );
 };
 
@@ -219,14 +222,12 @@ const ParallaxMenu = () => {
 
   const [dbItems, setDbItems] = useState([]);
   const [dbCategories, setDbCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
 
   // Fetch real menu from Backend API
   useEffect(() => {
     let isMounted = true;
     const loadMenu = async () => {
       try {
-        setLoading(true);
         const [cats, items] = await Promise.all([
           publicMenuService.getCategories(),
           publicMenuService.getMenuItems({ limit: 100 }),
@@ -237,8 +238,6 @@ const ParallaxMenu = () => {
         }
       } catch (err) {
         console.warn('API error, using fallback menu items:', err);
-      } finally {
-        if (isMounted) setLoading(false);
       }
     };
     loadMenu();
@@ -367,7 +366,7 @@ const ParallaxMenu = () => {
       {showcaseItems.map((item, i) => {
         const offset = i - activeIndex;
         return (
-          <motion.div
+          <Motion.div
             key={item.id}
             className="absolute inset-0"
             style={{ pointerEvents: offset === 0 ? 'auto' : 'none' }}
@@ -378,12 +377,11 @@ const ParallaxMenu = () => {
             <Slide
               item={item}
               isActive={offset === 0}
-              isPrev={offset === -1}
               onAddToCart={handleAddToCart}
               onOpenDetail={setDetailItem}
               isAdding={isAddingId === item.id}
             />
-          </motion.div>
+          </Motion.div>
         );
       })}
 
@@ -421,7 +419,7 @@ const ParallaxMenu = () => {
 
       {/* Progress bar */}
       <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-white/8 z-30">
-        <motion.div
+        <Motion.div
           className="h-full bg-primary"
           animate={{ width: `${((activeIndex + 1) / total) * 100}%` }}
           transition={{ duration: 0.5, ease: 'easeOut' }}
@@ -439,7 +437,7 @@ const ParallaxMenu = () => {
         {detailItem && (
           <>
             {/* Backdrop — click to close */}
-            <motion.div
+            <Motion.div
               key="backdrop"
               className="fixed inset-0 z-[199] bg-black/40 backdrop-blur-[2px]"
               style={{ top: '64px' }}

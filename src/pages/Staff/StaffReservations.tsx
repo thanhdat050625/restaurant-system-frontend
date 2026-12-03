@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   CalendarCheck,
@@ -32,10 +32,11 @@ import {
   formatReservationTablesText,
   getReservationDisplayFoodInfo,
   getReservationTablesList,
-} from '../Reservation/reservationUi';
+} from '../Reservation/reservationUtils';
 import { ReservationSettlementModal } from './StaffReservations/ReservationSettlementModal';
-import QrScannerModal from '../../components/common/QrScannerModal';
 import ConfirmModal from '../../components/ui/ConfirmModal';
+
+const QrScannerModal = lazy(() => import('../../components/common/QrScannerModal'));
 
 const statusConfig: Record<
   ReservationStatus,
@@ -332,7 +333,9 @@ export const StaffReservations: React.FC = () => {
     try {
       const parsed = JSON.parse(decodedText);
       if (parsed.code) code = parsed.code;
-    } catch {}
+    } catch {
+      // Nếu không phải JSON thì dùng trực tiếp chuỗi mã QR
+    }
 
     try {
       const res: any = await reservationService.checkInQr(code);
@@ -768,12 +771,16 @@ export const StaffReservations: React.FC = () => {
         onSettledSuccess={() => fetchReservations(false)}
       />
 
-      <QrScannerModal
-        isOpen={isScanModalOpen}
-        onClose={() => setIsScanModalOpen(false)}
-        onScanSuccess={handleScanSuccess}
-        title="Quét mã QR Check-in đặt bàn"
-      />
+      {isScanModalOpen && (
+        <Suspense fallback={null}>
+          <QrScannerModal
+            isOpen={isScanModalOpen}
+            onClose={() => setIsScanModalOpen(false)}
+            onScanSuccess={handleScanSuccess}
+            title="Quét mã QR Check-in đặt bàn"
+          />
+        </Suspense>
+      )}
 
       {/* Modal Hủy đặt bàn */}
       <ConfirmModal

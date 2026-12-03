@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { IStaff } from '../../../types/admin/staff.type';
 import { IBranch } from '../../../types/admin/branch.type';
 import { staffService } from '../../../services/admin/staffService';
@@ -7,6 +7,7 @@ import { StaffModal } from './StaffModal';
 import { ResetPasswordModal } from './ResetPasswordModal';
 import ConfirmModal from '../../../components/ui/ConfirmModal';
 import Pagination from '../../../components/common/Pagination';
+import SafeImage from '../../../components/common/SafeImage';
 import { PaginationMeta } from '../../../types/api-response.type';
 import {
   Plus,
@@ -44,15 +45,7 @@ const Staff: React.FC = () => {
   const [staffToToggle, setStaffToToggle] = useState<IStaff | null>(null);
   const [isToggling, setIsToggling] = useState<boolean>(false);
 
-  useEffect(() => {
-    fetchBranches();
-  }, []);
-
-  useEffect(() => {
-    fetchStaffs();
-  }, [page, limit, search, branchFilter, statusFilter]);
-
-  const fetchBranches = async () => {
+  const fetchBranches = useCallback(async () => {
     try {
       const res = await branchService.getBranches({ limit: 100 });
       const branchList = Array.isArray(res) ? res : (Array.isArray((res as any)?.data) ? (res as any).data : []);
@@ -60,9 +53,9 @@ const Staff: React.FC = () => {
     } catch (error) {
       console.error('Error fetching branches:', error);
     }
-  };
+  }, []);
 
-  const fetchStaffs = async (showSpinner = true) => {
+  const fetchStaffs = useCallback(async (showSpinner = true) => {
     try {
       if (showSpinner) setLoading(true);
 
@@ -100,7 +93,15 @@ const Staff: React.FC = () => {
     } finally {
       if (showSpinner) setLoading(false);
     }
-  };
+  }, [page, limit, search, branchFilter, statusFilter]);
+
+  useEffect(() => {
+    fetchBranches();
+  }, [fetchBranches]);
+
+  useEffect(() => {
+    fetchStaffs();
+  }, [fetchStaffs]);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearch(e.target.value);
@@ -241,17 +242,15 @@ const Staff: React.FC = () => {
                   </tr>
                 ) : (
                   staffs.map((staff) => {
-                    const avatarSrc = staff.avatar
-                      ? staff.avatar
-                      : `https://ui-avatars.com/api/?name=${encodeURIComponent(staff.fullName)}&background=3B82F6&color=fff&bold=true`;
-
                     return (
                       <tr key={staff.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
                         {/* Nhân viên info */}
                         <td className="p-3">
                           <div className="flex items-center gap-3">
-                            <img
-                              src={avatarSrc}
+                            <SafeImage
+                              src={staff.avatar}
+                              fallbackSrc={`https://ui-avatars.com/api/?name=${encodeURIComponent(staff.fullName)}&background=3B82F6&color=fff&bold=true`}
+                              fallbackType="avatar"
                               alt={staff.fullName}
                               className="w-10 h-10 rounded-full object-cover ring-2 ring-blue-400/20 shrink-0"
                             />

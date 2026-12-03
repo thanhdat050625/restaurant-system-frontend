@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '../../components/ui/Modal';
+import SafeImage from '../../components/common/SafeImage';
 import { IReservation, IPreOrderItem } from '../../types/reservation.type';
 import { IBranchMenuItem } from '../../types/admin/branch-menu.type';
 import { IInvoice } from '../../types/dine-in.type';
@@ -322,9 +323,10 @@ export const OrderFoodModal: React.FC<OrderFoodModalProps> = ({
                       : 'border-gray-200 dark:border-slate-700 hover:border-primary/40 bg-white dark:bg-slate-800'
                   }`}
                 >
-                  <img
-                    src={item.menuItem?.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=150'}
+                  <SafeImage
+                    src={item.menuItem?.imageUrl}
                     alt={item.menuItem?.name}
+                    fallbackType="dish"
                     className="w-14 h-14 rounded-lg object-cover shrink-0 border border-gray-100 dark:border-slate-700"
                     loading="lazy"
                   />

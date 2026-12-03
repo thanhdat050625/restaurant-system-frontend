@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion as Motion } from 'framer-motion';
 import { Mail, Lock, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import PageWrapper from '../../layouts/PageWrapper';
+import SafeImage from '../../components/common/SafeImage';
 import { useAuth } from '../../features/auth/AuthContext';
 
 const getSafeRedirectPath = (from) => {
@@ -63,7 +64,7 @@ const Login = () => {
       <section className="min-h-screen flex">
         {/* Left - Image */}
         <div className="hidden lg:flex lg:w-1/2 relative">
-          <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200" alt="" className="w-full h-full object-cover" />
+          <SafeImage src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200" alt="" fallbackType="cover" hideOnError className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-r from-dark/80 to-dark/40 flex items-center justify-center">
             <div className="text-center px-12">
               <div className="w-16 h-16 bg-gradient-to-br from-primary to-accent rounded-2xl flex items-center justify-center mx-auto mb-6">
@@ -130,7 +131,7 @@ const Login = () => {
               <div className="relative flex items-center my-6"><div className="flex-1 h-px bg-light-border dark:bg-dark-border" /><span className="px-4 text-text-light text-sm">hoặc</span><div className="flex-1 h-px bg-light-border dark:bg-dark-border" /></div>
               <div className="grid grid-cols-1 gap-3">
                 <a href={`${import.meta.env.VITE_API_URL}/auth/google`} className="flex items-center justify-center gap-2 py-3 border border-light-border dark:border-dark-border rounded-xl text-text-primary dark:text-white text-sm font-medium hover:bg-light-card dark:hover:bg-dark-card transition-colors">
-                  <img src="https://www.google.com/favicon.ico" alt="Google" className="w-5 h-5" /> Google
+                  <SafeImage src="https://www.google.com/favicon.ico" alt="Google" fallbackType="avatar" hideOnError className="w-5 h-5" /> Google
                 </a>
               </div>
             </div>

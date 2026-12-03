@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { LucideIcon } from 'lucide-react';
+import SafeImage from '../common/SafeImage';
 
 interface PageHeroProps {
   title: React.ReactNode;
@@ -26,7 +27,7 @@ export const PageHero: React.FC<PageHeroProps> = ({
   <section
     className={`relative pt-28 ${overlap ? 'pb-28 sm:pb-32' : 'pb-16 sm:pb-20'} bg-gradient-to-br from-dark via-dark-surface to-dark overflow-hidden`}
   >
-    <img src={image} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover opacity-25" />
+    <SafeImage src={image} alt="" aria-hidden fallbackType="cover" hideOnError className="absolute inset-0 w-full h-full object-cover opacity-25" />
     <div className="absolute inset-0 bg-gradient-to-t from-dark via-dark/50 to-dark/20" />
 
     <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">

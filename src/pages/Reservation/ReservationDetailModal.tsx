@@ -21,9 +21,10 @@ import {
   Printer,
 } from 'lucide-react';
 import Modal from '../../components/ui/Modal';
+import SafeImage from '../../components/common/SafeImage';
 import { IReservation, ReservationStatus } from '../../types/reservation.type';
 import { formatPrice } from '../../utils/helpers';
-import { formatReservationTablesText, getReservationDisplayFoodInfo } from './reservationUi';
+import { formatReservationTablesText, getReservationDisplayFoodInfo } from './reservationUtils';
 
 export interface ReservationDetailModalProps {
   isOpen: boolean;
@@ -327,17 +328,17 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
                     className="flex items-center justify-between gap-3 p-2.5 bg-gray-50 dark:bg-slate-800 rounded-xl border border-gray-100 dark:border-slate-700/60 text-xs"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      {o.menuItem?.imageUrl ? (
-                        <img
-                          src={o.menuItem.imageUrl}
-                          alt={o.menuItem.name}
-                          className="w-10 h-10 rounded-lg object-cover border border-gray-200 dark:border-slate-700 shrink-0"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-lg bg-gray-200 dark:bg-slate-700 flex items-center justify-center text-gray-400 shrink-0">
-                          <UtensilsCrossed size={16} />
-                        </div>
-                      )}
+                      <SafeImage
+                        src={o.menuItem?.imageUrl}
+                        alt={o.menuItem?.name || 'Món ăn'}
+                        fallbackType="dish"
+                        className="w-10 h-10 rounded-lg object-cover border border-gray-200 dark:border-slate-700 shrink-0"
+                        fallbackNode={
+                          <div className="w-10 h-10 rounded-lg bg-gray-200 dark:bg-slate-700 flex items-center justify-center text-gray-400 shrink-0">
+                            <UtensilsCrossed size={16} />
+                          </div>
+                        }
+                      />
                       <div className="min-w-0">
                         <p className="font-bold text-gray-800 dark:text-gray-100 truncate">
                           {o.menuItem?.name || 'Món ăn'}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { MapPin, Phone, Mail, Clock, Send, CheckCircle2 } from 'lucide-react';
 import PageWrapper from '../../layouts/PageWrapper';
 
@@ -22,12 +22,12 @@ const Contact = () => {
       {/* Hero */}
       <section className="relative pt-28 pb-16 bg-gradient-to-br from-dark via-dark-surface to-dark">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-4xl sm:text-5xl font-bold text-white font-[family-name:var(--font-heading)] mb-4">
+          <Motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-4xl sm:text-5xl font-bold text-white font-[family-name:var(--font-heading)] mb-4">
             Liên Hệ <span className="gradient-text">Với Chúng Tôi</span>
-          </motion.h1>
-          <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="text-white/70 max-w-lg mx-auto">
+          </Motion.h1>
+          <Motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="text-white/70 max-w-lg mx-auto">
             Chúng tôi luôn sẵn sàng lắng nghe và hỗ trợ bạn
-          </motion.p>
+          </Motion.p>
         </div>
       </section>
 
@@ -36,19 +36,19 @@ const Contact = () => {
           {/* Contact cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
             {contactInfo.map((info, i) => (
-              <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }} className="bg-white dark:bg-dark-surface p-5 rounded-2xl border border-light-border dark:border-dark-border hover:shadow-card-hover transition-all hover:-translate-y-1 duration-300">
+              <Motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }} className="bg-white dark:bg-dark-surface p-5 rounded-2xl border border-light-border dark:border-dark-border hover:shadow-card-hover transition-all hover:-translate-y-1 duration-300">
                 <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-3 ${info.color}`}>
                   <info.icon size={22} />
                 </div>
                 <p className="text-xs text-text-light mb-1">{info.label}</p>
                 <p className="text-sm font-medium text-text-primary dark:text-white">{info.value}</p>
-              </motion.div>
+              </Motion.div>
             ))}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Form */}
-            <motion.div initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} className="bg-white dark:bg-dark-surface p-8 rounded-2xl border border-light-border dark:border-dark-border">
+            <Motion.div initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} className="bg-white dark:bg-dark-surface p-8 rounded-2xl border border-light-border dark:border-dark-border">
               {submitted ? (
                 <div className="text-center py-12">
                   <CheckCircle2 size={48} className="text-success mx-auto mb-4" />
@@ -83,17 +83,17 @@ const Contact = () => {
                   </form>
                 </>
               )}
-            </motion.div>
+            </Motion.div>
 
             {/* Map */}
-            <motion.div initial={{ opacity: 0, x: 30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} className="bg-white dark:bg-dark-surface rounded-2xl border border-light-border dark:border-dark-border overflow-hidden min-h-[400px] flex items-center justify-center">
+            <Motion.div initial={{ opacity: 0, x: 30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} className="bg-white dark:bg-dark-surface rounded-2xl border border-light-border dark:border-dark-border overflow-hidden min-h-[400px] flex items-center justify-center">
               <div className="text-center p-8">
                 <MapPin size={48} className="text-primary mx-auto mb-4" />
                 <h3 className="text-lg font-bold text-text-primary dark:text-white mb-2">Google Maps</h3>
                 <p className="text-text-secondary dark:text-text-light text-sm">123 Nguyễn Huệ, Quận 1, TP.HCM</p>
                 <p className="text-text-light text-xs mt-2">(Bản đồ sẽ được tích hợp khi có API key)</p>
               </div>
-            </motion.div>
+            </Motion.div>
           </div>
         </div>
       </section>

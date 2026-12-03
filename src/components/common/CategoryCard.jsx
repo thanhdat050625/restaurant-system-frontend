@@ -1,8 +1,8 @@
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 
 const CategoryCard = ({ category, isActive, onClick }) => {
   return (
-    <motion.button
+    <Motion.button
       whileHover={{ y: -5 }}
       whileTap={{ scale: 0.95 }}
       onClick={() => onClick?.(category)}
@@ -25,7 +25,7 @@ const CategoryCard = ({ category, isActive, onClick }) => {
       <span className="text-xs text-text-light">
         {category.itemCount} món
       </span>
-    </motion.button>
+    </Motion.button>
   );
 };
 

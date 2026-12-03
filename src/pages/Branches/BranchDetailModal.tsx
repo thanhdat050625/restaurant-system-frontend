@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Phone, Clock, ExternalLink, UtensilsCrossed, Calendar } from 'lucide-react';
 import Modal from '../../components/ui/Modal';
+import SafeImage from '../../components/common/SafeImage';
 import { IBranch } from '../../types/admin/branch.type';
 
 interface BranchDetailModalProps {
@@ -55,8 +56,10 @@ export const BranchDetailModal: React.FC<BranchDetailModalProps> = ({
       <div className="space-y-5">
         {/* Branch Image */}
         <div className="relative h-44 sm:h-52 w-full rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800">
-          <img
-            src={branch.imageUrl || DEFAULT_BRANCH_IMAGE}
+          <SafeImage
+            src={branch.imageUrl}
+            fallbackSrc={DEFAULT_BRANCH_IMAGE}
+            fallbackType="branch"
             alt={branch.name}
             className="w-full h-full object-cover"
           />

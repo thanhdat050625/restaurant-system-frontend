@@ -1,5 +1,6 @@
 import React from 'react';
 import { IBranchMenuItem } from '../../../types/admin/branch-menu.type';
+import SafeImage from '../../../components/common/SafeImage';
 import {
   CheckCircle2,
   AlertTriangle,
@@ -145,17 +146,17 @@ export const BranchMenuTable: React.FC<BranchMenuTableProps> = ({
 
                     <td className="p-3">
                       <div className="flex items-center gap-3">
-                        {item.menuItem?.imageUrl ? (
-                          <img
-                            src={item.menuItem.imageUrl}
-                            alt={item.menuItem.name}
-                            className="w-12 h-12 rounded-lg object-cover border border-gray-200 shrink-0"
-                          />
-                        ) : (
-                          <div className="w-12 h-12 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400 text-xs shrink-0 font-medium">
-                            No img
-                          </div>
-                        )}
+                        <SafeImage
+                          src={item.menuItem?.imageUrl}
+                          alt={item.menuItem?.name}
+                          fallbackType="dish"
+                          className="w-12 h-12 rounded-lg object-cover border border-gray-200 shrink-0"
+                          fallbackNode={
+                            <div className="w-12 h-12 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400 text-xs shrink-0 font-medium">
+                              No img
+                            </div>
+                          }
+                        />
                         <div>
                           <div className="font-semibold text-gray-900 flex items-center gap-1.5">
                             {item.menuItem?.name}

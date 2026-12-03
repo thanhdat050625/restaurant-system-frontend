@@ -8,7 +8,8 @@ import {
   Wallet,
   Banknote,
 } from 'lucide-react';
-import { ui, SectionTitle, StepActions } from './reservationUi';
+import { SectionTitle, StepActions } from './reservationUi';
+import { ui } from './reservationUtils';
 import { formatPrice } from '../../utils/helpers';
 
 interface ReservationContactStepProps {

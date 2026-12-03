@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import {
@@ -27,7 +27,8 @@ import { IPickupOrder, PickupOrderStatus } from '../../types/pickup-order.type';
 import { formatPrice } from '../../utils/helpers';
 import Modal from '../../components/ui/Modal';
 import ConfirmModal from '../../components/ui/ConfirmModal';
-import QrScannerModal from '../../components/common/QrScannerModal';
+
+const QrScannerModal = lazy(() => import('../../components/common/QrScannerModal'));
 
 const statusConfig: Record<
   PickupOrderStatus,
@@ -570,12 +571,16 @@ export const StaffPickupOrders: React.FC = () => {
       />
 
       {/* Camera QR Scanner Modal */}
-      <QrScannerModal
-        isOpen={isScanModalOpen}
-        onClose={() => setIsScanModalOpen(false)}
-        onScanSuccess={(code) => handleVerifyCode(code)}
-        title="Quét mã QR nhận món của khách hàng"
-      />
+      {isScanModalOpen && (
+        <Suspense fallback={null}>
+          <QrScannerModal
+            isOpen={isScanModalOpen}
+            onClose={() => setIsScanModalOpen(false)}
+            onScanSuccess={(code) => handleVerifyCode(code)}
+            title="Quét mã QR nhận món của khách hàng"
+          />
+        </Suspense>
+      )}
     </div>
   );
 };
