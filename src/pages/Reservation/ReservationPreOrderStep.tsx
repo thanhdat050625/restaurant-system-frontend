@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { UtensilsCrossed, Plus, Minus, Search } from 'lucide-react';
-import { ui, SectionTitle, StepActions } from './reservationUi';
+import { SectionTitle, StepActions } from './reservationUi';
+import { ui } from './reservationUtils';
 import { branchMenuService } from '../../services/admin/branchMenuService';
 import { IBranchMenuItem } from '../../types/admin/branch-menu.type';
 import { IPreOrderItem } from '../../types/reservation.type';
 import { formatPrice } from '../../utils/helpers';
+import SafeImage from '../../components/common/SafeImage';
 
 interface ReservationPreOrderStepProps {
   branchId: string;
@@ -146,9 +148,10 @@ export const ReservationPreOrderStep: React.FC<ReservationPreOrderStepProps> = (
                       : 'border-light-border dark:border-dark-border hover:border-primary/40'
                   }`}
                 >
-                  <img
-                    src={item.menuItem?.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200'}
+                  <SafeImage
+                    src={item.menuItem?.imageUrl}
                     alt={item.menuItem?.name}
+                    fallbackType="dish"
                     className="w-16 h-16 rounded-lg object-cover shrink-0"
                     loading="lazy"
                   />

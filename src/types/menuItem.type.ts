@@ -21,14 +21,14 @@ export interface CreateMenuItemInput {
   description?: string;
   price: number;
   originalPrice?: number;
-  imageUrl?: string;
+  imageUrl?: string | null;
   isFeatured?: boolean;
   preparationTime?: number;
   categoryId: string;
   isActive?: boolean;
 }
 
-export interface UpdateMenuItemInput extends Partial<CreateMenuItemInput> {}
+export type UpdateMenuItemInput = Partial<CreateMenuItemInput>;
 
 export interface QueryMenuItemsParams {
   page?: number;

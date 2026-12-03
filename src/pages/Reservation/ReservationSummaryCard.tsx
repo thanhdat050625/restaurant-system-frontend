@@ -4,7 +4,7 @@ import { IBranch } from '../../types/admin/branch.type';
 import { ITable } from '../../types/admin/table.type';
 import { IPreOrderItem } from '../../types/reservation.type';
 import { formatPrice } from '../../utils/helpers';
-import { ui, formatReservationDate } from './reservationUi';
+import { ui, formatReservationDate } from './reservationUtils';
 
 interface ReservationSummaryCardProps {
   branch?: IBranch;
@@ -20,7 +20,7 @@ interface ReservationSummaryCardProps {
 }
 
 const useCountdown = (expiresAt: number | null) => {
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!expiresAt) return;
     const timer = setInterval(() => setNow(Date.now()), 1000);

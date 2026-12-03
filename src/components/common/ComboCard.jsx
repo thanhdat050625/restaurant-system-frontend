@@ -1,6 +1,6 @@
-﻿import { motion } from "framer-motion";
 import { useCart } from "../../features/menu/CartContext";
 import { formatPrice } from "../../utils/helpers";
+import SafeImage from "./SafeImage";
 
 const ComboCard = ({ item }) => {
   const { addItem } = useCart();
@@ -16,18 +16,14 @@ const ComboCard = ({ item }) => {
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      className="group relative bg-white dark:bg-dark-surface rounded-2xl overflow-hidden shadow-card hover:shadow-card-hover transition-all duration-500 border border-transparent hover:border-secondary/20"
-    >
+    <div className="group relative bg-white dark:bg-dark-surface rounded-2xl overflow-hidden shadow-card hover:shadow-card-hover transition-all duration-500 border border-transparent hover:border-secondary/20">
       <div className="flex flex-col sm:flex-row">
         {/* Image — left side on sm+ */}
         <div className="relative sm:w-56 shrink-0 h-52 sm:h-auto overflow-hidden">
-          <img
+          <SafeImage
             src={item.image}
             alt={item.name}
+            fallbackType="dish"
             className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
           />
           {savingsPct > 0 && (
@@ -95,7 +91,7 @@ const ComboCard = ({ item }) => {
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 };
 

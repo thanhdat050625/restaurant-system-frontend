@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
 import {
   Building2,
@@ -24,7 +24,6 @@ import {
   formatRoleLabel,
   getRawUserAvatar,
 } from './profileUtils';
-import { ProfileEditModal } from './ProfileEditModal';
 
 interface InfoFieldProps {
   icon: LucideIcon;
@@ -32,6 +31,10 @@ interface InfoFieldProps {
   value?: React.ReactNode;
   mono?: boolean;
   hint?: string;
+}
+
+interface ProfileInfoTabProps {
+  onOpenEditModal: () => void;
 }
 
 const GenderBadge: React.FC<{ gender?: string | null }> = ({ gender }) => {
@@ -99,9 +102,8 @@ const InfoField: React.FC<InfoFieldProps> = ({
   </div>
 );
 
-export const ProfileInfoTab: React.FC = () => {
+export const ProfileInfoTab: React.FC<ProfileInfoTabProps> = ({ onOpenEditModal }) => {
   const { user } = useAuth();
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   const hasPhone = Boolean(user?.phone && user.phone.trim().length > 0);
   const hasGender = Boolean(
@@ -131,8 +133,8 @@ export const ProfileInfoTab: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => setIsEditModalOpen(true)}
-          className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white text-sm font-semibold shadow-sm transition-colors self-start sm:self-auto"
+          onClick={onOpenEditModal}
+          className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white text-sm font-semibold shadow-sm transition-colors self-start sm:self-auto cursor-pointer"
         >
           <Edit3 size={16} aria-hidden="true" />
           <span>Chỉnh sửa thông tin</span>
@@ -157,8 +159,8 @@ export const ProfileInfoTab: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setIsEditModalOpen(true)}
-            className="shrink-0 self-start sm:self-center px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors"
+            onClick={onOpenEditModal}
+            className="shrink-0 self-start sm:self-center px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors cursor-pointer"
           >
             Cập nhật ngay
           </button>
@@ -173,7 +175,7 @@ export const ProfileInfoTab: React.FC = () => {
             <h3 className="text-sm font-bold text-text-primary dark:text-white">
               Hồ sơ & Liên hệ
             </h3>
-            <span className="text-[11px] font-medium text-text-secondary dark:text-text-light">
+            <span className="text-xs font-medium text-text-secondary dark:text-text-light">
               Có thể chỉnh sửa
             </span>
           </div>
@@ -221,12 +223,12 @@ export const ProfileInfoTab: React.FC = () => {
               Tài khoản & Bảo mật
             </h3>
             {user?.isActive === false ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300">
                 <ShieldAlert size={12} aria-hidden="true" />
                 Tạm khóa
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                 <CheckCircle2 size={12} aria-hidden="true" />
                 Đang hoạt động
               </span>
@@ -275,11 +277,6 @@ export const ProfileInfoTab: React.FC = () => {
         </section>
       </div>
 
-      <ProfileEditModal
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        user={user}
-      />
     </motion.div>
   );
 };

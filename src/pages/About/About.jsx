@@ -1,6 +1,7 @@
 import { motion as Motion } from 'framer-motion';
 import { Award, Heart, Leaf, Users } from 'lucide-react';
 import PageWrapper from '../../layouts/PageWrapper';
+import SafeImage from '../../components/common/SafeImage';
 
 const values = [
   { icon: Heart, title: 'Đam Mê', desc: 'Mỗi món ăn là một tác phẩm nghệ thuật, được chế biến với tất cả đam mê.' },
@@ -15,7 +16,7 @@ const About = () => {
       {/* Hero */}
       <section className="relative pt-28 pb-20 bg-gradient-to-br from-dark via-dark-surface to-dark overflow-hidden">
         <div className="absolute inset-0 opacity-30">
-          <img src="https://images.unsplash.com/photo-1466978913421-dad2ebd01d17?w=1920" alt="" className="w-full h-full object-cover" />
+          <SafeImage src="https://images.unsplash.com/photo-1466978913421-dad2ebd01d17?w=1920" alt="" fallbackType="cover" hideOnError className="w-full h-full object-cover" />
         </div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <Motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-4xl sm:text-5xl font-bold text-white font-[family-name:var(--font-heading)] mb-4">
@@ -42,7 +43,7 @@ const About = () => {
               </div>
             </Motion.div>
             <Motion.div initial={{ opacity: 0, x: 30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }}>
-              <img src="https://images.unsplash.com/photo-1552566626-52f8b828add9?w=800" alt="Restaurant interior" className="w-full h-80 object-cover rounded-2xl shadow-card-hover" />
+              <SafeImage src="https://images.unsplash.com/photo-1552566626-52f8b828add9?w=800" alt="Restaurant interior" fallbackType="branch" className="w-full h-80 object-cover rounded-2xl shadow-card-hover" />
             </Motion.div>
           </div>
         </div>

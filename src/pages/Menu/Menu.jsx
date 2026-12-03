@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import PageWrapper from '../../layouts/PageWrapper';
-import ParallaxMenu from './components/ParallaxMenu';
+import PageLoader from '../../components/common/PageLoader';
+
+const ParallaxMenu = lazy(() => import('./components/ParallaxMenu'));
 
 const Menu = () => {
   return (
@@ -11,7 +13,9 @@ const Menu = () => {
         but covers the rest of the screen.
       */}
       <div className="absolute inset-0 z-40 bg-black pt-16 sm:pt-20">
-        <ParallaxMenu />
+        <Suspense fallback={<PageLoader fullScreen={false} label="Đang tải thực đơn..." />}>
+          <ParallaxMenu />
+        </Suspense>
       </div>
     </PageWrapper>
   );

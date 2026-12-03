@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { tableService } from '../../../services/admin/tableService';
 import { branchService } from '../../../services/admin/branchService';
 import { tableTypeService } from '../../../services/admin/tableTypeService';
@@ -48,13 +48,72 @@ const Tables: React.FC = () => {
   // QR Modal state
   const [qrTable, setQrTable] = useState<ITable | null>(null);
 
+  const fetchInitialData = useCallback(async () => {
+    try {
+      const [branchesRes, typesRes] = await Promise.all([
+        branchService.getBranches({ limit: 100 }),
+        tableTypeService.getTableTypes({ limit: 100 })
+      ]);
+
+      if (branchesRes?.data) setBranches(branchesRes.data);
+      if (typesRes?.data) setTableTypes(typesRes.data);
+
+    } catch (error) {
+      console.error('Error fetching initial data:', error);
+      toast.error('Lỗi khi tải dữ liệu cấu hình');
+    }
+  }, []);
+
+  const fetchTablesOnly = useCallback(async (showSpinner = true) => {
+    try {
+      if (showSpinner) setLoading(true);
+      const queryLimit = viewMode === 'MAP' ? 500 : limit;
+      const params: any = { page: viewMode === 'MAP' ? 1 : page, limit: queryLimit };
+
+      if (search.trim()) {
+        params.search = search.trim();
+      }
+
+      if (selectedBranchId !== 'ALL') {
+        params.branchId = selectedBranchId;
+      }
+
+      if (selectedTableTypeId !== 'ALL') {
+        params.tableTypeId = selectedTableTypeId;
+      }
+
+      if (statusFilter !== 'ALL') {
+        params.status = statusFilter;
+      }
+
+      const res = await tableService.getTables(params);
+      if (Array.isArray(res)) {
+        setTables(res);
+        setMeta(null);
+      } else {
+        setTables(res?.data ? res.data : []);
+        setMeta(res?.meta ? res.meta : null);
+      }
+    } catch (error) {
+      console.error('Error fetching tables:', error);
+      toast.error('Lỗi khi tải danh sách bàn');
+    } finally {
+      if (showSpinner) setLoading(false);
+    }
+  }, [viewMode, limit, page, search, selectedBranchId, selectedTableTypeId, statusFilter]);
+
+  const fetchTablesOnlyRef = useRef(fetchTablesOnly);
+  useEffect(() => {
+    fetchTablesOnlyRef.current = fetchTablesOnly;
+  }, [fetchTablesOnly]);
+
   useEffect(() => {
     fetchInitialData();
-  }, []);
+  }, [fetchInitialData]);
 
   useEffect(() => {
     fetchTablesOnly();
-  }, [page, limit, search, selectedBranchId, selectedTableTypeId, statusFilter, viewMode]);
+  }, [fetchTablesOnly]);
 
   // Lắng nghe sự kiện WebSocket realtime khi chọn một chi nhánh cụ thể
   useEffect(() => {
@@ -137,7 +196,7 @@ const Tables: React.FC = () => {
     };
 
     const handleReservationChanged = () => {
-      fetchTablesOnly(false);
+      fetchTablesOnlyRef.current(false);
     };
 
     socketService.on('table:locked', handleTableLocked);
@@ -157,60 +216,6 @@ const Tables: React.FC = () => {
       branchIdsToJoin.forEach((bId) => socketService.leaveBranch(bId));
     };
   }, [selectedBranchId, branches]);
-
-  const fetchInitialData = async () => {
-    try {
-      const [branchesRes, typesRes] = await Promise.all([
-        branchService.getBranches({ limit: 100 }),
-        tableTypeService.getTableTypes({ limit: 100 })
-      ]);
-
-      if (branchesRes?.data) setBranches(branchesRes.data);
-      if (typesRes?.data) setTableTypes(typesRes.data);
-
-    } catch (error) {
-      console.error('Error fetching initial data:', error);
-      toast.error('Lỗi khi tải dữ liệu cấu hình');
-    }
-  };
-
-  const fetchTablesOnly = async (showSpinner = true) => {
-    try {
-      if (showSpinner) setLoading(true);
-      const queryLimit = viewMode === 'MAP' ? 500 : limit;
-      const params: any = { page: viewMode === 'MAP' ? 1 : page, limit: queryLimit };
-
-      if (search.trim()) {
-        params.search = search.trim();
-      }
-
-      if (selectedBranchId !== 'ALL') {
-        params.branchId = selectedBranchId;
-      }
-
-      if (selectedTableTypeId !== 'ALL') {
-        params.tableTypeId = selectedTableTypeId;
-      }
-
-      if (statusFilter !== 'ALL') {
-        params.status = statusFilter;
-      }
-
-      const res = await tableService.getTables(params);
-      if (Array.isArray(res)) {
-        setTables(res);
-        setMeta(null);
-      } else {
-        setTables(res?.data ? res.data : []);
-        setMeta(res?.meta ? res.meta : null);
-      }
-    } catch (error) {
-      console.error('Error fetching tables:', error);
-      toast.error('Lỗi khi tải danh sách bàn');
-    } finally {
-      if (showSpinner) setLoading(false);
-    }
-  };
 
   const handlePageChange = (newPage: number) => {
     setPage(newPage);

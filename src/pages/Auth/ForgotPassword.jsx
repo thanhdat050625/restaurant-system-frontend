@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { Mail, Lock, Eye, EyeOff, ArrowLeft, KeyRound, CheckCircle2 } from 'lucide-react';
 import PageWrapper from '../../layouts/PageWrapper';
+import SafeImage from '../../components/common/SafeImage';
 import { useAuth } from '../../features/auth/AuthContext';
 
 const ForgotPassword = () => {
@@ -80,7 +81,7 @@ const ForgotPassword = () => {
       <section className="min-h-screen flex">
         {/* Left - Image */}
         <div className="hidden lg:flex lg:w-1/2 relative">
-          <img src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1200" alt="" className="w-full h-full object-cover" />
+          <SafeImage src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1200" alt="" fallbackType="cover" hideOnError className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-r from-dark/80 to-dark/40 flex items-center justify-center">
             <div className="text-center px-12">
               <div className="w-16 h-16 bg-gradient-to-br from-primary to-accent rounded-2xl flex items-center justify-center mx-auto mb-6">
@@ -99,7 +100,7 @@ const ForgotPassword = () => {
             <AnimatePresence mode="wait">
               {/* BƯỚC 1: NHẬP EMAIL */}
               {step === 1 && (
-                <motion.div
+                <Motion.div
                   key="step1"
                   initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}
                   className="w-full"
@@ -126,12 +127,12 @@ const ForgotPassword = () => {
                       {isLoading ? <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Xử lý...</> : 'Gửi mã xác nhận'}
                     </button>
                   </form>
-                </motion.div>
+                </Motion.div>
               )}
 
               {/* BƯỚC 2: NHẬP OTP & MẬT KHẨU MỚI */}
               {step === 2 && (
-                <motion.div
+                <Motion.div
                   key="step2"
                   initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}
                   className="w-full text-center"
@@ -193,23 +194,23 @@ const ForgotPassword = () => {
                       </button>
                     </div>
                   </form>
-                </motion.div>
+                </Motion.div>
               )}
 
               {/* BƯỚC 3: THÀNH CÔNG */}
               {step === 3 && (
-                <motion.div
+                <Motion.div
                   key="step3"
                   initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
                   className="w-full text-center py-10"
                 >
-                  <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', delay: 0.2 }} className="w-24 h-24 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-6">
+                  <Motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', delay: 0.2 }} className="w-24 h-24 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-6">
                     <CheckCircle2 size={48} className="text-success" />
-                  </motion.div>
+                  </Motion.div>
                   <h2 className="text-3xl font-bold text-text-primary dark:text-white font-[family-name:var(--font-heading)] mb-3">Đổi mật khẩu thành công!</h2>
                   <p className="text-text-secondary dark:text-text-light">Mật khẩu của bạn đã được cập nhật.</p>
                   <p className="text-text-light text-sm mt-4">Tự động chuyển về trang đăng nhập...</p>
-                </motion.div>
+                </Motion.div>
               )}
 
             </AnimatePresence>

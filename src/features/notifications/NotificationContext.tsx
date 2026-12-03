@@ -480,8 +480,10 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const seenIdsRef = useRef<Set<string>>(new Set());
   // Giữ URL hiện tại trong ref để click thông báo luôn so sánh chính xác mà không làm reconnect socket.
-  const currentLocationUrlRef = useRef<string>('');
-  currentLocationUrlRef.current = `${location.pathname}${location.search}`;
+  const currentLocationUrlRef = useRef<string>(`${location.pathname}${location.search}`);
+  useEffect(() => {
+    currentLocationUrlRef.current = `${location.pathname}${location.search}`;
+  }, [location.pathname, location.search]);
 
   const refreshNotifications = useCallback(
     async (showLoading = false) => {

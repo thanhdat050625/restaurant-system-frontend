@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import {
   User, LogOut, Calendar, ChevronRight, PlusCircle,
-  ShoppingBag, Bell, ShieldCheck, Building2,
+  ShoppingBag, Bell, ShieldCheck, Building2, Camera,
 } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import PageWrapper from '../../layouts/PageWrapper';
 import ConfirmModal from '../../components/ui/ConfirmModal';
+import SafeImage from '../../components/common/SafeImage';
 import { useAuth } from '../../features/auth/AuthContext';
 import NotificationSettingsPanel from '../../features/notifications/NotificationSettingsPanel';
+import { ProfileEditModal } from './ProfileEditModal';
 import { ProfileInfoTab } from './ProfileInfoTab';
 import { ProfileReservationsTab } from './ProfileReservationsTab';
 import { ProfilePickupOrdersTab } from './ProfilePickupOrdersTab';
@@ -32,7 +34,7 @@ const Profile = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [failedAvatarUrl, setFailedAvatarUrl] = useState('');
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   // Tab nằm trên URL (?tab=reservations) để menu header link thẳng tới từng mục
   const tabParam = searchParams.get('tab');
@@ -41,10 +43,7 @@ const Profile = () => {
 
   const displayName = getDisplayName(user);
   const rawAvatar = getRawUserAvatar(user);
-  const avatarSrc =
-    rawAvatar && failedAvatarUrl !== rawAvatar
-      ? rawAvatar
-      : buildFallbackAvatar(displayName);
+  const fallbackAvatar = buildFallbackAvatar(displayName);
 
   const handleConfirmLogout = async () => {
     setIsLoggingOut(true);
@@ -73,12 +72,11 @@ const Profile = () => {
             <div className="relative flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6">
               <div className="flex items-center gap-4 sm:gap-6 flex-1 min-w-0">
                 <div className="relative shrink-0">
-                  <img
-                    src={avatarSrc}
+                  <SafeImage
+                    src={rawAvatar}
+                    fallbackSrc={fallbackAvatar}
+                    fallbackType="avatar"
                     alt={displayName}
-                    onError={() => {
-                      if (rawAvatar) setFailedAvatarUrl(rawAvatar);
-                    }}
                     className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover ring-4 ring-white/30 shadow-xl bg-white/20"
                   />
                   <span
@@ -86,6 +84,15 @@ const Profile = () => {
                       user?.isActive === false ? 'bg-error' : 'bg-success'
                     }`}
                   />
+                  <button
+                    type="button"
+                    onClick={() => setIsEditModalOpen(true)}
+                    aria-label="Đổi ảnh đại diện"
+                    title="Đổi ảnh đại diện"
+                    className="absolute -top-1.5 -right-1.5 w-8 h-8 rounded-full bg-white text-primary shadow-md border border-white/70 hover:bg-orange-50 flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+                  >
+                    <Camera size={15} aria-hidden="true" />
+                  </button>
                 </div>
 
                 <div className="flex-1 min-w-0">
@@ -177,7 +184,9 @@ const Profile = () => {
               className="flex-1 min-w-0 bg-white dark:bg-dark-surface rounded-2xl border border-light-border dark:border-dark-border p-5 sm:p-6 lg:p-8"
             >
               <AnimatePresence mode="wait">
-                {activeTab === 'info' && <ProfileInfoTab key="info" />}
+                {activeTab === 'info' && (
+                  <ProfileInfoTab key="info" onOpenEditModal={() => setIsEditModalOpen(true)} />
+                )}
                 {activeTab === 'reservations' && <ProfileReservationsTab key="reservations" />}
                 {activeTab === 'pickup-orders' && <ProfilePickupOrdersTab key="pickup-orders" />}
                 {activeTab === 'notifications' && (
@@ -208,6 +217,12 @@ const Profile = () => {
         cancelText="Ở lại"
         type="warning"
         isLoading={isLoggingOut}
+      />
+
+      <ProfileEditModal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        user={user}
       />
     </PageWrapper>
   );

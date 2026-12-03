@@ -1,13 +1,14 @@
-import React, { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import React, { useEffect, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { MenuCategory } from '../../../types/menuCategory.type';
+import ImageUploadField from '../../../components/common/ImageUploadField';
 
 const menuCategorySchema = z.object({
   name: z.string().min(1, 'Tên danh mục là bắt buộc'),
   description: z.string().optional(),
-  imageUrl: z.string().url('URL ảnh không hợp lệ').optional().or(z.literal('')),
+  imageUrl: z.string().url('URL ảnh không hợp lệ').nullable().optional(),
   isActive: z.boolean().default(true),
   order: z.number().int().default(0),
 });
@@ -22,8 +23,11 @@ interface MenuCategoryFormProps {
 }
 
 const MenuCategoryForm: React.FC<MenuCategoryFormProps> = ({ initialData, onSubmit, onCancel, isLoading = false }) => {
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
@@ -32,7 +36,7 @@ const MenuCategoryForm: React.FC<MenuCategoryFormProps> = ({ initialData, onSubm
     defaultValues: {
       name: '',
       description: '',
-      imageUrl: '',
+      imageUrl: null,
       isActive: true,
       order: 0,
     },
@@ -43,7 +47,7 @@ const MenuCategoryForm: React.FC<MenuCategoryFormProps> = ({ initialData, onSubm
       reset({
         name: initialData.name,
         description: initialData.description ? initialData.description : '',
-        imageUrl: initialData.imageUrl ? initialData.imageUrl : '',
+        imageUrl: initialData.imageUrl ? initialData.imageUrl : null,
         isActive: initialData.isActive,
         order: initialData.order,
       });
@@ -51,7 +55,7 @@ const MenuCategoryForm: React.FC<MenuCategoryFormProps> = ({ initialData, onSubm
       reset({
         name: '',
         description: '',
-        imageUrl: '',
+        imageUrl: null,
         isActive: true,
         order: 0,
       });
@@ -86,15 +90,21 @@ const MenuCategoryForm: React.FC<MenuCategoryFormProps> = ({ initialData, onSubm
       </div>
 
       <div>
-        <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-          Đường dẫn ảnh (Cloudinary URL)
-        </label>
-        <input
-          {...register('imageUrl')}
-          className="w-full px-3.5 py-2.5 bg-white border border-gray-300 rounded-xl text-sm text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-hidden transition-all shadow-2xs"
-          placeholder="https://res.cloudinary.com/..."
+        <Controller
+          name="imageUrl"
+          control={control}
+          render={({ field }) => (
+            <ImageUploadField
+              label="Ảnh minh họa danh mục"
+              folder="categories"
+              value={field.value}
+              onChange={field.onChange}
+              onUploadingChange={setIsUploadingImage}
+              disabled={isLoading}
+              externalError={errors.imageUrl?.message}
+            />
+          )}
         />
-        {errors.imageUrl && <p className="mt-1 text-xs text-red-600 font-medium">{errors.imageUrl.message}</p>}
       </div>
 
       <div className="grid grid-cols-2 gap-4">
@@ -130,7 +140,7 @@ const MenuCategoryForm: React.FC<MenuCategoryFormProps> = ({ initialData, onSubm
           <button
             type="button"
             onClick={onCancel}
-            disabled={isLoading}
+            disabled={isLoading || isUploadingImage}
             className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-200 transition-colors disabled:opacity-50 cursor-pointer"
           >
             Hủy
@@ -138,7 +148,7 @@ const MenuCategoryForm: React.FC<MenuCategoryFormProps> = ({ initialData, onSubm
         )}
         <button
           type="submit"
-          disabled={isLoading}
+          disabled={isLoading || isUploadingImage}
           className="px-5 py-2.5 text-sm font-semibold text-white bg-primary hover:bg-primary-dark rounded-xl shadow-xs transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer"
         >
           {isLoading && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />}

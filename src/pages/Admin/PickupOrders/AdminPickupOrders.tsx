@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import {
@@ -32,8 +32,9 @@ import { PaginationMeta } from '../../../types/api-response.type';
 import Pagination from '../../../components/common/Pagination';
 import Modal from '../../../components/ui/Modal';
 import ConfirmModal from '../../../components/ui/ConfirmModal';
-import QrScannerModal from '../../../components/common/QrScannerModal';
 import { formatPrice } from '../../../utils/helpers';
+
+const QrScannerModal = lazy(() => import('../../../components/common/QrScannerModal'));
 import { socketService } from '../../../services/socketService';
 import { useAuth } from '../../../features/auth/AuthContext';
 
@@ -107,7 +108,9 @@ export const AdminPickupOrders: React.FC = () => {
 
   const handledCodeRef = useRef<string | null>(null);
   const ordersRef = useRef<IPickupOrder[]>([]);
-  ordersRef.current = orders;
+  useEffect(() => {
+    ordersRef.current = orders;
+  }, [orders]);
 
   // Load branches for filter
   useEffect(() => {
@@ -847,12 +850,16 @@ export const AdminPickupOrders: React.FC = () => {
       />
 
       {/* Camera QR Scanner Modal */}
-      <QrScannerModal
-        isOpen={isScanModalOpen}
-        onClose={() => setIsScanModalOpen(false)}
-        onScanSuccess={(code) => handleVerifyCode(code)}
-        title="Quét mã QR nhận món của khách hàng"
-      />
+      {isScanModalOpen && (
+        <Suspense fallback={null}>
+          <QrScannerModal
+            isOpen={isScanModalOpen}
+            onClose={() => setIsScanModalOpen(false)}
+            onScanSuccess={(code) => handleVerifyCode(code)}
+            title="Quét mã QR nhận món của khách hàng"
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

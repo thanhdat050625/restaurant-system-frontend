@@ -6,7 +6,7 @@ import { IReservation } from '../../../types/reservation.type';
 import { tableService } from '../../../services/admin/tableService';
 import { ITable } from '../../../types/admin/table.type';
 
-import { getReservationTablesList, formatReservationTablesText } from '../../Reservation/reservationUi';
+import { getReservationTablesList, formatReservationTablesText } from '../../Reservation/reservationUtils';
 
 const MAX_ASSIGN_TABLES = 5;
 

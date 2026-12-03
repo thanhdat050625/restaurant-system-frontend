@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Phone, Clock, UtensilsCrossed, CalendarCheck, Navigation, ChevronRight } from 'lucide-react';
 import { IBranch } from '../../types/admin/branch.type';
+import SafeImage from '../../components/common/SafeImage';
 
 interface BranchCardProps {
   branch: IBranch;
@@ -25,8 +26,10 @@ export const BranchCard: React.FC<BranchCardProps> = ({ branch, onSelectDetail }
         className="relative h-52 w-full overflow-hidden bg-light-card dark:bg-dark-card text-left"
         aria-label={`Xem chi tiết ${branch.name}`}
       >
-        <img
-          src={branch.imageUrl || DEFAULT_BRANCH_IMAGE}
+        <SafeImage
+          src={branch.imageUrl}
+          fallbackSrc={DEFAULT_BRANCH_IMAGE}
+          fallbackType="branch"
           alt={branch.name}
           loading="lazy"
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"

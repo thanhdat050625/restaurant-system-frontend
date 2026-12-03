@@ -14,6 +14,7 @@ import { IPickupOrder } from '../../types/pickup-order.type';
 import { formatPrice } from '../../utils/helpers';
 import ConfirmModal from '../../components/ui/ConfirmModal';
 import Modal from '../../components/ui/Modal';
+import SafeImage from '../../components/common/SafeImage';
 
 export const ProfilePickupOrdersTab: React.FC = () => {
   const { user } = useAuth();
@@ -30,7 +31,9 @@ export const ProfilePickupOrdersTab: React.FC = () => {
 
   const handledCodeRef = useRef<string | null>(null);
   const ordersRef = useRef<IPickupOrder[]>([]);
-  ordersRef.current = orders;
+  useEffect(() => {
+    ordersRef.current = orders;
+  }, [orders]);
 
   const fetchMyOrders = useCallback(async (showSpinner = false) => {
     if (showSpinner) setLoading(true);
@@ -284,11 +287,12 @@ export const ProfilePickupOrdersTab: React.FC = () => {
             </p>
 
             <div className="p-6 bg-white border border-gray-200 dark:border-slate-700 rounded-2xl inline-block shadow-inner">
-              <img
+              <SafeImage
                 src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
                   selectedQrOrder.qrPayload ?? selectedQrOrder.orderCode,
                 )}`}
                 alt="QR Code"
+                fallbackType="qr"
                 className="w-48 h-48 mx-auto"
               />
             </div>

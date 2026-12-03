@@ -2,7 +2,7 @@ export interface MenuCategory {
   id: string;
   name: string;
   description?: string;
-  imageUrl?: string;
+  imageUrl?: string | null;
   isActive: boolean;
   order: number;
   createdAt: string;
@@ -12,12 +12,12 @@ export interface MenuCategory {
 export interface CreateMenuCategoryInput {
   name: string;
   description?: string;
-  imageUrl?: string;
+  imageUrl?: string | null;
   isActive?: boolean;
   order?: number;
 }
 
-export interface UpdateMenuCategoryInput extends Partial<CreateMenuCategoryInput> {}
+export type UpdateMenuCategoryInput = Partial<CreateMenuCategoryInput>;
 
 export interface QueryMenuCategoriesParams {
   page?: number;

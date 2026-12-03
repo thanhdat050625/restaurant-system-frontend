@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { QrCode, Copy, Check, ExternalLink, MapPin, Users, Globe } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '../ui/Modal';
+import SafeImage from '../common/SafeImage';
 import { ITable } from '../../types/admin/table.type';
 
 export interface TableQRTarget {
@@ -64,9 +65,10 @@ export const TableQRModal: React.FC<TableQRModalProps> = ({ table, isOpen, onClo
       <div className="space-y-4 text-center">
         {/* Khung hiển thị QR */}
         <div className="inline-flex flex-col items-center p-4 bg-white rounded-2xl border-2 border-gray-200 dark:border-slate-700 shadow-sm">
-          <img
+          <SafeImage
             src={qrImageUrl}
             alt={`Mã QR ${table.tableNumber}`}
+            fallbackType="qr"
             className="w-56 h-56 object-contain"
           />
           <div className="mt-2 pt-2 border-t border-gray-100 w-full flex items-center justify-center gap-1.5 text-gray-800">

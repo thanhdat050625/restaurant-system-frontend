@@ -9,6 +9,7 @@ import { useTheme } from '../hooks/ThemeContext';
 import { categories as fallbackCategories } from '../assets/data/categoryData';
 import { publicMenuService } from '../services/publicMenuService';
 import NotificationBell from '../components/common/NotificationBell';
+import SafeImage from '../components/common/SafeImage';
 
 const toSlug = (str) => {
   if (!str) return '';
@@ -90,9 +91,7 @@ const Header = () => {
 
   const headerUserName = user?.fullName ? user.fullName : (user?.username ? user.username : 'User');
   const headerUserAvatar = user?.avatar ? user.avatar : user?.avatarUrl;
-  const headerAvatarSrc = headerUserAvatar
-    ? headerUserAvatar
-    : `https://ui-avatars.com/api/?name=${encodeURIComponent(headerUserName)}&background=FF6B35&color=fff&bold=true`;
+  const fallbackHeaderAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(headerUserName)}&background=FF6B35&color=fff&bold=true`;
 
   return (
     <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
@@ -324,10 +323,12 @@ const Header = () => {
                       : 'hover:bg-white/10'
                   }`}
                 >
-                  <img 
-                    src={headerAvatarSrc} 
-                    alt={headerUserName} 
-                    className="w-8 h-8 rounded-full object-cover ring-2 ring-primary/50" 
+                  <SafeImage
+                    src={headerUserAvatar}
+                    fallbackSrc={fallbackHeaderAvatar}
+                    fallbackType="avatar"
+                    alt={headerUserName}
+                    className="w-8 h-8 rounded-full object-cover ring-2 ring-primary/50"
                   />
                   <ChevronDown size={16} className={isSolidHeader ? 'text-text-primary dark:text-white' : 'text-white'} />
                 </button>
