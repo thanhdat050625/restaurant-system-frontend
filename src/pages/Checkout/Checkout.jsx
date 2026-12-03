@@ -32,11 +32,11 @@ const toLocalDateString = (d) => {
 
 const Checkout = () => {
   const navigate = useNavigate();
-  const { items, subtotal, total, clearCart } = useCart();
+  const { items, branchId: cartBranchId, subtotal, total, clearCart } = useCart();
   const { user } = useAuth();
 
   const [branches, setBranches] = useState([]);
-  const [selectedBranchId, setSelectedBranchId] = useState('');
+  const [selectedBranchId, setSelectedBranchId] = useState(cartBranchId || '');
   const [pickupDate, setPickupDate] = useState(toLocalDateString(new Date()));
   const [pickupTime, setPickupTime] = useState('');
 
@@ -72,13 +72,17 @@ const Checkout = () => {
         const list = Array.isArray(res) ? res : res?.data || [];
         const activeBranches = list.filter((b) => b.status === 'ACTIVE');
         setBranches(activeBranches);
-        setSelectedBranchId((current) => current || activeBranches[0]?.id || '');
+        setSelectedBranchId((current) => {
+          if (current && activeBranches.some((b) => b.id === current)) return current;
+          if (cartBranchId && activeBranches.some((b) => b.id === cartBranchId)) return cartBranchId;
+          return activeBranches[0]?.id || '';
+        });
       } catch {
         setBranches([]);
       }
     };
     void fetchBranches();
-  }, []);
+  }, [cartBranchId]);
 
   const selectedBranch = useMemo(() => {
     return branches.find((b) => b.id === selectedBranchId) || null;

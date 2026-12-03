@@ -1,89 +1,129 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { motion as Motion } from 'framer-motion';
-import { Star, Clock, Plus, ShoppingBag } from 'lucide-react';
+import { Star, Clock, Plus, ShoppingBag, Ban, CheckCircle2, Sparkles } from 'lucide-react';
 import { useCart } from '../../features/menu/CartContext';
 import { formatPrice } from '../../utils/helpers';
 import SafeImage from './SafeImage';
 
-const MenuCard = ({ item, onQuickView }) => {
-  const [isHovered, setIsHovered] = useState(false);
+const MenuCard = ({ item, onQuickView, onAddToCart }) => {
   const [isAdding, setIsAdding] = useState(false);
+  const timerRef = useRef(null);
   const { addItem } = useCart();
 
-  const handleAddToCart = (e) => {
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const dietary = Array.isArray(item.dietary) ? item.dietary : [];
+  const options = Array.isArray(item.options) ? item.options : [];
+  const isAvailable = item.isAvailable !== false;
+  const hasDiscount = typeof item.originalPrice === 'number' && item.originalPrice > item.price;
+  const discountPercent = hasDiscount
+    ? Math.round((1 - item.price / item.originalPrice) * 100)
+    : 0;
+  const imageSrc = item.image || item.imageUrl || '';
+
+  const handleActionClick = (e) => {
     e.stopPropagation();
-    if (item.options && item.options.length > 0) {
+    if (!isAvailable) return;
+    if (options.length > 0) {
       onQuickView?.(item);
       return;
     }
-    setIsAdding(true);
-    addItem({ ...item, selectedOption: null, selectedOptionPrice: 0 });
-    setTimeout(() => setIsAdding(false), 800);
+
+    const added = onAddToCart
+      ? onAddToCart(item)
+      : addItem({ ...item, selectedOption: null, selectedOptionPrice: 0 });
+
+    if (added) {
+      setIsAdding(true);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setIsAdding(false), 800);
+    }
   };
 
   return (
-    <Motion.div
+    <Motion.article
       layout
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.9 }}
-      whileHover={{ y: -5 }}
-      onHoverStart={() => setIsHovered(true)}
-      onHoverEnd={() => setIsHovered(false)}
+      exit={{ opacity: 0, scale: 0.96 }}
       onClick={() => onQuickView?.(item)}
-      className="group bg-white dark:bg-dark-surface rounded-2xl overflow-hidden shadow-card hover:shadow-card-hover transition-all duration-500 cursor-pointer border border-transparent hover:border-primary/20"
+      className={`group flex flex-col bg-white dark:bg-dark-surface rounded-2xl overflow-hidden shadow-card hover:shadow-card-hover transition-all duration-300 cursor-pointer border border-light-border dark:border-dark-border hover:border-primary/40 ${
+        !isAvailable ? 'opacity-85' : ''
+      }`}
     >
       {/* Image */}
-      <div className="relative overflow-hidden h-48 sm:h-52">
+      <div className="relative overflow-hidden h-48 sm:h-52 bg-light-card dark:bg-dark-card">
         <SafeImage
-          src={item.image}
+          src={imageSrc}
           alt={item.name}
           fallbackType="dish"
-          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+          loading="lazy"
+          className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 ${
+            !isAvailable ? 'grayscale-[45%] brightness-90' : ''
+          }`}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent pointer-events-none" />
 
         {/* Badges */}
-        <div className="absolute top-3 left-3 flex gap-2">
-          {item.isPopular && (
-            <span className="px-2.5 py-1 bg-primary text-white text-xs font-semibold rounded-full">
-              🔥 Phổ biến
-            </span>
-          )}
-          {item.isNew && (
-            <span className="px-2.5 py-1 bg-success text-white text-xs font-semibold rounded-full">
-              ✨ Mới
-            </span>
-          )}
-          {item.originalPrice && (
-            <span className="px-2.5 py-1 bg-error text-white text-xs font-semibold rounded-full">
-              -{Math.round((1 - item.price / item.originalPrice) * 100)}%
-            </span>
-          )}
-        </div>
+        <div className="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
+            {item.isPopular && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary text-white text-xs font-semibold rounded-full shadow-sm">
+                <Sparkles size={12} />
+                Nổi bật
+              </span>
+            )}
+            {item.isNew && (
+              <span className="px-2.5 py-1 bg-emerald-600 text-white text-xs font-semibold rounded-full shadow-sm">
+                Mới
+              </span>
+            )}
+            {discountPercent > 0 && (
+              <span className="px-2.5 py-1 bg-rose-600 text-white text-xs font-semibold rounded-full shadow-sm">
+                -{discountPercent}%
+              </span>
+            )}
+          </div>
 
-        {/* Quick add button */}
-        <Motion.button
-          animate={{ opacity: isHovered ? 1 : 0, scale: isHovered ? 1 : 0.8 }}
-          onClick={handleAddToCart}
-          className="absolute bottom-3 right-3 w-10 h-10 bg-primary hover:bg-primary-dark text-white rounded-full flex items-center justify-center shadow-lg transition-colors duration-300"
-        >
-          {isAdding ? <ShoppingBag size={18} className="animate-pulse" /> : <Plus size={20} />}
-        </Motion.button>
+          {!isAvailable ? (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-gray-900/85 text-white text-xs font-semibold rounded-full border border-white/15">
+              <Ban size={12} />
+              Tạm hết hôm nay
+            </span>
+          ) : item.isPriceOverridden ? (
+            <span className="px-2.5 py-1 bg-amber-500 text-white text-xs font-semibold rounded-full shadow-sm">
+              Giá chi nhánh
+            </span>
+          ) : null}
+        </div>
       </div>
 
       {/* Content */}
-      <div className="p-4">
-        {/* Category & Time */}
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-1 text-text-light text-xs">
-            <Clock size={12} />
-            <span>{item.preparationTime} phút</span>
+      <div className="p-4 flex flex-col flex-1">
+        {/* Category, Time & Status */}
+        <div className="flex items-center justify-between gap-2 mb-2 min-h-[20px]">
+          <div className="flex items-center gap-2 text-xs text-text-secondary dark:text-gray-300 truncate">
+            {item.category?.name && (
+              <span className="px-2 py-0.5 rounded-md bg-light-card dark:bg-dark-card text-text-secondary dark:text-gray-300 font-medium truncate">
+                {item.category.name}
+              </span>
+            )}
+            {typeof item.preparationTime === 'number' && item.preparationTime > 0 && (
+              <span className="inline-flex items-center gap-1 shrink-0">
+                <Clock size={12} />
+                <span>{item.preparationTime} phút</span>
+              </span>
+            )}
           </div>
-          {item.dietary.length > 0 && (
-            <div className="flex gap-1">
-              {item.dietary.map(tag => (
-                <span key={tag} className="px-2 py-0.5 bg-success/10 text-success text-xs rounded-full">
+
+          {dietary.length > 0 && (
+            <div className="flex gap-1 shrink-0">
+              {dietary.map(tag => (
+                <span key={tag} className="px-2 py-0.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs rounded-full font-medium">
                   {tag}
                 </span>
               ))}
@@ -92,25 +132,39 @@ const MenuCard = ({ item, onQuickView }) => {
         </div>
 
         {/* Name */}
-        <h3 className="text-base font-semibold text-text-primary dark:text-white mb-1 line-clamp-1 group-hover:text-primary transition-colors duration-300">
+        <h3 className="text-base font-bold text-text-primary dark:text-white mb-1.5 line-clamp-1 group-hover:text-primary transition-colors">
           {item.name}
         </h3>
 
         {/* Description */}
-        <p className="text-text-secondary dark:text-text-light text-sm mb-3 line-clamp-2">
-          {item.description}
+        <p className="text-text-secondary dark:text-gray-300 text-sm mb-4 line-clamp-2 flex-1">
+          {item.description || 'Món ăn được chế biến tươi ngon mỗi ngày tại chi nhánh.'}
         </p>
 
-        {/* Rating & Price */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1">
-            <Star size={14} className="text-accent fill-accent" />
-            <span className="text-sm font-medium text-text-primary dark:text-white">{item.rating}</span>
-            <span className="text-xs text-text-light">({item.reviewCount})</span>
-          </div>
-          <div className="flex items-center gap-2">
-            {item.originalPrice && (
-              <span className="text-sm text-text-light line-through">
+        {/* Rating / Availability Row */}
+        <div className="flex items-center justify-between text-xs mb-3">
+          {typeof item.rating === 'number' ? (
+            <div className="flex items-center gap-1 text-text-primary dark:text-white">
+              <Star size={14} className="text-amber-500 fill-amber-500" />
+              <span className="font-semibold">{item.rating}</span>
+              {typeof item.reviewCount === 'number' && (
+                <span className="text-text-secondary dark:text-gray-400">({item.reviewCount})</span>
+              )}
+            </div>
+          ) : (
+            <span className={`inline-flex items-center gap-1 font-medium ${
+              isAvailable
+                ? 'text-emerald-700 dark:text-emerald-400'
+                : 'text-rose-600 dark:text-rose-400'
+            }`}>
+              {isAvailable ? <CheckCircle2 size={13} /> : <Ban size={13} />}
+              {isAvailable ? 'Đang phục vụ' : 'Tạm hết món'}
+            </span>
+          )}
+
+          <div className="flex items-baseline gap-1.5">
+            {hasDiscount && (
+              <span className="text-xs text-text-secondary dark:text-gray-400 line-through">
                 {formatPrice(item.originalPrice)}
               </span>
             )}
@@ -119,8 +173,33 @@ const MenuCard = ({ item, onQuickView }) => {
             </span>
           </div>
         </div>
+
+        {/* Always-accessible Add button */}
+        <button
+          type="button"
+          onClick={handleActionClick}
+          disabled={!isAvailable}
+          aria-label={isAvailable ? `Thêm ${item.name} vào giỏ hàng` : `${item.name} tạm hết hôm nay`}
+          className={`w-full py-2.5 px-4 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-colors ${
+            !isAvailable
+              ? 'bg-gray-100 dark:bg-dark-card text-gray-500 dark:text-gray-400 cursor-not-allowed'
+              : 'bg-primary hover:bg-primary-dark text-white shadow-sm'
+          }`}
+        >
+          {!isAvailable ? (
+            <>
+              <Ban size={16} />
+              <span>Tạm hết hôm nay</span>
+            </>
+          ) : (
+            <>
+              {isAdding ? <ShoppingBag size={16} className="animate-bounce" /> : <Plus size={16} />}
+              <span>{options.length > 0 ? 'Tùy chọn & thêm' : 'Thêm vào giỏ'}</span>
+            </>
+          )}
+        </button>
       </div>
-    </Motion.div>
+    </Motion.article>
   );
 };
 

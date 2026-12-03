@@ -50,3 +50,34 @@ export interface BranchMenuItem {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface PublicMenuOption {
+  name: string;
+  priceAdd: number;
+}
+
+export interface PublicMenuDisplayItem {
+  id: string;
+  branchMenuItemId?: string;
+  branchId?: string;
+  branchName?: string;
+  name: string;
+  description: string;
+  price: number;
+  basePrice: number;
+  originalPrice: number | null;
+  priceOverride: number | null;
+  isPriceOverridden: boolean;
+  image: string;
+  imageUrl?: string | null;
+  categoryId: string;
+  category?: MenuCategory;
+  isAvailable: boolean;
+  isPopular: boolean;
+  isFeatured: boolean;
+  preparationTime: number | null;
+  rating: number | null;
+  reviewCount: number | null;
+  dietary: string[];
+  options: PublicMenuOption[];
+}
