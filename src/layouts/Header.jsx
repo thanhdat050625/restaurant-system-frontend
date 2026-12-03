@@ -62,8 +62,8 @@ const Header = () => {
   const { user, isAuthenticated, isCheckingAuth, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
 
-  const darkHeroPages = ['/', '/menu', '/branches', '/reservation', '/about', '/contact', '/login', '/register'];
-  const hasDarkHero = darkHeroPages.includes(location.pathname) || location.pathname.startsWith('/menu/');
+  const darkHeroPages = ['/', '/branches', '/reservation', '/about', '/contact', '/login', '/register'];
+  const hasDarkHero = darkHeroPages.includes(location.pathname);
   const isSolidHeader = isScrolled || !hasDarkHero;
 
   useEffect(() => {

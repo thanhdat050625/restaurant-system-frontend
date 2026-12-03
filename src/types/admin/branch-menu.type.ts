@@ -32,9 +32,9 @@ export interface IBranchInfo {
 
 export interface IBranchMenuResponse {
   branch: IBranchInfo;
-  stats: IBranchMenuStats;
+  stats?: IBranchMenuStats;
   items: IBranchMenuItem[];
-  meta: PaginationMeta;
+  meta?: PaginationMeta;
 }
 
 export interface IQueryBranchMenuParams {

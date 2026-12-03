@@ -7,7 +7,13 @@ const CartContext = createContext();
 
 const LEGACY_CART_STORAGE_KEY = 'foodhub_cart_data';
 const CART_STORAGE_PREFIX = 'foodhub_cart_data_';
-const EMPTY_CART = { items: [], deliveryType: 'dine_in', coupon: null };
+const EMPTY_CART = {
+  items: [],
+  deliveryType: 'dine_in',
+  coupon: null,
+  branchId: null,
+  branchName: null,
+};
 
 const getCartStorageKey = (userId) => `${CART_STORAGE_PREFIX}${userId}`;
 
@@ -24,6 +30,8 @@ const readUserCartFromStorage = (userId) => {
             ? parsed.deliveryType
             : 'dine_in',
           coupon: parsed.coupon ? parsed.coupon : null,
+          branchId: typeof parsed.branchId === 'string' && parsed.branchId ? parsed.branchId : null,
+          branchName: typeof parsed.branchName === 'string' && parsed.branchName ? parsed.branchName : null,
         };
       }
     }
@@ -46,31 +54,67 @@ const cartReducer = (state, action) => {
   switch (action.type) {
     case 'ADD_ITEM': {
       const addedQty = typeof action.payload.quantity === 'number' ? action.payload.quantity : 1;
+      const nextBranchId = baseCart.items.length === 0
+        ? (action.payload.branchId || null)
+        : (baseCart.branchId || action.payload.branchId || null);
+      const nextBranchName = baseCart.items.length === 0
+        ? (action.payload.branchName || null)
+        : (baseCart.branchName || action.payload.branchName || null);
+
       const existingIndex = baseCart.items.findIndex(
         (item) => item.id === action.payload.id && item.selectedOption === action.payload.selectedOption,
       );
       if (existingIndex >= 0) {
         const newItems = baseCart.items.map((item, idx) =>
-          idx === existingIndex ? { ...item, quantity: item.quantity + addedQty } : item,
+          idx === existingIndex
+            ? { ...item, ...action.payload, quantity: item.quantity + addedQty }
+            : item,
         );
-        return { ...state, [action.userId]: { ...baseCart, items: newItems } };
+        return {
+          ...state,
+          [action.userId]: {
+            ...baseCart,
+            branchId: nextBranchId,
+            branchName: nextBranchName,
+            items: newItems,
+          },
+        };
       }
       return {
         ...state,
         [action.userId]: {
           ...baseCart,
+          branchId: nextBranchId,
+          branchName: nextBranchName,
           items: [...baseCart.items, { ...action.payload, quantity: addedQty }],
         },
       };
     }
-    case 'REMOVE_ITEM':
+    case 'REPLACE_WITH_ITEM': {
+      const addedQty = typeof action.payload.quantity === 'number' ? action.payload.quantity : 1;
+      return {
+        ...state,
+        [action.userId]: {
+          ...EMPTY_CART,
+          deliveryType: baseCart.deliveryType,
+          branchId: action.payload.branchId || null,
+          branchName: action.payload.branchName || null,
+          items: [{ ...action.payload, quantity: addedQty }],
+        },
+      };
+    }
+    case 'REMOVE_ITEM': {
+      const remainingItems = baseCart.items.filter((_, index) => index !== action.payload);
       return {
         ...state,
         [action.userId]: {
           ...baseCart,
-          items: baseCart.items.filter((_, index) => index !== action.payload),
+          items: remainingItems,
+          branchId: remainingItems.length > 0 ? baseCart.branchId : null,
+          branchName: remainingItems.length > 0 ? baseCart.branchName : null,
         },
       };
+    }
     case 'UPDATE_QUANTITY': {
       const { index, quantity } = action.payload;
       if (index < 0 || index >= baseCart.items.length) return state;
@@ -138,16 +182,27 @@ export const CartProvider = ({ children }) => {
     }
   }, [activeUserId, persistedCart]);
 
-  const addItem = useCallback((item) => {
+  const requireAuthenticated = useCallback(() => {
     if (isCheckingAuth) return false;
     if (!activeUserId) {
       toast.error('Vui lòng đăng nhập để thêm món vào giỏ hàng', { id: 'cart-auth-required' });
       navigate('/login', { state: { from: location } });
       return false;
     }
-    dispatch({ type: 'ADD_ITEM', userId: activeUserId, payload: item });
     return true;
   }, [isCheckingAuth, activeUserId, navigate, location]);
+
+  const addItem = useCallback((item) => {
+    if (!requireAuthenticated()) return false;
+    dispatch({ type: 'ADD_ITEM', userId: activeUserId, payload: item });
+    return true;
+  }, [requireAuthenticated, activeUserId]);
+
+  const replaceCartWithItem = useCallback((item) => {
+    if (!requireAuthenticated()) return false;
+    dispatch({ type: 'REPLACE_WITH_ITEM', userId: activeUserId, payload: item });
+    return true;
+  }, [requireAuthenticated, activeUserId]);
 
   const removeItem = useCallback((index) => {
     if (!activeUserId) return;
@@ -186,6 +241,7 @@ export const CartProvider = ({ children }) => {
         deliveryFee,
         total,
         addItem,
+        replaceCartWithItem,
         removeItem,
         updateQuantity,
         clearCart,
