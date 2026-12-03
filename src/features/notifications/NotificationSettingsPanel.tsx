@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import {
   Bell,
   CalendarCheck,
@@ -32,44 +32,54 @@ const ToggleRow: React.FC<ToggleRowProps> = ({
   checked,
   disabled,
   onChange,
-}) => (
-  <div className="flex items-center justify-between gap-4 py-3.5 border-b border-gray-100 dark:border-dark-border last:border-0">
-    <div className="flex items-start gap-3 min-w-0">
-      <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
-        <Icon size={18} />
-      </div>
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-gray-900 dark:text-white">
-          {title}
-        </p>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-relaxed">
-          {description}
-        </p>
-      </div>
-    </div>
+}) => {
+  const labelId = useId();
 
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-60 ${
-        checked ? 'bg-primary' : 'bg-gray-300 dark:bg-slate-700'
-      }`}
-    >
-      <span
-        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
-          checked ? 'translate-x-5' : 'translate-x-0'
+  return (
+    <div className="flex items-center justify-between gap-4 py-3.5 border-b border-gray-100 dark:border-dark-border last:border-0">
+      <div className="flex items-start gap-3 min-w-0">
+        <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+          <Icon size={18} />
+        </div>
+        <div className="min-w-0">
+          <p
+            id={labelId}
+            className="text-sm font-semibold text-gray-900 dark:text-white"
+          >
+            {title}
+          </p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-relaxed">
+            {description}
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-labelledby={labelId}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900 disabled:opacity-60 ${
+          checked ? 'bg-primary' : 'bg-gray-300 dark:bg-slate-700'
         }`}
-      />
-    </button>
-  </div>
-);
+      >
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
+            checked ? 'translate-x-5' : 'translate-x-0'
+          }`}
+        />
+      </button>
+    </div>
+  );
+};
 
 export const NotificationSettingsPanel: React.FC<{ compact?: boolean }> = ({
   compact = false,
 }) => {
+  const soundLabelId = useId();
   const { user } = useAuth();
   const {
     preferences,
@@ -116,7 +126,10 @@ export const NotificationSettingsPanel: React.FC<{ compact?: boolean }> = ({
               {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
             </div>
             <div>
-              <p className="text-sm font-bold text-gray-900 dark:text-white">
+              <p
+                id={soundLabelId}
+                className="text-sm font-bold text-gray-900 dark:text-white"
+              >
                 Âm thanh chuông cảnh báo
               </p>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
@@ -129,12 +142,14 @@ export const NotificationSettingsPanel: React.FC<{ compact?: boolean }> = ({
             type="button"
             role="switch"
             aria-checked={soundEnabled}
+            aria-labelledby={soundLabelId}
             onClick={toggleSound}
-            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900 ${
               soundEnabled ? 'bg-primary' : 'bg-gray-300 dark:bg-slate-700'
             }`}
           >
             <span
+              aria-hidden="true"
               className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200 ${
                 soundEnabled ? 'translate-x-5' : 'translate-x-0'
               }`}

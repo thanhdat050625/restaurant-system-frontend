@@ -54,6 +54,8 @@ export interface INotificationData {
   reservationCode?: string;
   pickupOrderId?: string;
   orderCode?: string;
+  invoiceId?: string;
+  invoiceCode?: string;
   branchId?: string;
   branchName?: string;
   customerName?: string;
@@ -66,6 +68,22 @@ export interface INotificationData {
   tableId?: string;
   tableName?: string | null;
   tableNumber?: string | null;
+  batchNumber?: number | null;
+  itemName?: string | null;
+  itemCount?: number;
+  minutesDirty?: number;
+  finalAmount?: number;
+  amount?: number;
+  transactionCode?: string;
+  targetType?: 'RESERVATION' | 'PICKUP';
+  targetCode?: string | null;
+  deviceSummary?: string;
+  maskedIp?: string;
+  timeStr?: string;
+  date?: string;
+  fullName?: string;
+  role?: string;
+  isActive?: boolean;
   status?: string;
   reason?: string | null;
 }

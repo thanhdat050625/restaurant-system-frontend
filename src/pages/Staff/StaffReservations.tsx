@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   CalendarCheck,
@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../features/auth/AuthContext';
+import { extractEntityByKey } from '../../features/notifications/notificationVisuals';
 import { reservationService } from '../../services/reservationService';
 import { socketService } from '../../services/socketService';
 import { IReservation, ReservationStatus } from '../../types/reservation.type';
@@ -88,7 +89,7 @@ const statusConfig: Record<
 
 export const StaffReservations: React.FC = () => {
   const { user } = useAuth();
-  const branchId = (user as any)?.branchId || (user as any)?.branch?.id;
+  const branchId = user?.branchId ? user.branchId : user?.branch?.id;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [reservations, setReservations] = useState<IReservation[]>([]);
@@ -109,6 +110,12 @@ export const StaffReservations: React.FC = () => {
   // Cancel modal
   const [cancelTarget, setCancelTarget] = useState<IReservation | null>(null);
   const [cancelReason, setCancelReason] = useState('');
+
+  const handledCodeRef = useRef<string | null>(null);
+  const reservationsRef = useRef<IReservation[]>([]);
+  useEffect(() => {
+    reservationsRef.current = reservations;
+  }, [reservations]);
 
   const fetchReservations = useCallback(
     async (showLoading = false) => {
@@ -139,7 +146,11 @@ export const StaffReservations: React.FC = () => {
   // Mở chi tiết đơn đặt bàn khi nhân viên bấm vào thông báo popup / chuông (?code=RES-...)
   useEffect(() => {
     const codeParam = searchParams.get('code')?.trim();
-    if (!codeParam || !branchId) return;
+    if (!codeParam) {
+      handledCodeRef.current = null;
+      return;
+    }
+    if (branchId && loading) return;
 
     const clearCodeParam = () => {
       const next = new URLSearchParams(searchParams);
@@ -147,38 +158,43 @@ export const StaffReservations: React.FC = () => {
       setSearchParams(next, { replace: true });
     };
 
-    const existing = reservations.find((r) => r.reservationCode === codeParam);
+    const existing = reservationsRef.current.find(
+      (r) => r.reservationCode === codeParam,
+    );
     if (existing) {
+      setStatusFilter('ALL');
+      setSearchTerm('');
       setDetailTarget(existing);
       clearCodeParam();
       return;
     }
 
-    let cancelled = false;
+    if (handledCodeRef.current === codeParam) return;
+    handledCodeRef.current = codeParam;
+
     reservationService
       .getReservationById(codeParam)
-      .then((res: any) => {
-        if (cancelled) return;
-        const found: IReservation | undefined =
-          res?.data?.data || res?.data || res;
-        if (found && found.reservationCode) {
+      .then((res) => {
+        const found = extractEntityByKey<IReservation>(res, 'reservationCode');
+        if (found) {
           const resDate = String(found.reservationDate).slice(0, 10);
           if (resDate && resDate !== dateFilter) {
             setDateFilter(resDate);
           }
           setStatusFilter('ALL');
+          setSearchTerm('');
           setDetailTarget(found);
+        } else {
+          toast.error('Không tìm thấy đơn đặt bàn.');
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        toast.error('Không tìm thấy đơn đặt bàn.');
+      })
       .finally(() => {
-        if (!cancelled) clearCodeParam();
+        clearCodeParam();
       });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [searchParams, setSearchParams, branchId, reservations, dateFilter]);
+  }, [searchParams, setSearchParams, branchId, loading, dateFilter]);
 
   // Real-time WebSocket sync
   useEffect(() => {

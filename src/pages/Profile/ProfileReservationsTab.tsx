@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Calendar, PlusCircle, UtensilsCrossed } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { reservationService } from '../../services/reservationService';
 import { socketService } from '../../services/socketService';
 import { useAuth } from '../../features/auth/AuthContext';
+import { extractEntityByKey } from '../../features/notifications/notificationVisuals';
 import { IReservation } from '../../types/reservation.type';
 import { ReservationHistoryCard } from '../Reservation/ReservationHistoryCard';
 import { ReservationQRModal } from '../Reservation/ReservationQRModal';
@@ -29,6 +30,12 @@ export const ProfileReservationsTab: React.FC = () => {
   const [cancellingReservation, setCancellingReservation] = useState<IReservation | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
 
+  const handledCodeRef = useRef<string | null>(null);
+  const reservationsRef = useRef<IReservation[]>([]);
+  useEffect(() => {
+    reservationsRef.current = reservations;
+  }, [reservations]);
+
   const fetchReservations = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -50,16 +57,52 @@ export const ProfileReservationsTab: React.FC = () => {
   // Mở chi tiết đơn đặt bàn khi khách bấm từ thông báo chuông / popup (?tab=reservations&code=RES-...)
   useEffect(() => {
     const codeParam = searchParams.get('code')?.trim();
-    if (!codeParam || isLoading) return;
+    if (!codeParam) {
+      handledCodeRef.current = null;
+      return;
+    }
+    if (isLoading) return;
 
-    const matched = reservations.find((r) => r.reservationCode === codeParam);
-    if (matched) {
-      setSelectedDetailReservation(matched);
+    const clearCodeParam = () => {
       const next = new URLSearchParams(searchParams);
       next.delete('code');
       setSearchParams(next, { replace: true });
+    };
+
+    const matched = reservationsRef.current.find(
+      (r) => r.reservationCode === codeParam,
+    );
+    if (matched) {
+      setSelectedDetailReservation(matched);
+      clearCodeParam();
+      return;
     }
-  }, [searchParams, setSearchParams, reservations, isLoading]);
+
+    if (handledCodeRef.current === codeParam) return;
+    handledCodeRef.current = codeParam;
+
+    reservationService
+      .getReservationById(codeParam)
+      .then((res) => {
+        const found = extractEntityByKey<IReservation>(res, 'reservationCode');
+        if (found) {
+          const isPastStatus =
+            found.status === 'COMPLETED' ||
+            found.status === 'CANCELLED' ||
+            found.status === 'NO_SHOW';
+          setTimeline(isPastStatus ? 'PAST' : 'UPCOMING');
+          setSelectedDetailReservation(found);
+        } else {
+          toast.error('Không tìm thấy đơn đặt bàn tương ứng.');
+        }
+      })
+      .catch(() => {
+        toast.error('Không tìm thấy đơn đặt bàn tương ứng.');
+      })
+      .finally(() => {
+        clearCodeParam();
+      });
+  }, [searchParams, setSearchParams, isLoading]);
 
   // Lắng nghe cập nhật trạng thái đặt bàn & món ăn tại bàn theo thời gian thực qua user:${user.id}
   useEffect(() => {

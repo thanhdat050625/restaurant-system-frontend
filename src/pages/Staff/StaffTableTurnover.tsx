@@ -18,7 +18,7 @@ import { TableInvoiceModal } from '../../components/table/TableInvoiceModal';
 
 export const StaffTableTurnover: React.FC = () => {
   const { user } = useAuth();
-  const branchId = (user as any)?.branchId || (user as any)?.branch?.id;
+  const branchId = user?.branchId ? user.branchId : user?.branch?.id;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [turnoverData, setTurnoverData] = useState<ITableTurnoverResponse | null>(null);
@@ -52,10 +52,16 @@ export const StaffTableTurnover: React.FC = () => {
     fetchTurnover(true);
   }, [fetchTurnover]);
 
-  // Chọn & mở bàn khi nhân viên bấm vào thông báo yêu cầu thanh toán / món READY (?table=...)
+  // Chọn & mở bàn khi nhân viên bấm vào thông báo yêu cầu thanh toán / món READY / dọn bàn (?table=...)
   useEffect(() => {
     const tableParam = searchParams.get('table')?.trim();
     if (!tableParam || isLoading || !turnoverData?.floors) return;
+
+    const clearTableParam = () => {
+      const next = new URLSearchParams(searchParams);
+      next.delete('table');
+      setSearchParams(next, { replace: true });
+    };
 
     const flatTables = turnoverData.floors.flatMap((f) => f.tables);
     const matched = flatTables.find((t) => t.id === tableParam);
@@ -64,11 +70,16 @@ export const StaffTableTurnover: React.FC = () => {
       setSelectedStatus('ALL');
       if (matched.status === 'OCCUPIED') {
         setInvoiceTable(matched);
+      } else if (matched.status === 'DIRTY') {
+        toast(`Bàn ${matched.tableNumber} (Tầng ${matched.floor}) đang chờ dọn dẹp.`);
+      } else {
+        toast(`Đã định vị Bàn ${matched.tableNumber} (Tầng ${matched.floor}).`);
       }
-      const next = new URLSearchParams(searchParams);
-      next.delete('table');
-      setSearchParams(next, { replace: true });
+    } else {
+      toast.error('Không tìm thấy bàn cần xem.');
     }
+
+    clearTableParam();
   }, [searchParams, setSearchParams, turnoverData, isLoading]);
 
   // Lắng nghe sự kiện WebSocket thời gian thực khi trạng thái bàn thay đổi

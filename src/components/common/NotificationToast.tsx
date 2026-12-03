@@ -159,7 +159,7 @@ function getPopupConfig(type: NotificationType) {
         accentBorder: 'border-l-4 border-l-primary',
         iconBg: 'bg-orange-100 text-orange-700 dark:bg-orange-950/70 dark:text-orange-300',
         badgeClass: 'bg-orange-100 text-orange-800 dark:bg-orange-950/70 dark:text-orange-300',
-        actionLabel: 'Khám phá',
+        actionLabel: 'Xem chi tiết',
         duration: 5000,
       };
     case 'STAFF_ACCOUNT_CREATED':
@@ -199,9 +199,11 @@ export function showNotificationPopup(
   toast.custom(
     (t) => (
       <div
+        role="status"
+        aria-live="polite"
         className={`${
           t.visible ? 'animate-enter' : 'animate-leave'
-        } max-w-md w-full bg-white dark:bg-slate-800 shadow-2xl rounded-2xl pointer-events-auto border border-gray-200 dark:border-slate-700 ${cfg.accentBorder} overflow-hidden transition-all`}
+        } max-w-[calc(100vw-2rem)] sm:max-w-md w-full bg-white dark:bg-slate-800 shadow-2xl rounded-2xl pointer-events-auto border border-gray-200 dark:border-slate-700 ${cfg.accentBorder} overflow-hidden transition-all`}
       >
         <div className="p-4">
           <div className="flex items-start gap-3">
@@ -219,7 +221,7 @@ export function showNotificationPopup(
                 <button
                   type="button"
                   onClick={() => toast.dismiss(t.id)}
-                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg transition-colors"
+                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 rounded-lg transition-colors cursor-pointer"
                   aria-label="Đóng thông báo"
                 >
                   <X size={15} />

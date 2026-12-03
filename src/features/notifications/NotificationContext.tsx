@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { notificationService } from '../../services/notificationService';
 import { socketService } from '../../services/socketService';
@@ -20,22 +20,11 @@ import {
   useNotificationSound,
 } from './hooks/useNotificationSound';
 import { showNotificationPopup } from '../../components/common/NotificationToast';
-
-const DEFAULT_PREFERENCES: INotificationPreferences = {
-  inApp: {
-    reservation: true,
-    pickup: true,
-    kitchen: true,
-    payment: true,
-    security: true,
-    account: true,
-  },
-  email: {
-    reservation: true,
-    pickup: true,
-  },
-  soundEnabled: true,
-};
+import NotificationDetailModal from '../../components/common/NotificationDetailModal';
+import {
+  DEFAULT_NOTIFICATION_PREFERENCES,
+  normalizeNotificationPreferences,
+} from './notificationVisuals';
 
 interface INotificationContextValue {
   notifications: INotification[];
@@ -54,6 +43,393 @@ interface INotificationContextValue {
 }
 
 const NotificationContext = createContext<INotificationContextValue | null>(null);
+
+interface ResolvedNotificationAction {
+  mode: 'navigate' | 'detail_modal';
+  targetUrl?: string;
+  actionLabel?: string;
+}
+
+interface DetailModalState {
+  notification: INotification;
+  actionLabel?: string;
+  targetUrl?: string;
+}
+
+function isObjectRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function extractNotificationsList(response: unknown): INotification[] {
+  if (Array.isArray(response)) {
+    return response as INotification[];
+  }
+  if (!isObjectRecord(response)) {
+    return [];
+  }
+  if (Array.isArray(response.items)) {
+    return response.items as INotification[];
+  }
+  if (Array.isArray(response.data)) {
+    return response.data as INotification[];
+  }
+  if (isObjectRecord(response.data) && Array.isArray(response.data.items)) {
+    return response.data.items as INotification[];
+  }
+  return [];
+}
+
+function extractUnreadCount(
+  response: unknown,
+  items: INotification[],
+): number {
+  if (isObjectRecord(response)) {
+    if (typeof response.count === 'number') {
+      return response.count;
+    }
+    if (isObjectRecord(response.data) && typeof response.data.count === 'number') {
+      return response.data.count;
+    }
+  }
+  return items.filter((item) => !item.readAt).length;
+}
+
+function extractErrorMessage(err: unknown): string {
+  if (isObjectRecord(err) && isObjectRecord(err.response)) {
+    const data = err.response.data;
+    if (isObjectRecord(data) && typeof data.message === 'string' && data.message) {
+      return data.message;
+    }
+  }
+  return 'Không thể tải danh sách thông báo.';
+}
+
+function getNotificationBranchId(notification: INotification): string | undefined {
+  if (notification.data?.branchId) {
+    return notification.data.branchId;
+  }
+  if (notification.branchId) {
+    return notification.branchId;
+  }
+  return undefined;
+}
+
+function buildNavigateOrModal(
+  targetUrl: string,
+  currentUrl: string,
+  actionLabel: string,
+): ResolvedNotificationAction {
+  if (currentUrl === targetUrl) {
+    return { mode: 'detail_modal' };
+  }
+  return { mode: 'navigate', targetUrl, actionLabel };
+}
+
+function resolveNotificationAction(
+  notification: INotification,
+  userRole: string | undefined,
+  currentUrl: string,
+): ResolvedNotificationAction {
+  const resCode = notification.data?.reservationCode;
+  const orderCode = notification.data?.orderCode;
+  const targetCode = notification.data?.targetCode;
+  const tableId = notification.data?.tableId;
+  const branchId = getNotificationBranchId(notification);
+  const currentPathname = currentUrl.split('?')[0];
+
+  // Thông báo đăng nhập hằng ngày / chào mừng luôn mở modal chi tiết, tránh ép chuyển sang /menu.
+  if (
+    notification.type === 'AUTH_DAILY_LOGIN' ||
+    notification.type === 'AUTH_WELCOME'
+  ) {
+    return { mode: 'detail_modal' };
+  }
+
+  if (notification.category === 'SECURITY') {
+    return {
+      mode: 'detail_modal',
+      targetUrl: currentPathname !== '/profile' ? '/profile' : undefined,
+      actionLabel: currentPathname !== '/profile' ? 'Đi tới Tài khoản' : undefined,
+    };
+  }
+
+  if (
+    notification.category === 'ACCOUNT' ||
+    notification.type.startsWith('STAFF_')
+  ) {
+    return {
+      mode: 'detail_modal',
+      targetUrl: currentPathname !== '/profile' ? '/profile' : undefined,
+      actionLabel: currentPathname !== '/profile' ? 'Xem hồ sơ' : undefined,
+    };
+  }
+
+  if (notification.category === 'SYSTEM' || notification.type === 'ADMIN_SYSTEM_ALERT') {
+    if (userRole === 'ADMIN' && currentPathname !== '/admin') {
+      return {
+        mode: 'detail_modal',
+        targetUrl: '/admin',
+        actionLabel: 'Về Bảng điều khiển',
+      };
+    }
+    return { mode: 'detail_modal' };
+  }
+
+  if (
+    notification.type === 'PAYMENT_FAILED' ||
+    notification.type === 'PAYMENT_REFUNDED'
+  ) {
+    let relatedUrl: string | undefined;
+    let relatedLabel: string | undefined;
+
+    const effectivePickupCode = orderCode ? orderCode : targetCode;
+    const effectiveResCode = resCode ? resCode : targetCode;
+
+    if (notification.data?.targetType === 'PICKUP' || orderCode) {
+      if (userRole === 'STAFF' && effectivePickupCode) {
+        relatedUrl = `/staff/pickup-orders?code=${encodeURIComponent(effectivePickupCode)}`;
+        relatedLabel = 'Xem đơn mang về';
+      } else if (userRole === 'ADMIN' && effectivePickupCode) {
+        relatedUrl = `/admin/pickup-orders?code=${encodeURIComponent(effectivePickupCode)}`;
+        relatedLabel = 'Xem đơn mang về';
+      } else if ((!userRole || userRole === 'USER') && effectivePickupCode) {
+        relatedUrl = `/profile?tab=pickup-orders&code=${encodeURIComponent(effectivePickupCode)}`;
+        relatedLabel = 'Xem đơn mang về';
+      }
+    } else if (notification.data?.targetType === 'RESERVATION' || resCode) {
+      if (userRole === 'STAFF' && effectiveResCode) {
+        relatedUrl = `/staff/reservations?code=${encodeURIComponent(effectiveResCode)}`;
+        relatedLabel = 'Xem đặt bàn';
+      } else if ((!userRole || userRole === 'USER') && effectiveResCode) {
+        relatedUrl = `/profile?tab=reservations&code=${encodeURIComponent(effectiveResCode)}`;
+        relatedLabel = 'Xem đặt bàn';
+      }
+    }
+
+    return {
+      mode: 'detail_modal',
+      targetUrl: relatedUrl && currentUrl !== relatedUrl ? relatedUrl : undefined,
+      actionLabel: relatedUrl && currentUrl !== relatedUrl ? relatedLabel : undefined,
+    };
+  }
+
+  if (
+    notification.category === 'PICKUP' ||
+    notification.type.startsWith('PICKUP_')
+  ) {
+    if (userRole === 'STAFF') {
+      if (orderCode) {
+        return buildNavigateOrModal(
+          `/staff/pickup-orders?code=${encodeURIComponent(orderCode)}`,
+          currentUrl,
+          'Xem đơn mang về',
+        );
+      }
+      return {
+        mode: 'detail_modal',
+        targetUrl:
+          currentPathname !== '/staff/pickup-orders'
+            ? '/staff/pickup-orders'
+            : undefined,
+        actionLabel:
+          currentPathname !== '/staff/pickup-orders'
+            ? 'Mở Đơn mang về'
+            : undefined,
+      };
+    }
+
+    if (userRole === 'ADMIN') {
+      if (orderCode) {
+        return buildNavigateOrModal(
+          `/admin/pickup-orders?code=${encodeURIComponent(orderCode)}`,
+          currentUrl,
+          'Xem đơn mang về',
+        );
+      }
+      return {
+        mode: 'detail_modal',
+        targetUrl:
+          currentPathname !== '/admin/pickup-orders'
+            ? '/admin/pickup-orders'
+            : undefined,
+        actionLabel:
+          currentPathname !== '/admin/pickup-orders'
+            ? 'Mở Đơn mang về'
+            : undefined,
+      };
+    }
+
+    if (userRole === 'KITCHEN') {
+      if (currentPathname === '/kitchen') {
+        return { mode: 'detail_modal' };
+      }
+      return {
+        mode: 'navigate',
+        targetUrl: '/kitchen',
+        actionLabel: 'Mở Màn hình Bếp',
+      };
+    }
+
+    if (orderCode) {
+      return buildNavigateOrModal(
+        `/profile?tab=pickup-orders&code=${encodeURIComponent(orderCode)}`,
+        currentUrl,
+        'Xem đơn mang về',
+      );
+    }
+    return {
+      mode: 'detail_modal',
+      targetUrl:
+        currentUrl !== '/profile?tab=pickup-orders'
+          ? '/profile?tab=pickup-orders'
+          : undefined,
+      actionLabel:
+        currentUrl !== '/profile?tab=pickup-orders'
+          ? 'Xem đơn mang về'
+          : undefined,
+    };
+  }
+
+  if (
+    notification.type === 'TABLE_PAYMENT_REQUESTED' ||
+    notification.type === 'TABLE_DIRTY_OVERDUE' ||
+    notification.category === 'KITCHEN' ||
+    notification.type.startsWith('KITCHEN_')
+  ) {
+    const isKitchenQueueAlert =
+      notification.type === 'KITCHEN_NEW_BATCH' ||
+      notification.type === 'KITCHEN_NEW_PICKUP';
+
+    if (userRole === 'KITCHEN') {
+      if (currentPathname === '/kitchen') {
+        return { mode: 'detail_modal' };
+      }
+      return {
+        mode: 'navigate',
+        targetUrl: '/kitchen',
+        actionLabel: 'Mở Màn hình Bếp',
+      };
+    }
+
+    if (userRole === 'ADMIN') {
+      if (isKitchenQueueAlert) {
+        const kitchenUrl = branchId
+          ? `/kitchen?branchId=${encodeURIComponent(branchId)}`
+          : '/kitchen';
+        if (currentPathname === '/kitchen') {
+          return { mode: 'detail_modal' };
+        }
+        return {
+          mode: 'navigate',
+          targetUrl: kitchenUrl,
+          actionLabel: 'Mở Màn hình Bếp',
+        };
+      }
+      return {
+        mode: 'detail_modal',
+        targetUrl:
+          currentPathname !== '/admin/tables' ? '/admin/tables' : undefined,
+        actionLabel:
+          currentPathname !== '/admin/tables' ? 'Quản lý bàn ăn' : undefined,
+      };
+    }
+
+    if (userRole === 'STAFF') {
+      if (isKitchenQueueAlert) {
+        const kitchenUrl = branchId
+          ? `/kitchen?branchId=${encodeURIComponent(branchId)}`
+          : '/kitchen';
+        if (currentPathname === '/kitchen') {
+          return { mode: 'detail_modal' };
+        }
+        return {
+          mode: 'navigate',
+          targetUrl: kitchenUrl,
+          actionLabel: 'Mở Màn hình Bếp',
+        };
+      }
+      if (tableId) {
+        return buildNavigateOrModal(
+          `/staff/table-turnover?table=${encodeURIComponent(tableId)}`,
+          currentUrl,
+          'Xem bàn ăn',
+        );
+      }
+      return {
+        mode: 'detail_modal',
+        targetUrl:
+          currentPathname !== '/staff/table-turnover'
+            ? '/staff/table-turnover'
+            : undefined,
+        actionLabel:
+          currentPathname !== '/staff/table-turnover'
+            ? 'Mở Vận hành bàn'
+            : undefined,
+      };
+    }
+
+    return { mode: 'detail_modal' };
+  }
+
+  if (
+    notification.category === 'RESERVATION' ||
+    notification.type.startsWith('RESERVATION_')
+  ) {
+    if (userRole === 'STAFF') {
+      if (resCode) {
+        return buildNavigateOrModal(
+          `/staff/reservations?code=${encodeURIComponent(resCode)}`,
+          currentUrl,
+          'Xem đặt bàn',
+        );
+      }
+      return {
+        mode: 'detail_modal',
+        targetUrl:
+          currentPathname !== '/staff/reservations'
+            ? '/staff/reservations'
+            : undefined,
+        actionLabel:
+          currentPathname !== '/staff/reservations'
+            ? 'Mở trang Đặt bàn'
+            : undefined,
+      };
+    }
+
+    // Admin và Kitchen không có quyền truy cập /staff/reservations nên luôn xem qua modal chi tiết.
+    if (userRole === 'ADMIN') {
+      return { mode: 'detail_modal' };
+    }
+    if (userRole === 'KITCHEN') {
+      return {
+        mode: 'detail_modal',
+        targetUrl: currentPathname !== '/kitchen' ? '/kitchen' : undefined,
+        actionLabel: currentPathname !== '/kitchen' ? 'Mở Màn hình Bếp' : undefined,
+      };
+    }
+
+    if (resCode) {
+      return buildNavigateOrModal(
+        `/profile?tab=reservations&code=${encodeURIComponent(resCode)}`,
+        currentUrl,
+        'Xem đặt bàn',
+      );
+    }
+    return {
+      mode: 'detail_modal',
+      targetUrl:
+        currentUrl !== '/profile?tab=reservations'
+          ? '/profile?tab=reservations'
+          : undefined,
+      actionLabel:
+        currentUrl !== '/profile?tab=reservations'
+          ? 'Xem lịch đặt bàn'
+          : undefined,
+    };
+  }
+
+  return { mode: 'detail_modal' };
+}
 
 function resolveSoundKind(notification: INotification): NotificationSoundKind {
   switch (notification.type) {
@@ -82,62 +458,12 @@ function resolveSoundKind(notification: INotification): NotificationSoundKind {
   }
 }
 
-function resolveNotificationTargetUrl(
-  notification: INotification,
-  userRole?: string,
-): string {
-  if (notification.link) {
-    return notification.link;
-  }
-
-  const resCode = notification.data?.reservationCode;
-  const orderCode = notification.data?.orderCode;
-
-  if (notification.category === 'PICKUP' || notification.type.startsWith('PICKUP_')) {
-    if (userRole === 'STAFF') {
-      return orderCode
-        ? `/staff/pickup-orders?code=${encodeURIComponent(orderCode)}`
-        : '/staff/pickup-orders';
-    }
-    if (userRole === 'KITCHEN') {
-      return '/kitchen';
-    }
-    return orderCode
-      ? `/profile?tab=pickup-orders&code=${encodeURIComponent(orderCode)}`
-      : '/profile?tab=pickup-orders';
-  }
-
-  if (notification.category === 'KITCHEN') {
-    if (userRole === 'KITCHEN') return '/kitchen';
-    return notification.data?.tableId
-      ? `/staff/table-turnover?table=${encodeURIComponent(notification.data.tableId)}`
-      : '/staff/table-turnover';
-  }
-
-  if (notification.category === 'SECURITY') {
-    return '/profile';
-  }
-
-  if (notification.category === 'SYSTEM' && userRole === 'ADMIN') {
-    return '/admin';
-  }
-
-  if (userRole === 'STAFF') {
-    return resCode
-      ? `/staff/reservations?code=${encodeURIComponent(resCode)}`
-      : '/staff/reservations';
-  }
-
-  return resCode
-    ? `/profile?tab=reservations&code=${encodeURIComponent(resCode)}`
-    : '/profile?tab=reservations';
-}
-
 export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { soundEnabled, syncSoundEnabled, toggleSound: toggleLocalSound, playSound } =
     useNotificationSound();
 
@@ -145,11 +471,19 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [preferences, setPreferences] =
-    useState<INotificationPreferences>(DEFAULT_PREFERENCES);
+  const [preferences, setPreferences] = useState<INotificationPreferences>(
+    DEFAULT_NOTIFICATION_PREFERENCES,
+  );
   const [isSavingPreferences, setIsSavingPreferences] = useState<boolean>(false);
+  const [detailModalState, setDetailModalState] =
+    useState<DetailModalState | null>(null);
 
   const seenIdsRef = useRef<Set<string>>(new Set());
+  // Giữ URL hiện tại trong ref để click thông báo luôn so sánh chính xác mà không làm reconnect socket.
+  const currentLocationUrlRef = useRef<string>(`${location.pathname}${location.search}`);
+  useEffect(() => {
+    currentLocationUrlRef.current = `${location.pathname}${location.search}`;
+  }, [location.pathname, location.search]);
 
   const refreshNotifications = useCallback(
     async (showLoading = false) => {
@@ -168,24 +502,13 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({
           notificationService.getUnreadCount(),
         ]);
 
-        const rawItems =
-          (listRes as any)?.data?.items ||
-          (listRes as any)?.data ||
-          (listRes as any)?.items ||
-          [];
-        const items: INotification[] = Array.isArray(rawItems) ? rawItems : [];
+        const items = extractNotificationsList(listRes);
         items.forEach((item) => seenIdsRef.current.add(item.id));
         setNotifications(items);
 
-        const count =
-          (countRes as any)?.data?.count ??
-          (countRes as any)?.count ??
-          items.filter((i) => !i.readAt).length;
-        setUnreadCount(typeof count === 'number' ? count : 0);
-      } catch (err: any) {
-        setError(
-          err?.response?.data?.message || 'Không thể tải danh sách thông báo.',
-        );
+        setUnreadCount(extractUnreadCount(countRes, items));
+      } catch (err: unknown) {
+        setError(extractErrorMessage(err));
       } finally {
         if (showLoading) setIsLoading(false);
       }
@@ -195,18 +518,14 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const loadPreferences = useCallback(async () => {
     if (!isAuthenticated || !user?.id) {
-      setPreferences(DEFAULT_PREFERENCES);
+      setPreferences(DEFAULT_NOTIFICATION_PREFERENCES);
       return;
     }
     try {
       const res = await notificationService.getPreferences();
-      const data = (res as any)?.data || res;
-      if (data?.inApp && data?.email) {
-        setPreferences(data);
-        if (typeof data.soundEnabled === 'boolean') {
-          syncSoundEnabled(data.soundEnabled);
-        }
-      }
+      const normalized = normalizeNotificationPreferences(res);
+      setPreferences(normalized);
+      syncSoundEnabled(normalized.soundEnabled);
     } catch {
       // Giữ mặc định nếu chưa tải được
     }
@@ -217,13 +536,9 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({
       setIsSavingPreferences(true);
       try {
         const res = await notificationService.updatePreferences(dto);
-        const updated = (res as any)?.data || res;
-        if (updated?.inApp && updated?.email) {
-          setPreferences(updated);
-          if (typeof updated.soundEnabled === 'boolean') {
-            syncSoundEnabled(updated.soundEnabled);
-          }
-        }
+        const normalized = normalizeNotificationPreferences(res);
+        setPreferences(normalized);
+        syncSoundEnabled(normalized.soundEnabled);
       } finally {
         setIsSavingPreferences(false);
       }
@@ -245,7 +560,10 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({
       prev.map((item) => {
         if (item.id === id) {
           if (!item.readAt) wasUnread = true;
-          return { ...item, readAt: item.readAt || new Date().toISOString() };
+          return {
+            ...item,
+            readAt: item.readAt ? item.readAt : new Date().toISOString(),
+          };
         }
         return item;
       }),
@@ -281,18 +599,43 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({
       if (!notification.readAt) {
         void markAsRead(notification.id);
       }
-      const targetUrl = resolveNotificationTargetUrl(notification, user?.role);
-      navigate(targetUrl);
+      const action = resolveNotificationAction(
+        notification,
+        user?.role,
+        currentLocationUrlRef.current,
+      );
+      if (action.mode === 'navigate' && action.targetUrl) {
+        setDetailModalState(null);
+        navigate(action.targetUrl);
+        return;
+      }
+
+      setDetailModalState({
+        notification,
+        actionLabel: action.actionLabel,
+        targetUrl: action.targetUrl,
+      });
     },
     [markAsRead, navigate, user?.role],
   );
+
+  const handleNavigateFromDetailModal = useCallback(() => {
+    if (!detailModalState?.targetUrl) {
+      setDetailModalState(null);
+      return;
+    }
+    const targetUrl = detailModalState.targetUrl;
+    setDetailModalState(null);
+    navigate(targetUrl);
+  }, [detailModalState, navigate]);
 
   useEffect(() => {
     if (!isAuthenticated || !user?.id) {
       seenIdsRef.current.clear();
       setNotifications([]);
       setUnreadCount(0);
-      setPreferences(DEFAULT_PREFERENCES);
+      setPreferences(DEFAULT_NOTIFICATION_PREFERENCES);
+      setDetailModalState(null);
       return;
     }
 
@@ -369,6 +712,16 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({
       }}
     >
       {children}
+      <NotificationDetailModal
+        notification={detailModalState ? detailModalState.notification : null}
+        actionLabel={detailModalState ? detailModalState.actionLabel : undefined}
+        onNavigateAction={
+          detailModalState && detailModalState.targetUrl
+            ? handleNavigateFromDetailModal
+            : undefined
+        }
+        onClose={() => setDetailModalState(null)}
+      />
     </NotificationContext.Provider>
   );
 };

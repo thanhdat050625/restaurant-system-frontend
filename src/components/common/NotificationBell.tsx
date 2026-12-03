@@ -1,33 +1,25 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle,
   Bell,
-  BellRing,
-  CalendarCheck,
   CheckCheck,
-  ChefHat,
-  Clock,
-  CreditCard,
+  ChevronRight,
   RefreshCw,
   Settings,
-  ShieldAlert,
-  ShoppingBag,
-  Smile,
-  UserCheck,
-  UtensilsCrossed,
   Volume2,
   VolumeX,
-  XCircle,
 } from 'lucide-react';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useNotifications } from '../../features/notifications/NotificationContext';
 import { NotificationSettingsPanel } from '../../features/notifications/NotificationSettingsPanel';
+import {
+  formatNotificationRelativeTime,
+  getNotificationVisual,
+} from '../../features/notifications/notificationVisuals';
 import Modal from '../ui/Modal';
 import {
   INotification,
   NotificationCategory,
-  NotificationType,
 } from '../../types/notification.type';
 
 interface NotificationBellProps {
@@ -38,126 +30,6 @@ interface NotificationBellProps {
 }
 
 type FilterTab = 'ALL' | 'UNREAD' | NotificationCategory;
-
-function formatRelativeTime(isoDate: string): string {
-  if (!isoDate) return '';
-  const diffSec = Math.max(
-    0,
-    Math.floor((Date.now() - new Date(isoDate).getTime()) / 1000),
-  );
-  if (diffSec < 60) return 'Vừa xong';
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin} phút trước`;
-  const diffHour = Math.floor(diffMin / 60);
-  if (diffHour < 24) return `${diffHour} giờ trước`;
-  const diffDay = Math.floor(diffHour / 24);
-  if (diffDay < 7) return `${diffDay} ngày trước`;
-  return new Date(isoDate).toLocaleDateString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
-}
-
-function getItemVisual(type: NotificationType) {
-  switch (type) {
-    case 'RESERVATION_CREATED':
-      return {
-        icon: BellRing,
-        iconClass:
-          'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300',
-      };
-    case 'RESERVATION_CANCELLED_BY_CUSTOMER':
-    case 'PICKUP_ORDER_CANCELLED_BY_CUSTOMER':
-    case 'KITCHEN_ITEM_CANCELLED':
-      return {
-        icon: XCircle,
-        iconClass: 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300',
-      };
-    case 'RESERVATION_CONFIRMED':
-      return {
-        icon: CalendarCheck,
-        iconClass:
-          'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300',
-      };
-    case 'RESERVATION_REMINDER':
-    case 'PICKUP_ORDER_REMINDER':
-    case 'PICKUP_ORDER_OVERDUE':
-    case 'TABLE_DIRTY_OVERDUE':
-      return {
-        icon: Clock,
-        iconClass:
-          'bg-orange-100 text-orange-700 dark:bg-orange-950/70 dark:text-orange-300',
-      };
-    case 'PICKUP_ORDER_CREATED':
-    case 'PICKUP_ORDER_CONFIRMED':
-    case 'PICKUP_ORDER_PREPARING':
-    case 'PICKUP_ORDER_COMPLETED':
-    case 'PICKUP_ORDER_CANCELLED':
-      return {
-        icon: ShoppingBag,
-        iconClass: 'bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300',
-      };
-    case 'PICKUP_ORDER_READY':
-      return {
-        icon: ShoppingBag,
-        iconClass:
-          'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300',
-      };
-    case 'KITCHEN_NEW_BATCH':
-    case 'KITCHEN_NEW_PICKUP':
-      return {
-        icon: ChefHat,
-        iconClass:
-          'bg-orange-100 text-orange-700 dark:bg-orange-950/70 dark:text-orange-300',
-      };
-    case 'KITCHEN_ITEM_READY':
-      return {
-        icon: UtensilsCrossed,
-        iconClass:
-          'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300',
-      };
-    case 'TABLE_PAYMENT_REQUESTED':
-    case 'PAYMENT_FAILED':
-    case 'PAYMENT_REFUNDED':
-      return {
-        icon: CreditCard,
-        iconClass:
-          type === 'PAYMENT_FAILED'
-            ? 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300'
-            : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300',
-      };
-    case 'AUTH_NEW_DEVICE_LOGIN':
-    case 'AUTH_SESSIONS_REVOKED':
-    case 'AUTH_PASSWORD_CHANGED':
-      return {
-        icon: ShieldAlert,
-        iconClass: 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300',
-      };
-    case 'AUTH_DAILY_LOGIN':
-    case 'AUTH_WELCOME':
-      return {
-        icon: Smile,
-        iconClass:
-          'bg-orange-100 text-orange-700 dark:bg-orange-950/70 dark:text-orange-300',
-      };
-    case 'STAFF_ACCOUNT_CREATED':
-    case 'STAFF_ACCOUNT_LOCKED':
-    case 'STAFF_ACCOUNT_UNLOCKED':
-    case 'STAFF_BRANCH_TRANSFERRED':
-    case 'STAFF_PASSWORD_RESET':
-      return {
-        icon: UserCheck,
-        iconClass: 'bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300',
-      };
-    default:
-      return {
-        icon: AlertTriangle,
-        iconClass:
-          'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300',
-      };
-  }
-}
 
 export const NotificationBell: React.FC<NotificationBellProps> = ({
   variant = 'customer',
@@ -192,9 +64,16 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
     if (variant === 'staff') {
       base.push({ key: 'KITCHEN', label: 'Bếp/Bàn' });
     }
+    base.push({ key: 'PAYMENT', label: 'Thanh toán' });
     base.push({ key: 'SECURITY', label: 'Bảo mật' });
+    if (user?.role === 'STAFF' || user?.role === 'KITCHEN') {
+      base.push({ key: 'ACCOUNT', label: 'Tài khoản' });
+    }
+    if (user?.role === 'ADMIN') {
+      base.push({ key: 'SYSTEM', label: 'Hệ thống' });
+    }
     return base;
-  }, [variant]);
+  }, [variant, user?.role]);
 
   const filteredNotifications = useMemo(() => {
     if (activeFilter === 'ALL') return notifications;
@@ -289,6 +168,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
           type="button"
           onClick={handleToggleOpen}
           aria-label="Thông báo"
+          aria-expanded={isOpen}
           className={bellButtonClass}
         >
           <Bell size={20} className={unreadCount > 0 ? 'animate-bounce' : ''} />
@@ -300,7 +180,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         </button>
 
         {isOpen && (
-          <div className="absolute right-0 top-full mt-2 w-80 sm:w-[400px] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-700 overflow-hidden z-50">
+          <div className="fixed left-3 right-3 top-[4.25rem] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[400px] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-700 overflow-hidden z-50">
             {/* Header */}
             <div className="px-4 py-3 bg-gray-50/90 dark:bg-slate-800/90 border-b border-gray-200 dark:border-slate-700 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -319,6 +199,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                   type="button"
                   onClick={toggleSound}
                   title={soundEnabled ? 'Tắt âm thông báo' : 'Bật âm thông báo'}
+                  aria-label={soundEnabled ? 'Tắt âm thông báo' : 'Bật âm thông báo'}
                   className="p-1.5 rounded-lg text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                 >
                   {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
@@ -328,6 +209,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                   type="button"
                   onClick={handleOpenSettings}
                   title="Cài đặt thông báo"
+                  aria-label="Cài đặt thông báo"
                   className="p-1.5 rounded-lg text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                 >
                   <Settings size={15} />
@@ -406,7 +288,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                 </div>
               ) : (
                 filteredNotifications.map((item) => {
-                  const visual = getItemVisual(item.type);
+                  const visual = getNotificationVisual(item.type);
                   const Icon = visual.icon;
                   const isUnread = !item.readAt;
 
@@ -445,9 +327,15 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                           {item.body}
                         </p>
 
-                        <span className="mt-1.5 inline-block text-xs font-medium text-gray-400 dark:text-gray-500">
-                          {formatRelativeTime(item.createdAt)}
-                        </span>
+                        <div className="mt-1.5 flex items-center justify-between gap-2">
+                          <span className="text-xs font-medium text-gray-400 dark:text-gray-500">
+                            {formatNotificationRelativeTime(item.createdAt)}
+                          </span>
+                          <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-primary">
+                            <span>Xem chi tiết</span>
+                            <ChevronRight size={13} />
+                          </span>
+                        </div>
                       </div>
                     </button>
                   );

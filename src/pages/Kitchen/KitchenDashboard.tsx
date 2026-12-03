@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   ChefHat,
   RefreshCw,
@@ -90,6 +91,7 @@ const getErrorMsg = (err: unknown, fallback: string): string => {
 
 export const KitchenDashboard: React.FC = () => {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { soundEnabled } = useNotifications();
   const { isDark, toggleTheme } = useTheme();
   const {
@@ -175,6 +177,28 @@ export const KitchenDashboard: React.FC = () => {
       active = false;
     };
   }, [needsBranchSelector, userBranchId, setSelectedBranchId]);
+
+  // Chuyển sang đúng chi nhánh khi bấm thông báo đơn bếp (?branchId=...)
+  useEffect(() => {
+    const branchIdParam = searchParams.get('branchId')?.trim();
+    if (!branchIdParam) return;
+    if (needsBranchSelector) {
+      if (branchesLoading) return;
+      if (branches.some((branch) => branch.id === branchIdParam)) {
+        setSelectedBranchId(branchIdParam);
+      }
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete('branchId');
+    setSearchParams(next, { replace: true });
+  }, [
+    searchParams,
+    setSearchParams,
+    needsBranchSelector,
+    branchesLoading,
+    branches,
+    setSelectedBranchId,
+  ]);
 
   const effectiveBranchId = needsBranchSelector
     ? (selectedBranchId || resolvedBranchId || userBranchId)

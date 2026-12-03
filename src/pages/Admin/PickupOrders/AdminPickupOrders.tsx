@@ -1,4 +1,5 @@
-import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import {
   ShoppingBag,
@@ -19,6 +20,7 @@ import {
   pickupOrderService,
   extractPickupOrdersPage,
 } from '../../../services/pickupOrderService';
+import { extractEntityByKey } from '../../../features/notifications/notificationVisuals';
 import { branchService } from '../../../services/admin/branchService';
 import {
   IPickupOrder,
@@ -78,6 +80,7 @@ const getApiErrorMessage = (err: unknown, fallbackMessage: string): string => {
 
 export const AdminPickupOrders: React.FC = () => {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [orders, setOrders] = useState<IPickupOrder[]>([]);
   const [branches, setBranches] = useState<IBranch[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
@@ -102,6 +105,12 @@ export const AdminPickupOrders: React.FC = () => {
   const [isScanModalOpen, setIsScanModalOpen] = useState<boolean>(false);
   const [verifyCodeInput, setVerifyCodeInput] = useState<string>('');
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
+
+  const handledCodeRef = useRef<string | null>(null);
+  const ordersRef = useRef<IPickupOrder[]>([]);
+  useEffect(() => {
+    ordersRef.current = orders;
+  }, [orders]);
 
   // Load branches for filter
   useEffect(() => {
@@ -143,6 +152,60 @@ export const AdminPickupOrders: React.FC = () => {
   useEffect(() => {
     fetchOrders();
   }, [fetchOrders]);
+
+  // Mở chi tiết đơn mang về khi Admin bấm từ thông báo (?code=PU-...)
+  useEffect(() => {
+    const codeParam = searchParams.get('code')?.trim();
+    if (!codeParam) {
+      handledCodeRef.current = null;
+      return;
+    }
+    if (loading) return;
+
+    const clearCodeParam = () => {
+      const next = new URLSearchParams(searchParams);
+      next.delete('code');
+      setSearchParams(next, { replace: true });
+    };
+
+    const matched = ordersRef.current.find((o) => o.orderCode === codeParam);
+    if (matched) {
+      setStatusFilter('ALL');
+      setSearch('');
+      setSelectedOrder(matched);
+      clearCodeParam();
+      return;
+    }
+
+    if (handledCodeRef.current === codeParam) return;
+    handledCodeRef.current = codeParam;
+
+    pickupOrderService
+      .getPickupOrderById(codeParam)
+      .then((res) => {
+        const found = extractEntityByKey<IPickupOrder>(res, 'orderCode');
+        if (found) {
+          if (
+            found.branchId &&
+            selectedBranchId !== 'ALL' &&
+            selectedBranchId !== found.branchId
+          ) {
+            setSelectedBranchId(found.branchId);
+          }
+          setStatusFilter('ALL');
+          setSearch('');
+          setSelectedOrder(found);
+        } else {
+          toast.error('Không tìm thấy đơn mang về tương ứng.');
+        }
+      })
+      .catch(() => {
+        toast.error('Không tìm thấy đơn mang về tương ứng.');
+      })
+      .finally(() => {
+        clearCodeParam();
+      });
+  }, [searchParams, setSearchParams, loading, selectedBranchId]);
 
   // WebSocket realtime update
   useEffect(() => {

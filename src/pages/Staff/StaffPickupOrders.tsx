@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import {
@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../features/auth/AuthContext';
+import { extractEntityByKey } from '../../features/notifications/notificationVisuals';
 import {
   pickupOrderService,
   extractPickupOrdersPage,
@@ -75,7 +76,7 @@ const getApiErrorMessage = (err: unknown, fallbackMessage: string): string => {
 
 export const StaffPickupOrders: React.FC = () => {
   const { user } = useAuth();
-  const branchId = user?.branchId ?? user?.branch?.id;
+  const branchId = user?.branchId ? user.branchId : user?.branch?.id;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [orders, setOrders] = useState<IPickupOrder[]>([]);
@@ -92,6 +93,12 @@ export const StaffPickupOrders: React.FC = () => {
 
   // Modal hủy đơn
   const [cancelOrderTarget, setCancelOrderTarget] = useState<IPickupOrder | null>(null);
+
+  const handledCodeRef = useRef<string | null>(null);
+  const ordersRef = useRef<IPickupOrder[]>([]);
+  useEffect(() => {
+    ordersRef.current = orders;
+  }, [orders]);
 
   const fetchOrders = useCallback(async (showSpinner = false) => {
     if (!branchId) return;
@@ -117,17 +124,49 @@ export const StaffPickupOrders: React.FC = () => {
   // Mở chi tiết đơn mang về khi nhân viên bấm từ thông báo (?code=PU-...)
   useEffect(() => {
     const codeParam = searchParams.get('code')?.trim();
-    if (!codeParam || loading) return;
+    if (!codeParam) {
+      handledCodeRef.current = null;
+      return;
+    }
+    if (branchId && loading) return;
 
-    const matched = orders.find((o) => o.orderCode === codeParam);
-    if (matched) {
-      setStatusFilter('ALL');
-      setSelectedOrder(matched);
+    const clearCodeParam = () => {
       const next = new URLSearchParams(searchParams);
       next.delete('code');
       setSearchParams(next, { replace: true });
+    };
+
+    const matched = ordersRef.current.find((o) => o.orderCode === codeParam);
+    if (matched) {
+      setStatusFilter('ALL');
+      setSearchTerm('');
+      setSelectedOrder(matched);
+      clearCodeParam();
+      return;
     }
-  }, [searchParams, setSearchParams, orders, loading]);
+
+    if (handledCodeRef.current === codeParam) return;
+    handledCodeRef.current = codeParam;
+
+    pickupOrderService
+      .getPickupOrderById(codeParam)
+      .then((res) => {
+        const found = extractEntityByKey<IPickupOrder>(res, 'orderCode');
+        if (found) {
+          setStatusFilter('ALL');
+          setSearchTerm('');
+          setSelectedOrder(found);
+        } else {
+          toast.error('Không tìm thấy đơn mang về tương ứng.');
+        }
+      })
+      .catch(() => {
+        toast.error('Không tìm thấy đơn mang về tương ứng.');
+      })
+      .finally(() => {
+        clearCodeParam();
+      });
+  }, [searchParams, setSearchParams, branchId, loading]);
 
   // WebSocket realtime đồng bộ danh sách đơn trên màn hình hiện tại
   useEffect(() => {
