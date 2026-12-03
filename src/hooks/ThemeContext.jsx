@@ -10,6 +10,7 @@ export const ThemeProvider = ({ children }) => {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
+    document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
     localStorage.setItem('foodhub-theme', isDark ? 'dark' : 'light');
   }, [isDark]);
 

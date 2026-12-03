@@ -1,13 +1,14 @@
 import { Link } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
-import { ShoppingBag, ArrowRight, Trash2, ArrowLeft, UtensilsCrossed } from 'lucide-react';
+import { ShoppingBag, ArrowRight, Trash2, ArrowLeft, UtensilsCrossed, Building2 } from 'lucide-react';
 import PageWrapper from '../../layouts/PageWrapper';
 import CartItem from '../../components/common/CartItem';
 import { useCart } from '../../features/menu/CartContext';
 import { formatPrice } from '../../utils/helpers';
 
 const Cart = () => {
-  const { items, totalItems, subtotal, total, updateQuantity, removeItem, clearCart } = useCart();
+  const { items, branchId, branchName, totalItems, subtotal, total, updateQuantity, removeItem, clearCart } = useCart();
+  const menuLink = branchId ? `/menu?branchId=${branchId}` : '/menu';
 
   if (items.length === 0) {
     return (
@@ -17,7 +18,7 @@ const Cart = () => {
             <div className="text-8xl mb-6">🛒</div>
             <h2 className="text-3xl font-bold text-text-primary dark:text-white font-[family-name:var(--font-heading)] mb-4">Giỏ hàng trống</h2>
             <p className="text-text-secondary dark:text-text-light mb-8">Hãy thêm món ăn yêu thích vào giỏ hàng</p>
-            <Link to="/menu" className="inline-flex items-center gap-2 px-8 py-4 bg-primary hover:bg-primary-dark text-white font-semibold rounded-full transition-all hover:scale-105 hover:shadow-glow">
+            <Link to={menuLink} className="inline-flex items-center gap-2 px-8 py-4 bg-primary hover:bg-primary-dark text-white font-semibold rounded-full transition-all hover:scale-105 hover:shadow-glow">
               <ShoppingBag size={20} /> Xem thực đơn <ArrowRight size={18} />
             </Link>
           </Motion.div>
@@ -50,7 +51,7 @@ const Cart = () => {
                 ))}
               </AnimatePresence>
 
-              <Link to="/menu" className="inline-flex items-center gap-2 text-primary hover:text-primary-dark font-medium mt-4 transition-colors">
+              <Link to={menuLink} className="inline-flex items-center gap-2 text-primary hover:text-primary-dark font-medium mt-4 transition-colors">
                 <ArrowLeft size={18} /> Tiếp tục chọn món
               </Link>
             </div>
@@ -59,6 +60,18 @@ const Cart = () => {
             <div className="lg:col-span-1">
               <div className="sticky top-24 bg-white dark:bg-dark-surface p-6 rounded-2xl shadow-card border border-light-border dark:border-dark-border">
                 <h3 className="text-lg font-bold text-text-primary dark:text-white mb-4">Tóm tắt đơn hàng</h3>
+
+                {branchName && (
+                  <div className="flex items-center gap-3 p-3.5 bg-primary/5 dark:bg-primary/10 rounded-xl mb-3 border border-primary/20">
+                    <div className="w-10 h-10 rounded-lg bg-primary/15 flex items-center justify-center text-primary shrink-0">
+                      <Building2 size={18} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs text-text-secondary dark:text-text-light">Chi nhánh áp dụng</p>
+                      <p className="text-sm font-semibold text-text-primary dark:text-white truncate">{branchName}</p>
+                    </div>
+                  </div>
+                )}
 
                 {/* Service Type */}
                 <div className="flex items-center gap-3 p-3.5 bg-light-card dark:bg-dark-card rounded-xl mb-6 border border-light-border dark:border-dark-border">
