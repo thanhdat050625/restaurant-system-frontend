@@ -11,9 +11,10 @@ import ConfirmModal from '../../../components/ui/ConfirmModal';
 import TableForm, { TableFormData } from './TableForm';
 import BulkTableForm, { BulkTableFormData } from './BulkTableForm';
 import Pagination from '../../../components/common/Pagination';
-import { Search, Filter, Plus, Layers, LayoutGrid, List, Building2, QrCode } from 'lucide-react';
+import { Search, Filter, Plus, Layers, LayoutGrid, List, Building2, QrCode, Clock } from 'lucide-react';
 import TableMap from '../../../components/table/TableMap';
 import TableQRModal from '../../../components/table/TableQRModal';
+import { getEstimatedEndTime } from '../../Reservation/reservationUtils';
 import { socketService } from '../../../services/socketService';
 import toast from 'react-hot-toast';
 import Select from '../../../components/ui/Select';
@@ -178,6 +179,7 @@ const Tables: React.FC = () => {
             : t
         )
       );
+      fetchTablesOnlyRef.current(false);
     };
 
     const handleTableStatusChanged = (tableData: any) => {
@@ -193,6 +195,7 @@ const Tables: React.FC = () => {
             : t
         )
       );
+      fetchTablesOnlyRef.current(false);
     };
 
     const handleReservationChanged = () => {
@@ -496,6 +499,7 @@ const Tables: React.FC = () => {
                   <th className="p-3 font-medium">Tầng</th>
                   <th className="p-3 font-medium">Chi nhánh</th>
                   <th className="p-3 font-medium">Loại bàn</th>
+                  <th className="p-3 font-medium">Lịch đặt bàn</th>
                   <th className="p-3 font-medium text-center">Trạng thái</th>
                   <th className="p-3 font-medium text-center">Thao tác</th>
                 </tr>
@@ -503,17 +507,42 @@ const Tables: React.FC = () => {
               <tbody>
                 {tables.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-4 text-center text-gray-500">
+                    <td colSpan={7} className="p-4 text-center text-gray-500">
                       Không tìm thấy bàn nào phù hợp
                     </td>
                   </tr>
                 ) : (
-                  tables.map((table) => (
+                  tables.map((table) => {
+                    const activeRes = table.currentReservation || table.nextReservation || null;
+                    const activeEndTime = activeRes
+                      ? getEstimatedEndTime(
+                          activeRes.reservationTime,
+                          activeRes.slotDurationMinutes,
+                          activeRes.estimatedEndTime,
+                        )
+                      : null;
+
+                    return (
                     <tr key={table.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
                       <td className="p-3 text-sm font-medium text-gray-900">{table.tableNumber}</td>
                       <td className="p-3 text-sm text-gray-600">Tầng {table.floor}</td>
                       <td className="p-3 text-sm text-gray-600">{table.branch?.name ? table.branch.name : 'N/A'}</td>
                       <td className="p-3 text-sm text-gray-600">{table.tableType?.name ? table.tableType.name : 'N/A'}</td>
+                      <td className="p-3 text-xs text-gray-600">
+                        {activeRes ? (
+                          <div className="inline-flex flex-col gap-0.5">
+                            <span className="inline-flex items-center gap-1 font-mono font-bold text-gray-800">
+                              <Clock size={12} className="text-primary shrink-0" />
+                              {activeRes.reservationTime} – {activeEndTime}
+                            </span>
+                            <span className="text-[11px] text-gray-500">
+                              {table.currentReservation ? 'Đang phục vụ' : 'Đặt trước'} · {activeRes.guestCount} khách
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-gray-400">—</span>
+                        )}
+                      </td>
                       <td className="p-3 text-sm text-center">
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${table.status === 'AVAILABLE' ? 'bg-green-100 text-green-800' :
                           table.status === 'OCCUPIED' ? 'bg-red-100 text-red-800' :
@@ -550,7 +579,8 @@ const Tables: React.FC = () => {
                         </div>
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
             </table>

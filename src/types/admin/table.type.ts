@@ -7,11 +7,19 @@ export interface ITableLockStatus {
   expiresIn: number | null;
 }
 
-export interface ITableNextReservation {
+export interface ITableReservationSlot {
+  id?: string;
+  reservationCode?: string;
+  reservationDate?: string;
   reservationTime: string;
+  estimatedEndTime?: string;
+  slotDurationMinutes?: number;
   customerName: string;
   guestCount: number;
+  status?: string;
 }
+
+export type ITableNextReservation = ITableReservationSlot;
 
 export interface ITable {
   id: string;
@@ -28,8 +36,10 @@ export interface ITable {
   isReserved?: boolean;
   /** Thời điểm chuyển sang trạng thái DIRTY (timestamp tính bằng mili-giây) */
   dirtySince?: number | null;
+  /** Đơn đặt bàn hiện đang dùng bữa tại bàn (trạng thái SEATED) */
+  currentReservation?: ITableReservationSlot | null;
   /** Lượt đặt bàn sắp tới trong ngày (nếu có) */
-  nextReservation?: ITableNextReservation | null;
+  nextReservation?: ITableReservationSlot | null;
 }
 
 export interface QueryRestaurantTableParams {

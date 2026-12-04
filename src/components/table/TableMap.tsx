@@ -1,7 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { ITable } from '../../types/admin/table.type';
-import { Users, Lock, CheckCircle2, AlertTriangle, Info, Coffee, QrCode } from 'lucide-react';
+import { Users, Lock, CheckCircle2, AlertTriangle, Info, Coffee, QrCode, Clock } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import {
+  getEstimatedEndTime,
+  getNonTodayReservationDateLabel,
+} from '../../pages/Reservation/reservationUtils';
 
 export interface TableMapProps {
   tables: ITable[];
@@ -241,9 +245,7 @@ export const TableMap: React.FC<TableMapProps> = ({
             } else if (isReserved) {
               cardStyle = 'bg-rose-500/10 border-rose-300 text-rose-700 dark:text-rose-400 opacity-90';
               badgeBg = 'bg-rose-500 text-white';
-              statusText = !isCustomerMode && table.nextReservation
-                ? `Đã đặt (${table.nextReservation.reservationTime})`
-                : 'Đã được đặt';
+              statusText = !isCustomerMode ? 'Đã đặt' : 'Đã được đặt';
             } else if (isDirty) {
               cardStyle = isCustomerMode
                 ? 'bg-amber-500/5 dark:bg-amber-950/20 border-dashed border-amber-300 dark:border-amber-700/60 text-amber-700 dark:text-amber-400 opacity-60 cursor-not-allowed select-none'
@@ -262,6 +264,29 @@ export const TableMap: React.FC<TableMapProps> = ({
             }
 
             const canClickCustomer = (isAvailable || isLockedByMe) && !isDirty;
+            const primaryReservation =
+              mode === 'admin' ? table.currentReservation || table.nextReservation || null : null;
+            const primaryEndTime = primaryReservation
+              ? getEstimatedEndTime(
+                  primaryReservation.reservationTime,
+                  primaryReservation.slotDurationMinutes,
+                  primaryReservation.estimatedEndTime,
+                )
+              : null;
+            const primaryDateBadge = primaryReservation
+              ? getNonTodayReservationDateLabel(primaryReservation.reservationDate)
+              : null;
+            const upcomingSecondary =
+              mode === 'admin' && table.currentReservation && table.nextReservation
+                ? table.nextReservation
+                : null;
+            const upcomingSecondaryEndTime = upcomingSecondary
+              ? getEstimatedEndTime(
+                  upcomingSecondary.reservationTime,
+                  upcomingSecondary.slotDurationMinutes,
+                  upcomingSecondary.estimatedEndTime,
+                )
+              : null;
 
             return (
               <motion.div
@@ -339,6 +364,48 @@ export const TableMap: React.FC<TableMapProps> = ({
                       )}
                     </div>
                   )}
+
+                  {/* Giờ đặt & giờ dự kiến kết thúc cho Admin */}
+                  {mode === 'admin' && primaryReservation && (
+                    <div
+                      title={`Khách: ${primaryReservation.customerName} (${primaryReservation.guestCount} khách)${primaryDateBadge ? ` • Ngày ${primaryDateBadge}` : ''} • Giờ đặt ${primaryReservation.reservationTime} – Dự kiến kết thúc ${primaryEndTime}`}
+                      className="mt-2.5 w-full rounded-xl bg-white/85 dark:bg-slate-900/55 border border-current/15 px-2.5 py-1.5 text-[11px] space-y-1 text-left shadow-2xs"
+                    >
+                      {primaryDateBadge && (
+                        <div className="flex items-center justify-between gap-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                          <span>Ngày đặt</span>
+                          <span className="font-mono">{primaryDateBadge}</span>
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                          <Clock size={11} className="shrink-0 opacity-80" />
+                          <span>Giờ đặt</span>
+                        </span>
+                        <span className="font-mono font-bold text-slate-800 dark:text-slate-100">
+                          {primaryReservation.reservationTime}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-slate-500 dark:text-slate-400 pl-3.5 whitespace-nowrap">
+                          Dự kiến xong
+                        </span>
+                        <span className="font-mono font-bold text-slate-800 dark:text-slate-100">
+                          {primaryEndTime}
+                        </span>
+                      </div>
+                      {upcomingSecondary && (
+                        <div className="pt-1 border-t border-current/10 flex items-center justify-between gap-1 text-[10px]">
+                          <span className="text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                            Lượt kế
+                          </span>
+                          <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">
+                            {upcomingSecondary.reservationTime}–{upcomingSecondaryEndTime}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Ghế minh họa phía dưới bàn (chỉ ở mode khách hàng) */}
@@ -351,7 +418,7 @@ export const TableMap: React.FC<TableMapProps> = ({
                 )}
 
                 {/* Badge trạng thái */}
-                <div className="mt-auto pt-2 border-t border-current/15 flex items-center justify-between">
+                <div className="mt-2.5 pt-2 border-t border-current/15 flex items-center justify-between">
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeBg}`}>
                     {statusText}
                   </span>

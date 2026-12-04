@@ -107,25 +107,6 @@ const Home = () => {
                 Đặt Bàn
               </Link>
             </Motion.div>
-
-            {/* Stats */}
-            <Motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.5 }}
-              className="flex gap-8 mt-12"
-            >
-              {[
-                { value: '500+', label: 'Món ăn' },
-                { value: '10k+', label: 'Khách hàng' },
-                { value: '4.9', label: 'Đánh giá' },
-              ].map((stat, i) => (
-                <div key={i}>
-                  <p className="text-2xl sm:text-3xl font-bold text-white">{stat.value}</p>
-                  <p className="text-white/60 text-sm">{stat.label}</p>
-                </div>
-              ))}
-            </Motion.div>
           </div>
         </div>
       </section>
