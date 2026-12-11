@@ -10,6 +10,20 @@ import { useAuth } from '../../features/auth/AuthContext';
 import toast from 'react-hot-toast';
 
 const MAX_SELECTED_TABLES = 5;
+const HOLD_TTL_SECONDS = 600;
+
+const getOptimisticExpiresAt = (): number => Date.now() + HOLD_TTL_SECONDS * 1000;
+
+const toMinutes = (timeStr: string): number => {
+  const [hh, mm] = timeStr.split(':').map(Number);
+  return (hh || 0) * 60 + (mm || 0);
+};
+
+const isSlotOverlapping = (timeA: string, timeB: string, durationMinutes: number): boolean => {
+  const startA = toMinutes(timeA);
+  const startB = toMinutes(timeB);
+  return startA < startB + durationMinutes && startB < startA + durationMinutes;
+};
 
 interface ReservationTableStepProps {
   branchId: string;
@@ -56,9 +70,25 @@ export const ReservationTableStep: React.FC<ReservationTableStepProps> = ({
   const [now, setNow] = useState(() => Date.now());
 
   const tablesRef = useRef<ITable[]>([]);
+  const selectedIdsRef = useRef<Set<string>>(new Set());
+  const pendingLockIdsRef = useRef<Set<string>>(new Set());
+
   useEffect(() => {
     tablesRef.current = tables;
   }, [tables]);
+
+  useEffect(() => {
+    selectedIdsRef.current = new Set(selectedTables.map((t) => t.id));
+  }, [selectedTables]);
+
+  const patchTableLockStatus = useCallback(
+    (tableId: string, lockStatus: { isLocked: boolean; lockedByMe: boolean; expiresIn: number | null }) => {
+      setTables((prev) =>
+        prev.map((t) => (t.id === tableId ? { ...t, lockStatus } : t)),
+      );
+    },
+    [],
+  );
 
   // 1. Tải sơ đồ bàn theo đúng khung giờ khách chọn
   const fetchTables = useCallback(
@@ -135,23 +165,71 @@ export const ReservationTableStep: React.FC<ReservationTableStepProps> = ({
     };
 
     const handleLockSuccess = (lockInfo: ITableLockEvent) => {
+      if (lockInfo.branchId && lockInfo.branchId !== branchId) return;
       if (lockInfo.date !== date || lockInfo.time !== time) return;
+
+      pendingLockIdsRef.current.delete(lockInfo.tableId);
       const lockedTable = tablesRef.current.find((t) => t.id === lockInfo.tableId);
-      if (lockedTable) {
-        const expiresAt = lockInfo.expiresAt ? Date.parse(lockInfo.expiresAt) : Date.now() + 10 * 60 * 1000;
+      // Nếu khách đã bỏ chọn lạc quan trước khi server kịp trả về thì không giữ lại trên UI
+      if (lockedTable && selectedIdsRef.current.has(lockedTable.id)) {
+        const expiresAt = lockInfo.expiresAt ? Date.parse(lockInfo.expiresAt) : Date.now() + HOLD_TTL_SECONDS * 1000;
         onTableHeld(lockedTable, { branchId, tableId: lockedTable.id, date, time }, expiresAt);
         toast.success(`Đã giữ bàn ${lockInfo.tableNumber || lockedTable.tableNumber} trong 10 phút!`);
       }
-      scheduleRefresh();
     };
 
-    const handleLockFailed = (err: { reason?: string }) => {
+    const handleLockFailed = (err: { tableId?: string; branchId?: string; reason?: string }) => {
+      if (err.branchId && err.branchId !== branchId) return;
+      if (err.tableId) {
+        pendingLockIdsRef.current.delete(err.tableId);
+        onReleaseSingleTable(err.tableId, false);
+        patchTableLockStatus(err.tableId, { isLocked: false, lockedByMe: false, expiresIn: null });
+      }
       toast.error(err.reason || 'Bàn này vừa được người khác giữ. Vui lòng chọn bàn khác.');
       scheduleRefresh();
     };
 
-    socketService.on('table:locked', scheduleRefresh);
-    socketService.on('table:released', scheduleRefresh);
+    const handleTableLocked = (event: ITableLockEvent) => {
+      if (event.branchId && event.branchId !== branchId) return;
+      if (event.date && event.date !== date) return;
+      if (event.time && event.time !== time) {
+        if (!durationMinutes || !isSlotOverlapping(time, event.time, durationMinutes)) return;
+      }
+
+      const isMine = event.lockedBy === user?.id;
+      const expiresIn = event.expiresAt
+        ? Math.max(1, Math.floor((Date.parse(event.expiresAt) - Date.now()) / 1000))
+        : HOLD_TTL_SECONDS;
+      patchTableLockStatus(event.tableId, {
+        isLocked: true,
+        lockedByMe: isMine,
+        expiresIn,
+      });
+    };
+
+    const handleTableReleased = (event: ITableLockEvent) => {
+      if (event.branchId && event.branchId !== branchId) return;
+      if (event.date && event.date !== date) return;
+      if (event.time && event.time !== time) {
+        if (!durationMinutes) {
+          scheduleRefresh(event);
+          return;
+        }
+        if (!isSlotOverlapping(time, event.time, durationMinutes)) return;
+        // Release ở khung giờ khác nhưng trùng khoảng -> refresh nhẹ để tránh ghi đè lock khác nếu có
+        scheduleRefresh(event);
+        return;
+      }
+
+      patchTableLockStatus(event.tableId, {
+        isLocked: false,
+        lockedByMe: false,
+        expiresIn: null,
+      });
+    };
+
+    socketService.on('table:locked', handleTableLocked);
+    socketService.on('table:released', handleTableReleased);
     socketService.on('table:reserved', scheduleRefresh);
     socketService.on('table:status_changed', scheduleRefresh);
     socketService.on('table:lock_success', handleLockSuccess);
@@ -159,17 +237,39 @@ export const ReservationTableStep: React.FC<ReservationTableStepProps> = ({
 
     return () => {
       clearTimeout(refreshTimer);
-      socketService.off('table:locked', scheduleRefresh);
-      socketService.off('table:released', scheduleRefresh);
+      socketService.off('table:locked', handleTableLocked);
+      socketService.off('table:released', handleTableReleased);
       socketService.off('table:reserved', scheduleRefresh);
       socketService.off('table:status_changed', scheduleRefresh);
       socketService.off('table:lock_success', handleLockSuccess);
       socketService.off('table:lock_failed', handleLockFailed);
       socketService.leaveBranch(branchId);
     };
-  }, [branchId, date, time, user?.id, onTableHeld]);
+  }, [branchId, date, time, durationMinutes, user?.id, onTableHeld, onReleaseSingleTable, patchTableLockStatus]);
 
-  // 3. Xử lý click chọn hoặc bỏ chọn từng bàn trên TableMap
+  const releaseTableOptimistic = (table: ITable) => {
+    pendingLockIdsRef.current.delete(table.id);
+    onReleaseSingleTable(table.id, true);
+    patchTableLockStatus(table.id, { isLocked: false, lockedByMe: false, expiresIn: null });
+    toast(`Đã nhả bàn ${table.tableNumber}.`, { icon: 'ℹ️' });
+  };
+
+  const releaseAllOptimistic = () => {
+    const heldIds = new Set(selectedTables.map((t) => t.id));
+    for (const id of heldIds) {
+      pendingLockIdsRef.current.delete(id);
+    }
+    onReleaseAllTables(true);
+    setTables((prev) =>
+      prev.map((t) =>
+        heldIds.has(t.id)
+          ? { ...t, lockStatus: { isLocked: false, lockedByMe: false, expiresIn: null } }
+          : t,
+      ),
+    );
+  };
+
+  // 3. Xử lý click chọn hoặc bỏ chọn từng bàn trên TableMap (cập nhật lạc quan 0ms)
   const handleTableClick = (table: ITable) => {
     if (!isAuthenticated) {
       toast.error('Vui lòng đăng nhập để chọn và giữ bàn. Bạn vẫn có thể tiếp tục để nhà hàng tự xếp bàn.');
@@ -177,8 +277,11 @@ export const ReservationTableStep: React.FC<ReservationTableStepProps> = ({
     }
 
     if (selectedTables.some((t) => t.id === table.id)) {
-      onReleaseSingleTable(table.id, true);
-      toast(`Đã nhả bàn ${table.tableNumber}.`, { icon: 'ℹ️' });
+      releaseTableOptimistic(table);
+      return;
+    }
+
+    if (pendingLockIdsRef.current.has(table.id)) {
       return;
     }
 
@@ -187,6 +290,9 @@ export const ReservationTableStep: React.FC<ReservationTableStepProps> = ({
       return;
     }
 
+    pendingLockIdsRef.current.add(table.id);
+    onTableHeld(table, { branchId, tableId: table.id, date, time }, getOptimisticExpiresAt());
+    patchTableLockStatus(table.id, { isLocked: true, lockedByMe: true, expiresIn: HOLD_TTL_SECONDS });
     socketService.lockTable({ branchId, tableId: table.id, date, time, guestCount: partySize });
   };
 
@@ -222,7 +328,7 @@ export const ReservationTableStep: React.FC<ReservationTableStepProps> = ({
                 )}
                 <button
                   type="button"
-                  onClick={() => onReleaseAllTables(true)}
+                  onClick={releaseAllOptimistic}
                   className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
                 >
                   Xóa hết
@@ -241,7 +347,7 @@ export const ReservationTableStep: React.FC<ReservationTableStepProps> = ({
                   </span>
                   <button
                     type="button"
-                    onClick={() => onReleaseSingleTable(t.id, true)}
+                    onClick={() => releaseTableOptimistic(t)}
                     className="text-text-light hover:text-rose-500 cursor-pointer"
                     title={`Bỏ chọn bàn ${t.tableNumber}`}
                   >

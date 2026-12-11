@@ -261,48 +261,6 @@ const Home = () => {
         </div>
       </section>
 
-      <section className="relative py-24 overflow-hidden">
-        <div className="absolute inset-0">
-          <SafeImage
-            src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1920"
-            alt="Fine dining"
-            fallbackType="cover"
-            hideOnError
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-dark/80" />
-        </div>
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <Motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-          >
-            <h2 className="text-3xl sm:text-5xl font-bold text-white font-[family-name:var(--font-heading)] mb-4">
-              Đặt Bàn <span className="gradient-text">Ngay Hôm Nay</span>
-            </h2>
-            <p className="text-white/70 max-w-xl mx-auto mb-8 text-lg">
-              Đặt bàn trước và order món sẵn, tới nơi chỉ cần ngồi thưởng thức. Hoặc tới nhà hàng rồi mới order - tuỳ bạn!
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link
-                to="/reservation"
-                className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-primary hover:bg-primary-dark text-white font-semibold rounded-full transition-all hover:scale-105 hover:shadow-glow"
-              >
-                <CalendarCheck size={20} />
-                Đặt Bàn & Order Trước
-              </Link>
-              <Link
-                to="/reservation"
-                className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-white/10 hover:bg-white/20 text-white font-semibold rounded-full border border-white/30 transition-all hover:scale-105"
-              >
-                Chỉ Đặt Bàn
-              </Link>
-            </div>
-          </Motion.div>
-        </div>
-      </section>
-
       <Modal
         isOpen={!!selectedItem}
         onClose={() => { setSelectedItem(null); setSelectedOption(null); }}
