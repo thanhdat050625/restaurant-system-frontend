@@ -114,7 +114,7 @@ const Layout = () => {
           <Route path="/branches" element={<BranchesPage />} />
           <Route path="/cart" element={<ProtectedRoute><Cart /></ProtectedRoute>} />
           <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
-          <Route path="/reservation" element={<Reservation />} />
+          <Route path="/reservation" element={<ProtectedRoute><Reservation /></ProtectedRoute>} />
           <Route path="/reservations/history" element={<Navigate to="/profile?tab=reservations" replace />} />
           <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
           <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
