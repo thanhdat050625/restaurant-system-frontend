@@ -57,6 +57,7 @@ const MenuItems = lazy(() => import('./pages/Admin/MenuItems/MenuItems'));
 const BranchMenu = lazy(() => import('./pages/Admin/BranchMenu/BranchMenu'));
 const BranchOperatingHours = lazy(() => import('./pages/Admin/BranchOperatingHours/BranchOperatingHours'));
 const AdminPickupOrders = lazy(() => import('./pages/Admin/PickupOrders/AdminPickupOrders'));
+const AdminReviews = lazy(() => import('./pages/Admin/Reviews/AdminReviews'));
 
 const getSafeRedirectPath = (from) => {
   if (
@@ -165,6 +166,7 @@ const Layout = () => {
               <Route path="branch-menu" element={<BranchMenu />} />
               <Route path="pickup-orders" element={<AdminPickupOrders />} />
               <Route path="operating-hours" element={<BranchOperatingHours />} />
+              <Route path="reviews" element={<AdminReviews />} />
             </Route>
           </Route>
           </Routes>

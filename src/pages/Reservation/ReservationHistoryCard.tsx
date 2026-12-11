@@ -11,6 +11,7 @@ import {
   MapPin,
   ExternalLink,
   CreditCard,
+  Star,
 } from 'lucide-react';
 import { IReservation, ReservationStatus } from '../../types/reservation.type';
 import { formatPrice } from '../../utils/helpers';
@@ -23,6 +24,8 @@ interface ReservationHistoryCardProps {
   onOpenCancel: (res: IReservation) => void;
   onOpenOrderFood?: (res: IReservation) => void;
   onOpenDetail?: (res: IReservation) => void;
+  onOpenReview?: (res: IReservation) => void;
+  reviewedRating?: number;
 }
 
 const statusConfig: Record<ReservationStatus, { label: string; bg: string; text: string }> = {
@@ -46,6 +49,8 @@ export const ReservationHistoryCard: React.FC<ReservationHistoryCardProps> = ({
   onOpenCancel,
   onOpenOrderFood,
   onOpenDetail,
+  onOpenReview,
+  reviewedRating,
 }) => {
   const status = statusConfig[reservation.status] || {
     label: reservation.status,
@@ -274,6 +279,26 @@ export const ReservationHistoryCard: React.FC<ReservationHistoryCardProps> = ({
               <QrCode size={14} />
               <span>Mã QR Check-in</span>
             </button>
+          )}
+
+          {reservation.status === 'COMPLETED' && (
+            reviewedRating ? (
+              <span className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 inline-flex items-center gap-1">
+                <Star size={13} className="fill-amber-400 text-amber-400" />
+                <span>Đã đánh giá ({reviewedRating.toFixed(1)} ★)</span>
+              </span>
+            ) : (
+              onOpenReview && (
+                <button
+                  type="button"
+                  onClick={() => onOpenReview(reservation)}
+                  className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-amber-500 hover:bg-amber-600 transition-colors inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+                >
+                  <Star size={14} />
+                  <span>Đánh giá trải nghiệm</span>
+                </button>
+              )
+            )
           )}
         </div>
       </div>

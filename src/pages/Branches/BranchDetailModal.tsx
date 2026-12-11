@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Phone, Clock, ExternalLink, UtensilsCrossed, Calendar } from 'lucide-react';
+import { MapPin, Phone, Clock, ExternalLink, UtensilsCrossed, Calendar, Star } from 'lucide-react';
 import Modal from '../../components/ui/Modal';
 import SafeImage from '../../components/common/SafeImage';
 import { IBranch } from '../../types/admin/branch.type';
+import { reviewService } from '../../services/reviewService';
+import { IBranchReviewsResponse } from '../../types/review.type';
 
 interface BranchDetailModalProps {
   branch: IBranch | null;
@@ -29,6 +31,32 @@ export const BranchDetailModal: React.FC<BranchDetailModalProps> = ({
   isOpen,
   onClose,
 }) => {
+  const [reviewsData, setReviewsData] = useState<IBranchReviewsResponse | null>(null);
+  const [isLoadingReviews, setIsLoadingReviews] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen || !branch?.id) {
+      setReviewsData(null);
+      return;
+    }
+    let active = true;
+    setIsLoadingReviews(true);
+    reviewService
+      .getBranchReviews(branch.id, { page: 1, limit: 5 })
+      .then((res) => {
+        if (active) setReviewsData(res);
+      })
+      .catch(() => {
+        if (active) setReviewsData(null);
+      })
+      .finally(() => {
+        if (active) setIsLoadingReviews(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, branch?.id]);
+
   if (!branch) return null;
 
   const currentDayOfWeek = new Date().getDay();
@@ -160,6 +188,84 @@ export const BranchDetailModal: React.FC<BranchDetailModalProps> = ({
               );
             })}
           </div>
+        </div>
+
+        {/* Customer Reviews Section */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Đánh giá từ thực khách
+            </h4>
+            {reviewsData && reviewsData.summary.totalReviews > 0 && (
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400">
+                <Star size={14} className="fill-amber-400 text-amber-400" />
+                {reviewsData.summary.averageRating.toFixed(1)} / 5 ({reviewsData.summary.totalReviews} lượt)
+              </span>
+            )}
+          </div>
+
+          {isLoadingReviews ? (
+            <div className="p-4 text-center text-xs text-slate-400 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+              Đang tải đánh giá chi nhánh...
+            </div>
+          ) : !reviewsData || reviewsData.summary.totalReviews === 0 ? (
+            <div className="p-4 text-center text-xs text-slate-500 dark:text-slate-400 rounded-xl border border-dashed border-slate-200 dark:border-slate-700">
+              Chưa có đánh giá nào cho chi nhánh này. Hãy gửi đánh giá sau khi hoàn tất trải nghiệm dùng bữa.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                <div className="p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/50">
+                  <span className="text-slate-500 dark:text-slate-400 block">Món ăn</span>
+                  <strong className="text-amber-700 dark:text-amber-300 text-sm">
+                    {reviewsData.summary.foodAverage.toFixed(1)} ★
+                  </strong>
+                </div>
+                <div className="p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/50">
+                  <span className="text-slate-500 dark:text-slate-400 block">Không gian</span>
+                  <strong className="text-amber-700 dark:text-amber-300 text-sm">
+                    {reviewsData.summary.ambianceAverage.toFixed(1)} ★
+                  </strong>
+                </div>
+                <div className="p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/50">
+                  <span className="text-slate-500 dark:text-slate-400 block">Phục vụ</span>
+                  <strong className="text-amber-700 dark:text-amber-300 text-sm">
+                    {reviewsData.summary.serviceAverage.toFixed(1)} ★
+                  </strong>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                {reviewsData.items.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 space-y-1.5 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-800 dark:text-slate-100">
+                        {rev.user?.fullName || 'Thực khách'}
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-bold text-amber-600 dark:text-amber-400">
+                        <Star size={12} className="fill-amber-400 text-amber-400" />
+                        {rev.overallRating.toFixed(1)}
+                      </span>
+                    </div>
+                    {rev.comment && (
+                      <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {rev.comment}
+                      </p>
+                    )}
+                    {rev.adminReply && (
+                      <div className="p-2 rounded-lg bg-primary/5 border border-primary/20 text-[11px] text-slate-600 dark:text-slate-300">
+                        <span className="font-semibold text-primary">Phản hồi từ chi nhánh: </span>
+                        {rev.adminReply}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Modal footer CTAs */}

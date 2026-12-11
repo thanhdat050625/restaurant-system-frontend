@@ -4,6 +4,7 @@ import { Calendar, PlusCircle, UtensilsCrossed } from 'lucide-react';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { reservationService } from '../../services/reservationService';
+import { reviewService } from '../../services/reviewService';
 import { socketService } from '../../services/socketService';
 import { useAuth } from '../../features/auth/AuthContext';
 import { extractEntityByKey } from '../../features/notifications/notificationVisuals';
@@ -15,6 +16,7 @@ import { OrderFoodModal } from '../Reservation/OrderFoodModal';
 import TableQRModal, { TableQRTarget } from '../../components/table/TableQRModal';
 import { buildTableQrTarget } from '../Reservation/reservationUtils';
 import ConfirmModal from '../../components/ui/ConfirmModal';
+import { ReviewModal, ReviewTarget } from '../../components/reviews/ReviewModal';
 
 export const ProfileReservationsTab: React.FC = () => {
   const { user } = useAuth();
@@ -29,6 +31,21 @@ export const ProfileReservationsTab: React.FC = () => {
   const [orderingFoodReservation, setOrderingFoodReservation] = useState<IReservation | null>(null);
   const [cancellingReservation, setCancellingReservation] = useState<IReservation | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [reviewedReservations, setReviewedReservations] = useState<Record<string, number>>({});
+  const [reviewTarget, setReviewTarget] = useState<ReviewTarget | null>(null);
+
+  const fetchReviewedMap = useCallback(async () => {
+    try {
+      const data = await reviewService.getMyReviews({ page: 1, limit: 100 });
+      setReviewedReservations(data?.reviewedReservations || {});
+    } catch {
+      setReviewedReservations({});
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchReviewedMap();
+  }, [fetchReviewedMap]);
 
   const handledCodeRef = useRef<string | null>(null);
   const reservationsRef = useRef<IReservation[]>([]);
@@ -271,6 +288,15 @@ export const ProfileReservationsTab: React.FC = () => {
               onOpenTableQR={(r) => setSelectedTableQR(buildTableQrTarget(r))}
               onOpenCancel={setCancellingReservation}
               onOpenOrderFood={setOrderingFoodReservation}
+              reviewedRating={reviewedReservations[res.id]}
+              onOpenReview={(r) =>
+                setReviewTarget({
+                  type: 'RESERVATION',
+                  id: r.id,
+                  code: r.reservationCode,
+                  branchName: r.branch?.name || 'Chi nhánh FoodHub',
+                })
+              }
             />
           ))}
         </div>
@@ -332,6 +358,23 @@ export const ProfileReservationsTab: React.FC = () => {
         isLoading={isCancelling}
         onConfirm={handleConfirmCancel}
         onClose={() => setCancellingReservation(null)}
+      />
+
+      {/* Review Modal */}
+      <ReviewModal
+        target={reviewTarget}
+        isOpen={Boolean(reviewTarget)}
+        onClose={() => setReviewTarget(null)}
+        onSuccess={(created) => {
+          if (created.reservationId) {
+            setReviewedReservations((prev) => ({
+              ...prev,
+              [created.reservationId as string]: created.overallRating,
+            }));
+          } else {
+            fetchReviewedMap();
+          }
+        }}
       />
     </motion.div>
   );

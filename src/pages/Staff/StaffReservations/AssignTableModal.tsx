@@ -1,12 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Check, RefreshCw } from 'lucide-react';
+import { Users, Check, RefreshCw, Clock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '../../../components/ui/Modal';
 import { IReservation } from '../../../types/reservation.type';
 import { tableService } from '../../../services/admin/tableService';
 import { ITable } from '../../../types/admin/table.type';
 
-import { getReservationTablesList, formatReservationTablesText } from '../../Reservation/reservationUtils';
+import {
+  getReservationTablesList,
+  formatReservationTablesText,
+  getEstimatedEndTime,
+} from '../../Reservation/reservationUtils';
 
 const MAX_ASSIGN_TABLES = 5;
 
@@ -126,7 +130,8 @@ export const AssignTableModal: React.FC<AssignTableModalProps> = ({
               Khách: {reservation.customerName} ({reservation.guestCount} người)
             </p>
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              Mã #{reservation.reservationCode} • Giờ hẹn: {reservation.reservationTime} • Ngày{' '}
+              Mã #{reservation.reservationCode} • Giờ hẹn: {reservation.reservationTime} –{' '}
+              {getEstimatedEndTime(reservation.reservationTime, reservation.slotDurationMinutes)} • Ngày{' '}
               {reservation.reservationDate.split('T')[0]}
             </p>
           </div>
@@ -208,6 +213,14 @@ export const AssignTableModal: React.FC<AssignTableModalProps> = ({
               const isSelected = selectedTableIds.includes(t.id);
               const isSuitableCapacity = (t.tableType?.capacity || 4) >= reservation.guestCount;
               const isSelectable = (statusCfg.isSelectable || isSelected) && (!isLockedOnline || isSelected);
+              const tableReservation = t.currentReservation || t.nextReservation || null;
+              const tableReservationEnd = tableReservation
+                ? getEstimatedEndTime(
+                    tableReservation.reservationTime,
+                    tableReservation.slotDurationMinutes,
+                    tableReservation.estimatedEndTime,
+                  )
+                : null;
 
               return (
                 <button
@@ -237,6 +250,26 @@ export const AssignTableModal: React.FC<AssignTableModalProps> = ({
                     </span>
                     <span className="text-xs">Tầng {t.floor}</span>
                   </div>
+
+                  {tableReservation && (
+                    <div className="px-2 py-1 rounded-lg bg-white/85 dark:bg-slate-900/60 border border-gray-200/80 dark:border-slate-700 text-[10px] space-y-0.5">
+                      <div className="flex items-center justify-between gap-1 text-gray-600 dark:text-gray-300">
+                        <span className="inline-flex items-center gap-0.5">
+                          <Clock size={10} className="text-primary shrink-0" />
+                          <span>Đặt</span>
+                        </span>
+                        <span className="font-mono font-bold text-gray-800 dark:text-gray-100">
+                          {tableReservation.reservationTime}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-1 text-gray-600 dark:text-gray-300">
+                        <span>Dự kiến xong</span>
+                        <span className="font-mono font-bold text-gray-800 dark:text-gray-100">
+                          {tableReservationEnd}
+                        </span>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="pt-1 border-t border-gray-100 dark:border-slate-700">
                     <span

@@ -2,6 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { BrushCleaning, Users, UserCheck, CheckCircle, Clock, ShieldAlert, Lock, QrCode, Receipt } from 'lucide-react';
 import { ITable } from '../../types/admin/table.type';
 import ConfirmModal from '../../components/ui/ConfirmModal';
+import {
+  getEstimatedEndTime,
+  getNonTodayReservationDateLabel,
+} from '../Reservation/reservationUtils';
 
 interface TableTurnoverCardProps {
   table: ITable;
@@ -72,6 +76,24 @@ export const TableTurnoverCard: React.FC<TableTurnoverCardProps> = ({
 
   const isUrgent = table.status === 'DIRTY' && elapsedMinutes >= 10;
   const isWarning = table.status === 'DIRTY' && elapsedMinutes >= 5 && elapsedMinutes < 10;
+
+  const currentReservationEndTime = table.currentReservation
+    ? getEstimatedEndTime(
+        table.currentReservation.reservationTime,
+        table.currentReservation.slotDurationMinutes,
+        table.currentReservation.estimatedEndTime,
+      )
+    : null;
+  const currentReservationDateBadge = table.currentReservation
+    ? getNonTodayReservationDateLabel(table.currentReservation.reservationDate)
+    : null;
+  const nextReservationEndTime = table.nextReservation
+    ? getEstimatedEndTime(
+        table.nextReservation.reservationTime,
+        table.nextReservation.slotDurationMinutes,
+        table.nextReservation.estimatedEndTime,
+      )
+    : null;
 
   return (
     <>
@@ -147,13 +169,54 @@ export const TableTurnoverCard: React.FC<TableTurnoverCardProps> = ({
             </div>
           )}
 
+          {/* Đơn đặt bàn đang phục vụ tại bàn */}
+          {table.currentReservation && (
+            <div className="mt-2 px-2.5 py-2 rounded-xl bg-blue-50/85 dark:bg-blue-950/35 border border-blue-200/80 dark:border-blue-800/60 text-xs text-blue-900 dark:text-blue-200 space-y-1">
+              <div className="flex items-center justify-between gap-1.5 font-bold">
+                <span className="inline-flex items-center gap-1 text-blue-700 dark:text-blue-300">
+                  <Clock size={13} className="shrink-0" />
+                  <span>Đang phục vụ</span>
+                  {currentReservationDateBadge && (
+                    <span className="px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200 font-mono text-[10px]">
+                      {currentReservationDateBadge}
+                    </span>
+                  )}
+                </span>
+                <span className="text-[11px] font-semibold text-blue-600/90 dark:text-blue-300/90 truncate">
+                  {table.currentReservation.guestCount} khách
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="text-blue-700/80 dark:text-blue-300/80">Giờ đặt:</span>
+                <span className="font-mono font-bold">{table.currentReservation.reservationTime}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="text-blue-700/80 dark:text-blue-300/80">Dự kiến kết thúc:</span>
+                <span className="font-mono font-bold">{currentReservationEndTime}</span>
+              </div>
+            </div>
+          )}
+
           {/* Lượt khách đặt tiếp theo trong ngày */}
           {table.nextReservation && (
-            <div className="mt-2 px-2.5 py-1 rounded-lg bg-orange-50/80 dark:bg-orange-950/30 border border-orange-200/60 text-xs text-orange-800 dark:text-orange-300 flex items-center gap-1.5">
-              <Clock size={13} className="text-orange-600 shrink-0" />
-              <span>
-                Lượt tới: <strong>{table.nextReservation.reservationTime}</strong> ({table.nextReservation.guestCount}k)
-              </span>
+            <div className="mt-2 px-2.5 py-2 rounded-xl bg-orange-50/85 dark:bg-orange-950/35 border border-orange-200/70 dark:border-orange-800/60 text-xs text-orange-900 dark:text-orange-200 space-y-1">
+              <div className="flex items-center justify-between gap-1.5 font-bold">
+                <span className="inline-flex items-center gap-1 text-orange-700 dark:text-orange-300">
+                  <Clock size={13} className="shrink-0" />
+                  <span>Lượt đặt tới</span>
+                </span>
+                <span className="text-[11px] font-semibold text-orange-700/90 dark:text-orange-300/90">
+                  {table.nextReservation.guestCount} khách
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="text-orange-800/75 dark:text-orange-300/80">Giờ đặt:</span>
+                <span className="font-mono font-bold">{table.nextReservation.reservationTime}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="text-orange-800/75 dark:text-orange-300/80">Dự kiến kết thúc:</span>
+                <span className="font-mono font-bold">{nextReservationEndTime}</span>
+              </div>
             </div>
           )}
 

@@ -1,18 +1,20 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Phone, Clock, UtensilsCrossed, CalendarCheck, Navigation, ChevronRight } from 'lucide-react';
+import { MapPin, Phone, Clock, UtensilsCrossed, CalendarCheck, Navigation, ChevronRight, Star } from 'lucide-react';
 import { IBranch } from '../../types/admin/branch.type';
+import { IBranchRatingSummary } from '../../types/review.type';
 import SafeImage from '../../components/common/SafeImage';
 
 interface BranchCardProps {
   branch: IBranch;
+  ratingSummary?: IBranchRatingSummary;
   onSelectDetail: (branch: IBranch) => void;
 }
 
 const DEFAULT_BRANCH_IMAGE =
   'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80';
 
-export const BranchCard: React.FC<BranchCardProps> = ({ branch, onSelectDetail }) => {
+export const BranchCard: React.FC<BranchCardProps> = ({ branch, ratingSummary, onSelectDetail }) => {
   const fullAddress = [branch.streetAddress, branch.ward?.fullName || branch.ward?.name, branch.province?.name]
     .filter(Boolean)
     .join(', ');
@@ -53,6 +55,16 @@ export const BranchCard: React.FC<BranchCardProps> = ({ branch, onSelectDetail }
             </span>
           )}
         </div>
+
+        {ratingSummary && ratingSummary.reviewCount > 0 && (
+          <div className="absolute bottom-3 left-3">
+            <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-black/65 text-white backdrop-blur-md inline-flex items-center gap-1">
+              <Star size={12} className="fill-amber-400 text-amber-400" />
+              <span>{ratingSummary.averageRating.toFixed(1)}</span>
+              <span className="font-normal text-white/80">({ratingSummary.reviewCount})</span>
+            </span>
+          </div>
+        )}
       </button>
 
       {/* Nội dung */}

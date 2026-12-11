@@ -17,6 +17,7 @@ import {
   Clock,
   ShoppingBag,
   ChefHat,
+  Star,
   X,
 } from 'lucide-react';
 
@@ -47,6 +48,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
     { name: 'Món ăn', path: '/admin/menu-items', icon: <Utensils size={18} /> },
     { name: 'Menu chi nhánh', path: '/admin/branch-menu', icon: <BookOpenCheck size={18} /> },
     { name: 'Giờ & Sức chứa', path: '/admin/operating-hours', icon: <Clock size={18} /> },
+    { name: 'Đánh giá', path: '/admin/reviews', icon: <Star size={18} /> },
   ];
 
   const adminName = user?.fullName ? user.fullName : 'Admin';

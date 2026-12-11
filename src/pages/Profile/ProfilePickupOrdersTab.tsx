@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { ShoppingBag, Clock, Building2, QrCode, RefreshCw } from 'lucide-react';
+import { ShoppingBag, Clock, Building2, QrCode, RefreshCw, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
   pickupOrderService,
   extractPickupOrdersPage,
 } from '../../services/pickupOrderService';
+import { reviewService } from '../../services/reviewService';
 import { socketService } from '../../services/socketService';
 import { useAuth } from '../../features/auth/AuthContext';
 import { extractEntityByKey } from '../../features/notifications/notificationVisuals';
@@ -15,6 +16,7 @@ import { formatPrice } from '../../utils/helpers';
 import ConfirmModal from '../../components/ui/ConfirmModal';
 import Modal from '../../components/ui/Modal';
 import SafeImage from '../../components/common/SafeImage';
+import { ReviewModal, ReviewTarget } from '../../components/reviews/ReviewModal';
 
 export const ProfilePickupOrdersTab: React.FC = () => {
   const { user } = useAuth();
@@ -28,6 +30,23 @@ export const ProfilePickupOrdersTab: React.FC = () => {
   // Cancel Modal
   const [cancelTarget, setCancelTarget] = useState<IPickupOrder | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
+
+  // Review state
+  const [reviewedPickupOrders, setReviewedPickupOrders] = useState<Record<string, number>>({});
+  const [reviewTarget, setReviewTarget] = useState<ReviewTarget | null>(null);
+
+  const fetchReviewedMap = useCallback(async () => {
+    try {
+      const data = await reviewService.getMyReviews({ page: 1, limit: 100 });
+      setReviewedPickupOrders(data?.reviewedPickupOrders || {});
+    } catch {
+      setReviewedPickupOrders({});
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchReviewedMap();
+  }, [fetchReviewedMap]);
 
   const handledCodeRef = useRef<string | null>(null);
   const ordersRef = useRef<IPickupOrder[]>([]);
@@ -268,6 +287,31 @@ export const ProfilePickupOrdersTab: React.FC = () => {
                     Hủy đơn
                   </button>
                 )}
+
+                {order.status === 'COMPLETED' && (
+                  reviewedPickupOrders[order.id] ? (
+                    <span className="py-2 px-3 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 text-xs font-semibold rounded-xl inline-flex items-center gap-1">
+                      <Star size={13} className="fill-amber-400 text-amber-400" />
+                      <span>{reviewedPickupOrders[order.id].toFixed(1)} ★</span>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setReviewTarget({
+                          type: 'PICKUP',
+                          id: order.id,
+                          code: order.orderCode,
+                          branchName: order.branch?.name || 'Chi nhánh FoodHub',
+                        })
+                      }
+                      className="py-2 px-3 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <Star size={13} />
+                      <span>Đánh giá</span>
+                    </button>
+                  )
+                )}
               </div>
             </div>
           ))}
@@ -321,6 +365,23 @@ export const ProfilePickupOrdersTab: React.FC = () => {
         isLoading={isCancelling}
         onConfirm={handleCancelOrder}
         onClose={() => setCancelTarget(null)}
+      />
+
+      {/* Modal Đánh giá đơn mang về */}
+      <ReviewModal
+        target={reviewTarget}
+        isOpen={Boolean(reviewTarget)}
+        onClose={() => setReviewTarget(null)}
+        onSuccess={(created) => {
+          if (created.pickupOrderId) {
+            setReviewedPickupOrders((prev) => ({
+              ...prev,
+              [created.pickupOrderId as string]: created.overallRating,
+            }));
+          } else {
+            fetchReviewedMap();
+          }
+        }}
       />
     </div>
   );

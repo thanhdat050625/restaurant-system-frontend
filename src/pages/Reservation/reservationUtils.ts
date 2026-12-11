@@ -24,6 +24,46 @@ export const formatReservationDate = (date: string) => {
   return label.charAt(0).toUpperCase() + label.slice(1);
 };
 
+/** Tính giờ dự kiến kết thúc (HH:mm) từ giờ đặt và thời lượng ca (mặc định 90 phút) */
+export const getEstimatedEndTime = (
+  reservationTime?: string | null,
+  slotDurationMinutes?: number | null,
+  estimatedEndTime?: string | null,
+): string => {
+  if (estimatedEndTime && /^\d{2}:\d{2}$/.test(estimatedEndTime)) {
+    return estimatedEndTime;
+  }
+  if (!reservationTime || !reservationTime.includes(':')) {
+    return '--:--';
+  }
+  const [hoursStr, minutesStr] = reservationTime.split(':');
+  const hours = Number(hoursStr);
+  const minutes = Number(minutesStr);
+  if (Number.isNaN(hours) || Number.isNaN(minutes)) {
+    return '--:--';
+  }
+  const duration =
+    typeof slotDurationMinutes === 'number' && slotDurationMinutes > 0
+      ? slotDurationMinutes
+      : 90;
+  const totalMinutes = (hours * 60 + minutes + duration) % (24 * 60);
+  const endHours = Math.floor(totalMinutes / 60);
+  const endMinutes = totalMinutes % 60;
+  return `${String(endHours).padStart(2, '0')}:${String(endMinutes).padStart(2, '0')}`;
+};
+
+/** Trả về nhãn ngày ngắn (DD/MM) nếu reservationDate khác ngày hôm nay (giờ địa phương) */
+export const getNonTodayReservationDateLabel = (reservationDate?: string | null): string | null => {
+  if (!reservationDate) return null;
+  const datePart = String(reservationDate).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart)) return null;
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  if (datePart === todayStr) return null;
+  const [, month, day] = datePart.split('-');
+  return `${day}/${month}`;
+};
+
 /** Danh sách bàn đã gán cho đơn đặt bàn (hỗ trợ cả đơn nhiều bàn lẫn đơn cũ 1 bàn) */
 export const getReservationTablesList = (
   reservation?: IReservation | null,

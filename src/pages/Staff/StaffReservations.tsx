@@ -31,6 +31,7 @@ import TableQRModal, { TableQRTarget } from '../../components/table/TableQRModal
 import {
   buildTableQrTarget,
   formatReservationTablesText,
+  getEstimatedEndTime,
   getReservationDisplayFoodInfo,
   getReservationTablesList,
 } from '../Reservation/reservationUtils';
@@ -565,7 +566,10 @@ export const StaffReservations: React.FC = () => {
                       <span className="font-mono font-bold text-sm text-primary">#{res.reservationCode}</span>
                       <div className="flex items-center gap-1.5 text-base font-extrabold text-gray-800 dark:text-gray-100 mt-0.5">
                         <Clock size={15} className="text-amber-500 shrink-0" />
-                        <span>{res.reservationTime}</span>
+                        <span>
+                          {res.reservationTime} –{' '}
+                          {getEstimatedEndTime(res.reservationTime, res.slotDurationMinutes)}
+                        </span>
                         <span className="text-xs font-normal text-gray-500 dark:text-gray-400">
                           ({res.reservationDate.split('T')[0]})
                         </span>
