@@ -49,14 +49,12 @@ export const useTableHold = (selectionKey: string) => {
 
   const holdTable = useCallback(
     (table: ITable, slot: ITableSlot, expiresAt: number) => {
-      setHolds((prev) => {
-        const next = [
-          ...prev.filter((h) => h.table.id !== table.id).map((h) => ({ ...h, expiresAt })),
-          { table, slot, selectionKey, expiresAt },
-        ];
-        holdsRef.current = next;
-        return next;
-      });
+      const next = [
+        ...holdsRef.current.filter((h) => h.table.id !== table.id).map((h) => ({ ...h, expiresAt })),
+        { table, slot, selectionKey, expiresAt },
+      ];
+      holdsRef.current = next;
+      setHolds(next);
     },
     [selectionKey],
   );
