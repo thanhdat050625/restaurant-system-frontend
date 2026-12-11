@@ -4,7 +4,9 @@ import Select from '../../components/ui/Select';
 import PageWrapper from '../../layouts/PageWrapper';
 import PageHero from '../../components/ui/PageHero';
 import { branchService } from '../../services/admin/branchService';
+import { reviewService } from '../../services/reviewService';
 import { IBranch, IProvince, IWard } from '../../types/admin/branch.type';
+import { IBranchRatingSummary } from '../../types/review.type';
 import { BranchCard } from './BranchCard';
 import { BranchDetailModal } from './BranchDetailModal';
 
@@ -26,6 +28,14 @@ export const BranchesPage: React.FC = () => {
 
   const [selectedBranch, setSelectedBranch] = useState<IBranch | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [ratingSummaries, setRatingSummaries] = useState<Record<string, IBranchRatingSummary>>({});
+
+  useEffect(() => {
+    reviewService
+      .getBranchSummaries()
+      .then((map) => setRatingSummaries(map || {}))
+      .catch(() => setRatingSummaries({}));
+  }, []);
 
   // Load provinces on mount
   useEffect(() => {
@@ -305,7 +315,12 @@ export const BranchesPage: React.FC = () => {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {branches.map((branch) => (
-                  <BranchCard key={branch.id} branch={branch} onSelectDetail={handleOpenDetail} />
+                  <BranchCard
+                    key={branch.id}
+                    branch={branch}
+                    ratingSummary={ratingSummaries[branch.id]}
+                    onSelectDetail={handleOpenDetail}
+                  />
                 ))}
               </div>
             </div>

@@ -32,6 +32,8 @@ const Topbar: React.FC<TopbarProps> = ({ onOpenMobileMenu }) => {
         return 'Quản lý Đơn Mang Về';
       case '/admin/operating-hours':
         return 'Quản lý Giờ & Sức chứa';
+      case '/admin/reviews':
+        return 'Quản lý Đánh giá Khách hàng';
       case '/kitchen':
         return 'Màn hình Bếp';
       default:
