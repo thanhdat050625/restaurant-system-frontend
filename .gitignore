@@ -26,6 +26,7 @@ jspm_packages/
 # Vite output
 dist
 dist-ssr
+coverage
 *.local
 
 # Optional npm cache directory
