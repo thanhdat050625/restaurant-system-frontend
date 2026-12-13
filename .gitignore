@@ -27,6 +27,9 @@ jspm_packages/
 dist
 dist-ssr
 coverage
+playwright-report
+test-results
+playwright/.cache
 *.local
 
 # Optional npm cache directory
