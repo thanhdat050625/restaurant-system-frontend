@@ -1,4 +1,5 @@
 import apiClient from '../api';
+import { invalidateCacheByPrefix } from '../../utils/requestCache';
 import { MenuItem, CreateMenuItemInput, UpdateMenuItemInput, QueryMenuItemsParams } from '../../types/menuItem.type';
 
 export const menuItemService = {
@@ -17,15 +18,21 @@ export const menuItemService = {
     return apiClient.get<MenuItem>(`/menu-items/${id}`);
   },
 
-  create: (data: CreateMenuItemInput) => {
-    return apiClient.post<MenuItem>('/menu-items', data);
+  create: async (data: CreateMenuItemInput) => {
+    const res = await apiClient.post<MenuItem>('/menu-items', data);
+    invalidateCacheByPrefix('menu-items:');
+    return res;
   },
 
-  update: (id: string, data: UpdateMenuItemInput) => {
-    return apiClient.patch<MenuItem>(`/menu-items/${id}`, data);
+  update: async (id: string, data: UpdateMenuItemInput) => {
+    const res = await apiClient.patch<MenuItem>(`/menu-items/${id}`, data);
+    invalidateCacheByPrefix('menu-items:');
+    return res;
   },
 
-  delete: (id: string) => {
-    return apiClient.delete<MenuItem>(`/menu-items/${id}`);
+  delete: async (id: string) => {
+    const res = await apiClient.delete<MenuItem>(`/menu-items/${id}`);
+    invalidateCacheByPrefix('menu-items:');
+    return res;
   },
 };

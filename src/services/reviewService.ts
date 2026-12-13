@@ -1,4 +1,5 @@
 import apiClient from './api';
+import { cachedRequest, invalidateCacheByPrefix } from '../utils/requestCache';
 import {
   CreateReviewPayload,
   IAdminReviewsResponse,
@@ -21,9 +22,12 @@ const unwrapData = <T>(res: unknown): T => {
   return res as T;
 };
 
+const REVIEW_SUMMARY_CACHE_TTL_MS = 45_000;
+
 export const reviewService = {
   async createReview(payload: CreateReviewPayload): Promise<IReview> {
     const res = await apiClient.post('/reviews', payload);
+    invalidateCacheByPrefix('reviews:');
     return unwrapData<IReview>(res);
   },
 
@@ -33,7 +37,9 @@ export const reviewService = {
   },
 
   async getBranchSummaries(): Promise<Record<string, IBranchRatingSummary>> {
-    const res = await apiClient.get('/reviews/branch-summaries');
+    const res = await cachedRequest('reviews:branch-summaries', REVIEW_SUMMARY_CACHE_TTL_MS, () =>
+      apiClient.get('/reviews/branch-summaries'),
+    );
     return unwrapData<Record<string, IBranchRatingSummary>>(res) || {};
   },
 
@@ -52,11 +58,13 @@ export const reviewService = {
 
   async moderateReview(id: string, payload: ModerateReviewPayload): Promise<IReview> {
     const res = await apiClient.patch(`/reviews/admin/${id}`, payload);
+    invalidateCacheByPrefix('reviews:');
     return unwrapData<IReview>(res);
   },
 
   async deleteReview(id: string): Promise<{ deletedId: string }> {
     const res = await apiClient.delete(`/reviews/admin/${id}`);
+    invalidateCacheByPrefix('reviews:');
     return unwrapData<{ deletedId: string }>(res);
   },
 };

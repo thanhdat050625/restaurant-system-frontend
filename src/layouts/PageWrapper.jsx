@@ -1,9 +1,8 @@
 import { motion as Motion } from 'framer-motion';
 
 const pageVariants = {
-  initial: { opacity: 0, y: 20 },
+  initial: { opacity: 0, y: 6 },
   animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -20 },
 };
 
 const PageWrapper = ({ children, className = '' }) => {
@@ -12,8 +11,7 @@ const PageWrapper = ({ children, className = '' }) => {
       variants={pageVariants}
       initial="initial"
       animate="animate"
-      exit="exit"
-      transition={{ duration: 0.4, ease: 'easeOut' }}
+      transition={{ duration: 0.12, ease: 'easeOut' }}
       className={`min-h-screen ${className}`}
     >
       {children}
