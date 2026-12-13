@@ -1,6 +1,5 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { AnimatePresence } from 'framer-motion';
 import { Toaster } from 'react-hot-toast';
 import { CartProvider } from './features/menu/CartContext';
 import { AuthProvider, useAuth } from './features/auth/AuthContext';
@@ -18,36 +17,57 @@ import KitchenRoute from './components/common/KitchenRoute';
 import StaffRoute from './components/common/StaffRoute';
 import AdminRoute from './components/common/AdminRoute';
 
-const PortalLayoutSelector = lazy(() => import('./components/common/PortalLayoutSelector'));
+const loadPortalLayoutSelector = () => import('./components/common/PortalLayoutSelector');
+const loadMenu = () => import('./pages/Menu/Menu');
+const loadCart = () => import('./pages/Cart/Cart');
+const loadCheckout = () => import('./pages/Checkout/Checkout');
+const loadReservation = () => import('./pages/Reservation/Reservation');
+const loadBranchesPage = () => import('./pages/Branches/BranchesPage');
+const loadLogin = () => import('./pages/Auth/Login');
+const loadRegister = () => import('./pages/Auth/Register');
+const loadForgotPassword = () => import('./pages/Auth/ForgotPassword');
+const loadProfile = () => import('./pages/Profile/Profile');
+const loadOrderTracking = () => import('./pages/OrderTracking/OrderTracking');
+const loadPaymentResult = () => import('./pages/Payment/PaymentResult');
+const loadAbout = () => import('./pages/About/About');
+const loadContact = () => import('./pages/Contact/Contact');
+const loadTableOrderPage = () => import('./pages/DineIn/TableOrderPage');
+const loadKitchenDashboard = () => import('./pages/Kitchen/KitchenDashboard');
+const loadStaffReservations = () =>
+  import('./pages/Staff/StaffReservations').then((mod) => ({ default: mod.StaffReservations }));
+const loadStaffOperatingHours = () => import('./pages/Staff/StaffOperatingHours');
+const loadStaffTableTurnover = () => import('./pages/Staff/StaffTableTurnover');
+const loadStaffPickupOrders = () => import('./pages/Staff/StaffPickupOrders');
+const loadDashboard = () => import('./pages/Admin/Dashboard/Dashboard');
 
-const Menu = lazy(() => import('./pages/Menu/Menu'));
-const Cart = lazy(() => import('./pages/Cart/Cart'));
-const Checkout = lazy(() => import('./pages/Checkout/Checkout'));
-const Reservation = lazy(() => import('./pages/Reservation/Reservation'));
-const BranchesPage = lazy(() => import('./pages/Branches/BranchesPage'));
-const Login = lazy(() => import('./pages/Auth/Login'));
-const Register = lazy(() => import('./pages/Auth/Register'));
-const ForgotPassword = lazy(() => import('./pages/Auth/ForgotPassword'));
-const Profile = lazy(() => import('./pages/Profile/Profile'));
-const OrderTracking = lazy(() => import('./pages/OrderTracking/OrderTracking'));
-const PaymentResult = lazy(() => import('./pages/Payment/PaymentResult'));
-const About = lazy(() => import('./pages/About/About'));
-const Contact = lazy(() => import('./pages/Contact/Contact'));
-const TableOrderPage = lazy(() => import('./pages/DineIn/TableOrderPage'));
+const PortalLayoutSelector = lazy(loadPortalLayoutSelector);
+
+const Menu = lazy(loadMenu);
+const Cart = lazy(loadCart);
+const Checkout = lazy(loadCheckout);
+const Reservation = lazy(loadReservation);
+const BranchesPage = lazy(loadBranchesPage);
+const Login = lazy(loadLogin);
+const Register = lazy(loadRegister);
+const ForgotPassword = lazy(loadForgotPassword);
+const Profile = lazy(loadProfile);
+const OrderTracking = lazy(loadOrderTracking);
+const PaymentResult = lazy(loadPaymentResult);
+const About = lazy(loadAbout);
+const Contact = lazy(loadContact);
+const TableOrderPage = lazy(loadTableOrderPage);
 
 // Kitchen lazy routes
-const KitchenDashboard = lazy(() => import('./pages/Kitchen/KitchenDashboard'));
+const KitchenDashboard = lazy(loadKitchenDashboard);
 
 // Staff lazy routes
-const StaffReservations = lazy(() =>
-  import('./pages/Staff/StaffReservations').then((mod) => ({ default: mod.StaffReservations })),
-);
-const StaffOperatingHours = lazy(() => import('./pages/Staff/StaffOperatingHours'));
-const StaffTableTurnover = lazy(() => import('./pages/Staff/StaffTableTurnover'));
-const StaffPickupOrders = lazy(() => import('./pages/Staff/StaffPickupOrders'));
+const StaffReservations = lazy(loadStaffReservations);
+const StaffOperatingHours = lazy(loadStaffOperatingHours);
+const StaffTableTurnover = lazy(loadStaffTableTurnover);
+const StaffPickupOrders = lazy(loadStaffPickupOrders);
 
 // Admin lazy routes
-const Dashboard = lazy(() => import('./pages/Admin/Dashboard/Dashboard'));
+const Dashboard = lazy(loadDashboard);
 const Branches = lazy(() => import('./pages/Admin/Branches/Branches'));
 const Staff = lazy(() => import('./pages/Admin/Staff/Staff'));
 const TableTypes = lazy(() => import('./pages/Admin/TableTypes/TableTypes'));
@@ -101,13 +121,40 @@ const Layout = () => {
     location.pathname.startsWith('/table-order');
   const showLayout = !noLayoutPages.includes(location.pathname) && !isDashboardRoute;
 
+  useEffect(() => {
+    const path = location.pathname;
+    if (path.startsWith('/menu')) void loadMenu();
+    else if (path.startsWith('/branches')) void loadBranchesPage();
+    else if (path.startsWith('/reservation')) void loadReservation();
+    else if (path.startsWith('/profile')) void loadProfile();
+    else if (path.startsWith('/admin')) {
+      void loadPortalLayoutSelector();
+      if (path === '/admin' || path === '/admin/') void loadDashboard();
+    } else if (path.startsWith('/staff')) {
+      void loadPortalLayoutSelector();
+      void loadStaffReservations();
+    } else if (path.startsWith('/kitchen')) {
+      void loadPortalLayoutSelector();
+      void loadKitchenDashboard();
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
+    // Tải trước nhẹ các trang khách truy cập nhiều khi trình duyệt rảnh để chuyển trang mượt hơn
+    const timer = window.setTimeout(() => {
+      void loadMenu();
+      void loadBranchesPage();
+      void loadReservation();
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
     <>
       <ScrollToTop />
       {showLayout && <Header />}
-      <AnimatePresence mode="wait">
-        <Suspense fallback={<PageLoader />}>
-          <Routes>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
             <Route path="/" element={<Home />} />
           <Route path="/menu" element={<Menu />} />
           <Route path="/menu/:categorySlug" element={<Menu />} />
@@ -171,7 +218,6 @@ const Layout = () => {
           </Route>
           </Routes>
         </Suspense>
-      </AnimatePresence>
       {showLayout && <Footer />}
     </>
   );

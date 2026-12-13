@@ -1,4 +1,5 @@
 import apiClient from '../api';
+import { cachedRequest, invalidateCacheByPrefix } from '../../utils/requestCache';
 import { ApiResponse } from '../../types/api-response.type';
 import { IBranch, QueryBranchParams } from '../../types/admin/branch.type';
 import {
@@ -7,33 +8,51 @@ import {
   IBranchCapacityStats,
 } from '../../types/admin/branch-operating-hours.type';
 
+const BRANCH_CACHE_TTL_MS = 45_000;
+const LOCATION_CACHE_TTL_MS = 5 * 60_000;
+
 export const branchService = {
   getBranches: async (params?: QueryBranchParams): Promise<ApiResponse<IBranch[]>> => {
-    return await apiClient.get('/restaurants/branches', { params });
+    const key = `branches:${JSON.stringify(params ?? {})}`;
+    return cachedRequest(key, BRANCH_CACHE_TTL_MS, () =>
+      apiClient.get('/restaurants/branches', { params }),
+    );
   },
 
   getBranchById: async (id: string): Promise<ApiResponse<IBranch>> => {
-    return await apiClient.get(`/restaurants/branches/${id}`);
+    return cachedRequest(`branches:id:${id}`, BRANCH_CACHE_TTL_MS, () =>
+      apiClient.get(`/restaurants/branches/${id}`),
+    );
   },
 
   createBranch: async (data: Partial<IBranch>): Promise<ApiResponse<IBranch>> => {
-    return await apiClient.post('/restaurants/branches', data);
+    const res = await apiClient.post('/restaurants/branches', data);
+    invalidateCacheByPrefix('branches:');
+    return res;
   },
 
   updateBranch: async (id: string, data: Partial<IBranch>): Promise<ApiResponse<IBranch>> => {
-    return await apiClient.patch(`/restaurants/branches/${id}`, data);
+    const res = await apiClient.patch(`/restaurants/branches/${id}`, data);
+    invalidateCacheByPrefix('branches:');
+    return res;
   },
 
   deleteBranch: async (id: string): Promise<ApiResponse<null>> => {
-    return await apiClient.delete(`/restaurants/branches/${id}`);
+    const res = await apiClient.delete(`/restaurants/branches/${id}`);
+    invalidateCacheByPrefix('branches:');
+    return res;
   },
 
   getProvinces: async (): Promise<ApiResponse<any>> => {
-    return await apiClient.get('/restaurants/branches/locations/provinces');
+    return cachedRequest('locations:provinces', LOCATION_CACHE_TTL_MS, () =>
+      apiClient.get('/restaurants/branches/locations/provinces'),
+    );
   },
 
   getWardsByProvince: async (code: string): Promise<ApiResponse<any>> => {
-    return await apiClient.get(`/restaurants/branches/locations/provinces/${code}/wards`);
+    return cachedRequest(`locations:wards:${code}`, LOCATION_CACHE_TTL_MS, () =>
+      apiClient.get(`/restaurants/branches/locations/provinces/${code}/wards`),
+    );
   },
 
   getOperatingHours: async (branchId: string): Promise<ApiResponse<IBranchOperatingHours>> => {

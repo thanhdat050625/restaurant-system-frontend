@@ -1,4 +1,5 @@
 import apiClient from './api';
+import { cachedRequest } from '../utils/requestCache';
 import { ApiResponse, PaginationMeta } from '../types/api-response.type';
 import { MenuCategory } from '../types/menuCategory.type';
 import { MenuItem } from '../types/menuItem.type';
@@ -65,15 +66,22 @@ const extractBranchMenuPayload = (
   };
 };
 
+const CATALOG_CACHE_TTL_MS = 45_000;
+
 export const publicMenuService = {
   /**
    * Lấy danh sách danh mục món ăn chuỗi đang hoạt động
    */
   getCategories: async (): Promise<MenuCategory[]> => {
     try {
-      const response = await apiClient.get<ApiResponse<MenuCategory[]>>('/menu-categories', {
-        params: { includeInactive: false, limit: 100 },
-      });
+      const response = await cachedRequest(
+        'menu-categories:public',
+        CATALOG_CACHE_TTL_MS,
+        () =>
+          apiClient.get<ApiResponse<MenuCategory[]>>('/menu-categories', {
+            params: { includeInactive: false, limit: 100 },
+          }),
+      );
       return extractList<MenuCategory>(response);
     } catch (error) {
       console.error('Failed to fetch menu categories:', error);
@@ -86,16 +94,19 @@ export const publicMenuService = {
    */
   getMenuItems: async (params?: IQueryMenuItemsPublic): Promise<MenuItem[]> => {
     try {
-      const response = await apiClient.get<ApiResponse<MenuItem[]>>('/menu-items', {
-        params: {
-          includeInactive: false,
-          limit: params?.limit ?? 100,
-          page: params?.page ?? 1,
-          categoryId: params?.categoryId,
-          search: params?.search,
-          isFeatured: params?.isFeatured,
-        },
-      });
+      const queryParams = {
+        includeInactive: false,
+        limit: params?.limit ?? 100,
+        page: params?.page ?? 1,
+        categoryId: params?.categoryId,
+        search: params?.search,
+        isFeatured: params?.isFeatured,
+      };
+      const response = await cachedRequest(
+        `menu-items:public:${JSON.stringify(queryParams)}`,
+        CATALOG_CACHE_TTL_MS,
+        () => apiClient.get<ApiResponse<MenuItem[]>>('/menu-items', { params: queryParams }),
+      );
       return extractList<MenuItem>(response);
     } catch (error) {
       console.error('Failed to fetch menu items:', error);

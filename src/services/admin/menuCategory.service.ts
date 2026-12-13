@@ -1,4 +1,5 @@
 import apiClient from '../api';
+import { invalidateCacheByPrefix } from '../../utils/requestCache';
 import { ApiResponse } from '../../types/api-response.type';
 import {
   MenuCategory,
@@ -22,15 +23,21 @@ export const menuCategoryService = {
     return apiClient.get(`/menu-categories/${id}`);
   },
 
-  create: (data: CreateMenuCategoryInput): Promise<ApiResponse<MenuCategory>> => {
-    return apiClient.post('/menu-categories', data);
+  create: async (data: CreateMenuCategoryInput): Promise<ApiResponse<MenuCategory>> => {
+    const res = await apiClient.post('/menu-categories', data);
+    invalidateCacheByPrefix('menu-categories:');
+    return res;
   },
 
-  update: (id: string, data: UpdateMenuCategoryInput): Promise<ApiResponse<MenuCategory>> => {
-    return apiClient.patch(`/menu-categories/${id}`, data);
+  update: async (id: string, data: UpdateMenuCategoryInput): Promise<ApiResponse<MenuCategory>> => {
+    const res = await apiClient.patch(`/menu-categories/${id}`, data);
+    invalidateCacheByPrefix('menu-categories:');
+    return res;
   },
 
-  delete: (id: string): Promise<ApiResponse<MenuCategory>> => {
-    return apiClient.delete(`/menu-categories/${id}`);
+  delete: async (id: string): Promise<ApiResponse<MenuCategory>> => {
+    const res = await apiClient.delete(`/menu-categories/${id}`);
+    invalidateCacheByPrefix('menu-categories:');
+    return res;
   },
 };
