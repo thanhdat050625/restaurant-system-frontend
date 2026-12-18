@@ -29,6 +29,9 @@ jobs:
       - name: Run linter
         run: npm run lint
 
+      - name: Run code duplication check
+        run: npm run dup
+
   test:
     name: Test & Coverage
     runs-on: ubuntu-latest
@@ -56,6 +59,27 @@ jobs:
           path: coverage/
           retention-days: 14
 
+  sonar:
+    name: Sonar
+    needs: [test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download coverage report artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-coverage-report
+          path: coverage/
+
+      - name: SonarCloud Scan
+        uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
   security:
     name: Security & Secret Scan
     runs-on: ubuntu-latest
@@ -65,19 +89,28 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Secret scan with Gitleaks
+      - name: Cache Gitleaks binary
+        id: gitleaks-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/bin/gitleaks
+          key: gitleaks-8.21.2-linux-x64
+
+      - name: Install Gitleaks
+        if: steps.gitleaks-cache.outputs.cache-hit != 'true'
         run: |
-          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar -xz -C /tmp gitleaks
-          /tmp/gitleaks detect --source . --verbose --redact
+          mkdir -p ~/.local/bin
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar -xz -C ~/.local/bin gitleaks
+          chmod +x ~/.local/bin/gitleaks
+
+      - name: Secret scan with Gitleaks
+        run: ~/.local/bin/gitleaks detect --source . --verbose --redact
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
 
       - name: Generate npm audit JSON report
         run: npm audit --omit=dev --json > npm-audit-report.json || true
@@ -145,8 +178,26 @@ jobs:
           name: frontend-dist-e2e
           path: dist/
 
-      - name: Install Playwright Chromium
+      - name: Resolve Playwright version
+        id: pw-version
+        run: |
+          VERSION=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright Chromium
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
+
+      - name: Install Playwright Chromium with OS deps (cache miss)
+        if: steps.pw-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+
+      - name: Install Playwright OS deps only (cache hit)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
 
       - name: Run Playwright E2E tests
         run: npx playwright test
