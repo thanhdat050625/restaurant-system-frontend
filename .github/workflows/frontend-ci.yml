@@ -94,7 +94,7 @@ jobs:
         run: npm audit --omit=dev --audit-level=critical
 
   build:
-    name: CI (Lint & Build)
+    name: Build
     needs: [lint, test, security]
     runs-on: ubuntu-latest
     steps:
