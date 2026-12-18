@@ -1,26 +1,21 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
-import { ShoppingCart, Menu, X, Sun, Moon, User, LogOut, ChevronDown, Shield, Calendar, ChefHat } from 'lucide-react';
+import { ShoppingCart, Menu, X, Sun, Moon, User, LogOut, ChevronDown, Shield, Calendar, ChefHat, AlertCircle, RefreshCw } from 'lucide-react';
 import { useCart } from '../features/menu/CartContext';
 import { useAuth } from '../features/auth/AuthContext';
 import { useTheme } from '../hooks/ThemeContext';
-import { categories as fallbackCategories } from '../assets/data/categoryData';
 import { publicMenuService } from '../services/publicMenuService';
+import { toMenuSlug } from '../pages/Menu/menuHelpers';
 import NotificationBell from '../components/common/NotificationBell';
 import SafeImage from '../components/common/SafeImage';
 
-const toSlug = (str) => {
-  if (!str) return '';
-  return str
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[đĐ]/g, 'd')
-    .replace(/[^a-z0-9\s-]/g, '')
-    .trim()
-    .replace(/\s+/g, '-');
+const getCategoryLoadErrorMessage = (error) => {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  return 'Không thể tải danh mục thực đơn. Vui lòng thử lại.';
 };
 
 const Header = () => {
@@ -31,33 +26,52 @@ const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuPath, setMobileMenuPath] = useState(null);
   const [userMenuPath, setUserMenuPath] = useState(null);
-  const [categoriesList, setCategoriesList] = useState(fallbackCategories);
-  const [hoveredCat, setHoveredCat] = useState(fallbackCategories[0] || null);
+  const [categoriesList, setCategoriesList] = useState([]);
+  const [categoriesStatus, setCategoriesStatus] = useState('loading');
+  const [categoriesError, setCategoriesError] = useState(null);
+  const [hoveredCat, setHoveredCat] = useState(null);
 
   const isMobileMenuOpen = mobileMenuPath === currentRouteKey;
   const isUserMenuOpen = userMenuPath === currentRouteKey;
 
-  useEffect(() => {
-    const fetchCats = async () => {
-      try {
-        const data = await publicMenuService.getCategories();
-        if (data && data.length > 0) {
-          const formatted = data.map((cat, idx) => ({
-            id: cat.id,
-            name: cat.name,
-            slug: cat.name ? toSlug(cat.name) : cat.id,
-            image: cat.imageUrl || fallbackCategories[idx % fallbackCategories.length]?.image || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=500',
-            itemCount: cat.items?.length || 8,
-          }));
-          setCategoriesList(formatted);
-          setHoveredCat(formatted[0]);
-        }
-      } catch (err) {
-        console.warn('Error fetching header categories:', err);
-      }
-    };
-    fetchCats();
+  const fetchCategories = useCallback(async () => {
+    setCategoriesStatus('loading');
+    setCategoriesError(null);
+    try {
+      const data = await publicMenuService.getCategories();
+      const sorted = [...data]
+        .filter((cat) => cat && cat.isActive !== false)
+        .sort((a, b) => {
+          const orderA = typeof a.order === 'number' ? a.order : 0;
+          const orderB = typeof b.order === 'number' ? b.order : 0;
+          return orderA - orderB;
+        });
+
+      const formatted = sorted.map((cat) => {
+        const slug = toMenuSlug(cat.name);
+        return {
+          id: cat.id,
+          name: cat.name,
+          description: typeof cat.description === 'string' ? cat.description : '',
+          slug: slug ? slug : cat.id,
+          imageUrl: cat.imageUrl,
+        };
+      });
+
+      setCategoriesList(formatted);
+      setHoveredCat(formatted.length > 0 ? formatted[0] : null);
+      setCategoriesStatus('success');
+    } catch (err) {
+      setCategoriesList([]);
+      setHoveredCat(null);
+      setCategoriesError(getCategoryLoadErrorMessage(err));
+      setCategoriesStatus('error');
+    }
   }, []);
+
+  useEffect(() => {
+    void fetchCategories();
+  }, [fetchCategories]);
   const { totalItems } = useCart();
   const { user, isAuthenticated, isCheckingAuth, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
@@ -161,76 +175,120 @@ const Header = () => {
                           Danh mục
                         </div>
 
-                        <div className="flex">
-                          {/* Left — category list */}
-                          <div className="flex-1 py-2">
-                            {categoriesList.map(cat => (
-                              <Link
-                                key={cat.id}
-                                to={`/menu/${cat.slug}`}
-                                onMouseEnter={() => setHoveredCat(cat)}
-                                className={`group/item flex items-center justify-between px-5 py-2.5 transition-all duration-200 ${
-                                  isSolidHeader
-                                    ? 'hover:bg-primary/5 dark:hover:bg-primary/10'
-                                    : 'hover:bg-white/8'
-                                }`}
-                              >
-                                <div>
-                                  <p className={`text-sm font-medium transition-colors duration-200 ${
+                        {categoriesStatus === 'loading' ? (
+                          <div className="px-5 py-8 text-center">
+                            <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                            <p className={`text-xs ${isSolidHeader ? 'text-text-secondary dark:text-white/60' : 'text-white/70'}`}>
+                              Đang tải danh mục...
+                            </p>
+                          </div>
+                        ) : categoriesStatus === 'error' ? (
+                          <div role="alert" className="px-5 py-6 text-center space-y-3">
+                            <AlertCircle size={22} aria-hidden="true" className="mx-auto text-error" />
+                            <p className={`text-xs leading-relaxed ${isSolidHeader ? 'text-text-primary dark:text-white/80' : 'text-white/85'}`}>
+                              {categoriesError}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => void fetchCategories()}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary hover:bg-primary-dark text-white text-xs font-semibold transition-colors cursor-pointer"
+                            >
+                              <RefreshCw size={12} aria-hidden="true" />
+                              Thử lại
+                            </button>
+                          </div>
+                        ) : categoriesList.length === 0 ? (
+                          <div className="px-5 py-6 text-center space-y-2">
+                            <p className={`text-xs ${isSolidHeader ? 'text-text-secondary dark:text-white/60' : 'text-white/70'}`}>
+                              Chưa có danh mục món ăn nào.
+                            </p>
+                            <Link
+                              to="/menu"
+                              className="inline-block text-xs font-semibold text-primary hover:underline"
+                            >
+                              Xem toàn bộ thực đơn →
+                            </Link>
+                          </div>
+                        ) : (
+                          <div className="flex">
+                            {/* Left — category list */}
+                            <div className="flex-1 py-2 max-h-80 overflow-y-auto">
+                              {categoriesList.map(cat => (
+                                <Link
+                                  key={cat.id}
+                                  to={`/menu/${cat.slug}`}
+                                  onMouseEnter={() => setHoveredCat(cat)}
+                                  className={`group/item flex items-center justify-between px-5 py-2.5 transition-all duration-200 ${
                                     isSolidHeader
-                                      ? 'text-text-primary dark:text-white/80 group-hover/item:text-primary'
-                                      : 'text-white/80 group-hover/item:text-white'
+                                      ? 'hover:bg-primary/5 dark:hover:bg-primary/10'
+                                      : 'hover:bg-white/8'
+                                  }`}
+                                >
+                                  <div className="min-w-0 pr-2">
+                                    <p className={`text-sm font-medium truncate transition-colors duration-200 ${
+                                      isSolidHeader
+                                        ? 'text-text-primary dark:text-white/80 group-hover/item:text-primary'
+                                        : 'text-white/80 group-hover/item:text-white'
+                                    }`}>
+                                      {cat.name}
+                                    </p>
+                                    {cat.description && (
+                                      <p className="text-xs text-text-light dark:text-white/40 mt-0.5 truncate">
+                                        {cat.description}
+                                      </p>
+                                    )}
+                                  </div>
+                                  <span className={`text-xs opacity-0 -translate-x-2 group-hover/item:opacity-100 group-hover/item:translate-x-0 transition-all duration-200 ${
+                                    isSolidHeader ? 'text-primary' : 'text-white/60'
                                   }`}>
-                                    {cat.name}
-                                  </p>
-                                  <p className="text-xs text-text-light dark:text-white/30 mt-0.5">
-                                    {cat.itemCount} món
-                                  </p>
-                                </div>
-                                <span className={`text-xs opacity-0 -translate-x-2 group-hover/item:opacity-100 group-hover/item:translate-x-0 transition-all duration-200 ${
-                                  isSolidHeader ? 'text-primary' : 'text-white/60'
-                                }`}>
-                                  →
-                                </span>
-                              </Link>
-                            ))}
-                          </div>
-
-                          {/* Right — image preview, updates on category hover */}
-                          <div className={`w-44 shrink-0 border-l ${
-                            isSolidHeader ? 'border-black/5 dark:border-white/5' : 'border-white/10'
-                          }`}>
-                            <div className="relative h-full min-h-[280px] overflow-hidden">
-                              <AnimatePresence mode="wait">
-                                <Motion.img
-                                  key={hoveredCat.id}
-                                  src={hoveredCat.image}
-                                  alt={hoveredCat.name}
-                                  initial={{ opacity: 0, scale: 1.05 }}
-                                  animate={{ opacity: 0.75, scale: 1 }}
-                                  exit={{ opacity: 0, scale: 0.98 }}
-                                  transition={{ duration: 0.25, ease: 'easeOut' }}
-                                  className="absolute inset-0 w-full h-full object-cover"
-                                />
-                              </AnimatePresence>
-                              <div className="absolute inset-0 bg-gradient-to-t from-dark/85 via-dark/20 to-transparent" />
-                              <div className="absolute bottom-4 left-3 right-3">
-                                <AnimatePresence mode="wait">
-                                  <Motion.div
-                                    key={hoveredCat.id + '-text'}
-                                    initial={{ opacity: 0, y: 4 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, y: -4 }}
-                                    transition={{ duration: 0.2 }}
-                                  >
-                                    <p className="text-white text-xs font-semibold">{hoveredCat.name}</p>
-                                    <p className="text-white/60 text-[11px] mt-0.5">{hoveredCat.itemCount} món</p>
-                                  </Motion.div>
-                                </AnimatePresence>
-                              </div>
+                                    →
+                                  </span>
+                                </Link>
+                              ))}
                             </div>
+
+                            {/* Right — image preview, updates on category hover */}
+                            {hoveredCat && (
+                              <div className={`w-44 shrink-0 border-l ${
+                                isSolidHeader ? 'border-black/5 dark:border-white/5' : 'border-white/10'
+                              }`}>
+                                <div className="relative h-full min-h-[240px] overflow-hidden">
+                                  <AnimatePresence mode="wait">
+                                    <Motion.div
+                                      key={hoveredCat.id}
+                                      initial={{ opacity: 0, scale: 1.05 }}
+                                      animate={{ opacity: 0.85, scale: 1 }}
+                                      exit={{ opacity: 0, scale: 0.98 }}
+                                      transition={{ duration: 0.25, ease: 'easeOut' }}
+                                      className="absolute inset-0 w-full h-full"
+                                    >
+                                      <SafeImage
+                                        src={hoveredCat.imageUrl}
+                                        alt={hoveredCat.name}
+                                        fallbackType="category"
+                                        className="w-full h-full object-cover"
+                                      />
+                                    </Motion.div>
+                                  </AnimatePresence>
+                                  <div className="absolute inset-0 bg-gradient-to-t from-dark/85 via-dark/20 to-transparent" />
+                                  <div className="absolute bottom-4 left-3 right-3">
+                                    <AnimatePresence mode="wait">
+                                      <Motion.div
+                                        key={`${hoveredCat.id}-text`}
+                                        initial={{ opacity: 0, y: 4 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -4 }}
+                                        transition={{ duration: 0.2 }}
+                                      >
+                                        <p className="text-white text-xs font-semibold">{hoveredCat.name}</p>
+                                      </Motion.div>
+                                    </AnimatePresence>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
                           </div>
-                        </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -271,14 +329,16 @@ const Header = () => {
           <div className="flex items-center gap-3">
             {/* Theme toggle */}
             <button
+              type="button"
               onClick={toggleTheme}
+              aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
               className={`p-2 rounded-full transition-all duration-300 hover:scale-110 ${
                 isSolidHeader
                   ? 'text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card'
                   : 'text-white hover:bg-white/10'
               }`}
             >
-              {isDark ? <Sun size={20} /> : <Moon size={20} />}
+              {isDark ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
             </button>
 
             {/* Cart */}
@@ -383,14 +443,17 @@ const Header = () => {
 
             {/* Mobile menu toggle */}
             <button
+              type="button"
               onClick={() => setMobileMenuPath(isMobileMenuOpen ? null : currentRouteKey)}
+              aria-label={isMobileMenuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
+              aria-expanded={isMobileMenuOpen}
               className={`lg:hidden p-2 rounded-full transition-all duration-300 ${
                 isSolidHeader
                   ? 'text-text-primary dark:text-white'
                   : 'text-white'
               }`}
             >
-              {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+              {isMobileMenuOpen ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
             </button>
           </div>
         </div>
