@@ -171,7 +171,7 @@ export const ProfileReservationsTab: React.FC = () => {
         .filter((id): id is string => Boolean(id)),
     ),
   )
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
     .join(',');
 
   // Tham gia room table:${tableId} cho các đơn đang ngồi tại bàn để nhận cập nhật gọi món / hóa đơn realtime
