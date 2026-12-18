@@ -1,14 +1,13 @@
-import { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import axios from 'axios';
 import { motion as Motion } from 'framer-motion';
 import {
-  Phone,
   User,
   Clock,
   Banknote,
   CheckCircle2,
   Building2,
-  Calendar,
   AlertCircle,
   ShoppingBag,
   ArrowLeft,
@@ -22,34 +21,51 @@ import { useAuth } from '../../features/auth/AuthContext';
 import { formatPrice } from '../../utils/helpers';
 import { branchService } from '../../services/admin/branchService';
 import { pickupOrderService } from '../../services/pickupOrderService';
+import { IBranch } from '../../types/admin/branch.type';
+import { ICreatePickupOrderRequest, IPickupOrder } from '../../types/pickup-order.type';
 import { Select } from '../../components/ui/Select';
 
-const toLocalDateString = (d) => {
+type CheckoutPaymentMethod = 'COD' | 'MOMO' | 'SEPAY';
+
+interface CheckoutFormState {
+  name: string;
+  phone: string;
+  email: string;
+  notes: string;
+}
+
+const toLocalDateString = (d: Date): string => {
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${d.getFullYear()}-${month}-${day}`;
 };
 
-const Checkout = () => {
+const getBranchDescription = (branch: IBranch): string | undefined => {
+  if (branch.streetAddress) return branch.streetAddress;
+  if (typeof branch.address === 'string') return branch.address;
+  return branch.address?.detail;
+};
+
+const Checkout: React.FC = () => {
   const navigate = useNavigate();
   const { items, branchId: cartBranchId, subtotal, total, clearCart } = useCart();
   const { user } = useAuth();
 
-  const [branches, setBranches] = useState([]);
-  const [selectedBranchId, setSelectedBranchId] = useState(cartBranchId || '');
-  const [pickupDate, setPickupDate] = useState(toLocalDateString(new Date()));
-  const [pickupTime, setPickupTime] = useState('');
+  const [branches, setBranches] = useState<IBranch[]>([]);
+  const [selectedBranchId, setSelectedBranchId] = useState<string>(cartBranchId ?? '');
+  const [pickupDate, setPickupDate] = useState<string>(toLocalDateString(new Date()));
+  const [pickupTime, setPickupTime] = useState<string>('');
 
-  const [form, setForm] = useState({
-    name: user?.fullName || '',
-    phone: user?.phone || '',
-    email: user?.email || '',
+  const [form, setForm] = useState<CheckoutFormState>({
+    name: user?.fullName ?? '',
+    phone: user?.phone ?? '',
+    email: user?.email ?? '',
     notes: '',
   });
 
-  const [paymentMethod, setPaymentMethod] = useState('COD');
+  const [paymentMethod, setPaymentMethod] = useState<CheckoutPaymentMethod>('COD');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [createdOrder, setCreatedOrder] = useState(null);
+  const [createdOrder, setCreatedOrder] = useState<IPickupOrder | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -64,18 +80,17 @@ const Checkout = () => {
     return () => clearTimeout(timer);
   }, [user]);
 
-  // Load branches
   useEffect(() => {
     const fetchBranches = async () => {
       try {
         const res = await branchService.getBranches({ limit: 100 });
-        const list = Array.isArray(res) ? res : res?.data || [];
+        const list = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
         const activeBranches = list.filter((b) => b.status === 'ACTIVE');
         setBranches(activeBranches);
         setSelectedBranchId((current) => {
           if (current && activeBranches.some((b) => b.id === current)) return current;
           if (cartBranchId && activeBranches.some((b) => b.id === cartBranchId)) return cartBranchId;
-          return activeBranches[0]?.id || '';
+          return activeBranches[0]?.id ?? '';
         });
       } catch {
         setBranches([]);
@@ -84,11 +99,11 @@ const Checkout = () => {
     void fetchBranches();
   }, [cartBranchId]);
 
-  const selectedBranch = useMemo(() => {
-    return branches.find((b) => b.id === selectedBranchId) || null;
-  }, [branches, selectedBranchId]);
+  const selectedBranch = useMemo(
+    () => branches.find((b) => b.id === selectedBranchId) ?? null,
+    [branches, selectedBranchId],
+  );
 
-  // Sinh danh sách khung giờ hẹn lấy hợp lệ theo chi nhánh và ngày đã chọn
   const timeSlots = useMemo(() => {
     if (!selectedBranch) return [];
     const openTime = selectedBranch.openingTime || '08:00';
@@ -102,9 +117,9 @@ const Checkout = () => {
 
     const now = new Date();
     const isToday = pickupDate === toLocalDateString(now);
-    const currentMinutes = now.getHours() * 60 + now.getMinutes() + 20; // Đặt trước 20p
+    const currentMinutes = now.getHours() * 60 + now.getMinutes() + 20;
 
-    const slots = [];
+    const slots: string[] = [];
     for (let m = openMinutes; m <= closeMinutes; m += 30) {
       if (isToday && m < currentMinutes) continue;
       const hStr = String(Math.floor(m / 60)).padStart(2, '0');
@@ -114,7 +129,6 @@ const Checkout = () => {
     return slots;
   }, [selectedBranch, pickupDate]);
 
-  // Tự động chọn slot đầu tiên nếu chưa chọn hoặc slot cũ không hợp lệ
   useEffect(() => {
     if (timeSlots.length > 0 && (!pickupTime || !timeSlots.includes(pickupTime))) {
       const timer = setTimeout(() => {
@@ -122,11 +136,14 @@ const Checkout = () => {
       }, 0);
       return () => clearTimeout(timer);
     }
+    return undefined;
   }, [timeSlots, pickupTime]);
 
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!selectedBranchId) {
       toast.error('Vui lòng chọn chi nhánh ghé lấy món');
@@ -143,14 +160,14 @@ const Checkout = () => {
 
     setIsSubmitting(true);
     try {
-      const payload = {
+      const payload: ICreatePickupOrderRequest = {
         branchId: selectedBranchId,
         pickupDate,
         pickupTime,
         customerName: form.name.trim(),
         customerPhone: form.phone.trim(),
-        customerEmail: form.email?.trim() || undefined,
-        specialNotes: form.notes?.trim() || undefined,
+        customerEmail: form.email.trim() || undefined,
+        specialNotes: form.notes.trim() || undefined,
         paymentProvider: paymentMethod === 'COD' ? undefined : paymentMethod,
         items: items.map((i) => ({
           menuItemId: i.id,
@@ -160,7 +177,7 @@ const Checkout = () => {
       };
 
       const res = await pickupOrderService.createPickupOrder(payload);
-      const order = res?.data || res;
+      const order = res?.data;
       clearCart();
 
       if (order?.payUrl) {
@@ -171,8 +188,11 @@ const Checkout = () => {
 
       setCreatedOrder(order);
       toast.success('Đặt món mang về thành công!');
-    } catch (err) {
-      const msg = err?.response?.data?.message || 'Có lỗi xảy ra khi đặt món mang về.';
+    } catch (err: unknown) {
+      const msg =
+        axios.isAxiosError<{ message?: string }>(err) && err.response?.data?.message
+          ? err.response.data.message
+          : 'Có lỗi xảy ra khi đặt món mang về.';
       toast.error(msg);
     } finally {
       setIsSubmitting(false);
@@ -183,32 +203,47 @@ const Checkout = () => {
     return (
       <PageWrapper>
         <section className="pt-32 pb-20 min-h-screen flex items-center justify-center bg-light dark:bg-dark">
-          <Motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="max-w-md w-full mx-4 bg-white dark:bg-dark-surface p-8 rounded-3xl shadow-card border border-light-border dark:border-dark-border text-center">
+          <Motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="max-w-md w-full mx-4 bg-white dark:bg-dark-surface p-8 rounded-3xl shadow-card border border-light-border dark:border-dark-border text-center"
+          >
             <div className="w-20 h-20 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-5">
               <CheckCircle2 size={44} className="text-success" />
             </div>
-            <h2 className="text-2xl font-bold text-text-primary dark:text-white mb-2">Đặt Món Thành Công!</h2>
+            <h2 className="text-2xl font-bold text-text-primary dark:text-white mb-2">
+              Đặt Món Thành Công!
+            </h2>
             <p className="text-xs text-text-secondary dark:text-text-light mb-4">
-              Mã nhận hàng của bạn là <strong className="font-mono text-primary text-base">{createdOrder.orderCode}</strong>
+              Mã nhận hàng của bạn là{' '}
+              <strong className="font-mono text-primary text-base">{createdOrder.orderCode}</strong>
             </p>
 
             <div className="p-4 bg-light-card dark:bg-dark-card rounded-2xl text-xs space-y-2 text-left mb-6 border border-light-border dark:border-dark-border">
               <p className="text-text-secondary dark:text-text-light">
-                Chi nhánh nhận: <strong className="text-text-primary dark:text-white">{selectedBranch?.name}</strong>
+                Chi nhánh nhận:{' '}
+                <strong className="text-text-primary dark:text-white">{selectedBranch?.name}</strong>
               </p>
               <p className="text-text-secondary dark:text-text-light">
-                Giờ hẹn lấy: <strong className="text-primary">{createdOrder.pickupTime} ({new Date(createdOrder.pickupDate).toLocaleDateString('vi-VN')})</strong>
+                Giờ hẹn lấy:{' '}
+                <strong className="text-primary">
+                  {createdOrder.pickupTime} ({new Date(createdOrder.pickupDate).toLocaleDateString('vi-VN')})
+                </strong>
               </p>
               <p className="text-text-secondary dark:text-text-light">
-                Tổng tiền thanh toán tại quầy: <strong className="text-text-primary dark:text-white">{formatPrice(Number(createdOrder.totalAmount))}</strong>
+                Tổng tiền thanh toán tại quầy:{' '}
+                <strong className="text-text-primary dark:text-white">
+                  {formatPrice(Number(createdOrder.totalAmount))}
+                </strong>
               </p>
             </div>
 
             <button
+              type="button"
               onClick={() => navigate(`/order/${createdOrder.id || createdOrder.orderCode}`)}
               className="w-full py-3.5 bg-primary hover:bg-primary-dark text-white font-bold text-xs rounded-xl transition-all shadow-glow cursor-pointer"
             >
-              Theo dõi tiến trình chế biến & Xem mã QR
+              Theo dõi tiến trình chế biến &amp; Xem mã QR
             </button>
           </Motion.div>
         </section>
@@ -216,7 +251,7 @@ const Checkout = () => {
     );
   }
 
-  if (items.length === 0 && !createdOrder) {
+  if (items.length === 0) {
     navigate('/cart');
     return null;
   }
@@ -242,17 +277,14 @@ const Checkout = () => {
           </div>
 
           <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Form inputs */}
             <div className="lg:col-span-2 space-y-6">
-              {/* Chọn chi nhánh & giờ hẹn */}
               <div className="bg-white dark:bg-dark-surface p-6 rounded-2xl border border-light-border dark:border-dark-border shadow-sm space-y-4">
                 <h2 className="text-base font-bold text-text-primary dark:text-white flex items-center gap-2">
                   <Building2 size={18} className="text-primary" />
-                  <span>Địa Điểm & Khung Giờ Hẹn Lấy</span>
+                  <span>Địa Điểm &amp; Khung Giờ Hẹn Lấy</span>
                 </h2>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {/* Chi nhánh */}
                   <div className="md:col-span-3">
                     <label className="block text-xs font-semibold text-text-secondary dark:text-text-light mb-1.5">
                       Chi nhánh ghé lấy món *
@@ -266,12 +298,11 @@ const Checkout = () => {
                       options={branches.map((b) => ({
                         value: b.id,
                         label: b.name,
-                        description: b.streetAddress || b.address || undefined,
+                        description: getBranchDescription(b),
                       }))}
                     />
                   </div>
 
-                  {/* Ngày hẹn lấy */}
                   <div>
                     <label className="block text-xs font-semibold text-text-secondary dark:text-text-light mb-1.5">
                       Ngày hẹn lấy *
@@ -286,7 +317,6 @@ const Checkout = () => {
                     />
                   </div>
 
-                  {/* Khung giờ hẹn lấy */}
                   <div className="md:col-span-2">
                     <label className="block text-xs font-semibold text-text-secondary dark:text-text-light mb-1.5">
                       Khung giờ hẹn ghé lấy *
@@ -303,17 +333,13 @@ const Checkout = () => {
                         icon={Clock}
                         placeholder="Chọn khung giờ hẹn lấy"
                         aria-label="Khung giờ hẹn ghé lấy"
-                        options={timeSlots.map((slot) => ({
-                          value: slot,
-                          label: slot,
-                        }))}
+                        options={timeSlots.map((slot) => ({ value: slot, label: slot }))}
                       />
                     )}
                   </div>
                 </div>
               </div>
 
-              {/* Thông tin người nhận */}
               <div className="bg-white dark:bg-dark-surface p-6 rounded-2xl border border-light-border dark:border-dark-border shadow-sm space-y-4">
                 <h2 className="text-base font-bold text-text-primary dark:text-white flex items-center gap-2">
                   <User size={18} className="text-primary" />
@@ -381,7 +407,6 @@ const Checkout = () => {
                 </div>
               </div>
 
-              {/* Phương thức thanh toán */}
               <fieldset className="bg-white dark:bg-dark-surface p-6 rounded-2xl border border-light-border dark:border-dark-border shadow-sm space-y-3">
                 <legend className="text-base font-bold text-text-primary dark:text-white flex items-center gap-2 mb-2 px-1">
                   <Banknote size={18} className="text-primary" />
@@ -389,7 +414,6 @@ const Checkout = () => {
                 </legend>
 
                 <div className="space-y-3">
-                  {/* COD */}
                   <label
                     htmlFor="payment-cod"
                     className={`p-4 rounded-xl border flex items-center gap-3.5 cursor-pointer transition-all ${
@@ -420,7 +444,6 @@ const Checkout = () => {
                     </div>
                   </label>
 
-                  {/* MoMo */}
                   <label
                     htmlFor="payment-momo"
                     className={`p-4 rounded-xl border flex items-center gap-3.5 cursor-pointer transition-all ${
@@ -456,7 +479,6 @@ const Checkout = () => {
                     </div>
                   </label>
 
-                  {/* SePay */}
                   <label
                     htmlFor="payment-sepay"
                     className={`p-4 rounded-xl border flex items-center gap-3.5 cursor-pointer transition-all ${
@@ -495,7 +517,6 @@ const Checkout = () => {
               </fieldset>
             </div>
 
-            {/* Order Summary */}
             <div className="lg:col-span-1">
               <div className="sticky top-28 bg-white dark:bg-dark-surface p-6 rounded-2xl shadow-card border border-light-border dark:border-dark-border space-y-4">
                 <h3 className="text-base font-bold text-text-primary dark:text-white flex items-center gap-2">

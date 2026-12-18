@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import axios from 'axios';
 import { motion as Motion } from 'framer-motion';
 import {
   Clock,
@@ -17,6 +18,7 @@ import {
   RotateCcw,
   ExternalLink,
   Loader2,
+  type LucideIcon,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import PageWrapper from '../../layouts/PageWrapper';
@@ -25,8 +27,10 @@ import { formatPrice } from '../../utils/helpers';
 import { pickupOrderService } from '../../services/pickupOrderService';
 import { paymentService } from '../../services/paymentService';
 import { socketService } from '../../services/socketService';
+import { IPickupOrder, PickupOrderStatus } from '../../types/pickup-order.type';
+import { PaymentProvider } from '../../types/payment.type';
 
-const statusStepIndex = {
+const statusStepIndex: Record<PickupOrderStatus, number> = {
   PENDING: 0,
   CONFIRMED: 1,
   PREPARING: 2,
@@ -35,19 +39,32 @@ const statusStepIndex = {
   CANCELLED: -1,
 };
 
-const OrderTracking = () => {
-  const { id } = useParams();
-  const [order, setOrder] = useState(null);
+interface OrderStep {
+  label: string;
+  desc: string;
+  icon: LucideIcon;
+}
+
+const ORDER_STEPS: OrderStep[] = [
+  { label: 'Chờ duyệt', desc: 'Quán đang tiếp nhận', icon: Clock },
+  { label: 'Đã nhận đơn', desc: 'Đã vào hàng chờ', icon: CheckCircle2 },
+  { label: 'Bếp đang làm', desc: 'Đang nấu món', icon: ChefHat },
+  { label: 'Sẵn sàng lấy', desc: 'Mời bạn ghé quầy', icon: PackageCheck },
+  { label: 'Hoàn tất', desc: 'Đã giao thành công', icon: CheckCircle2 },
+];
+
+const OrderTracking: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const [order, setOrder] = useState<IPickupOrder | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [payingProvider, setPayingProvider] = useState(null);
+  const [payingProvider, setPayingProvider] = useState<PaymentProvider | null>(null);
 
   const handleRefresh = useCallback(async () => {
     if (!id) return;
     try {
       const res = await pickupOrderService.getPickupOrderById(id);
-      const data = res?.data || res;
-      setOrder(data);
+      setOrder(res?.data ?? null);
     } catch {
       setError(true);
     }
@@ -60,8 +77,7 @@ const OrderTracking = () => {
       try {
         const res = await pickupOrderService.getPickupOrderById(id);
         if (!isMounted) return;
-        const data = res?.data || res;
-        setOrder(data);
+        setOrder(res?.data ?? null);
       } catch {
         if (!isMounted) return;
         setError(true);
@@ -77,21 +93,24 @@ const OrderTracking = () => {
     };
   }, [id]);
 
-  // Realtime update via socket
+  const orderBranchId = order?.branchId;
+  const orderId = order?.id;
+  const orderCode = order?.orderCode;
+
   useEffect(() => {
-    if (!order?.branchId) return;
+    if (!orderBranchId) return;
 
     socketService.connect();
-    socketService.joinBranch(order.branchId);
+    socketService.joinBranch(orderBranchId);
 
-    const handleStatusChanged = (updated) => {
-      if (updated?.id === order.id || updated?.orderCode === order.orderCode) {
-        setOrder((prev) => ({ ...prev, ...updated }));
+    const handleStatusChanged = (updated?: Partial<IPickupOrder>) => {
+      if (updated && (updated.id === orderId || updated.orderCode === orderCode)) {
+        setOrder((prev) => (prev ? { ...prev, ...updated } : prev));
       }
     };
 
-    const handlePaymentUpdated = (payload) => {
-      if (payload?.pickupOrderId === order.id || payload?.transactionCode) {
+    const handlePaymentUpdated = (payload?: { pickupOrderId?: string; transactionCode?: string }) => {
+      if (payload?.pickupOrderId === orderId || payload?.transactionCode) {
         void handleRefresh();
       }
     };
@@ -102,11 +121,11 @@ const OrderTracking = () => {
     return () => {
       socketService.off('pickupOrder:statusChanged', handleStatusChanged);
       socketService.off('payment:updated', handlePaymentUpdated);
-      socketService.leaveBranch(order.branchId);
+      socketService.leaveBranch(orderBranchId);
     };
-  }, [order?.branchId, order?.id, order?.orderCode, handleRefresh]);
+  }, [orderBranchId, orderId, orderCode, handleRefresh]);
 
-  const handleOnlinePay = async (provider) => {
+  const handleOnlinePay = async (provider: PaymentProvider) => {
     if (!order?.id) return;
     setPayingProvider(provider);
     try {
@@ -115,15 +134,18 @@ const OrderTracking = () => {
         purpose: 'PICKUP_ORDER',
         pickupOrderId: order.id,
       });
-      const data = res?.data || res;
+      const data = res?.data;
       if (data?.payUrl) {
         toast.success('Đang chuyển hướng sang cổng thanh toán...');
         window.location.href = data.payUrl;
       } else {
         toast.error('Không nhận được liên kết thanh toán từ cổng.');
       }
-    } catch (err) {
-      const msg = err?.response?.data?.message || 'Có lỗi xảy ra khi tạo giao dịch thanh toán.';
+    } catch (err: unknown) {
+      const msg =
+        axios.isAxiosError<{ message?: string }>(err) && err.response?.data?.message
+          ? err.response.data.message
+          : 'Có lỗi xảy ra khi tạo giao dịch thanh toán.';
       toast.error(msg);
     } finally {
       setPayingProvider(null);
@@ -134,7 +156,9 @@ const OrderTracking = () => {
     return (
       <PageWrapper>
         <section className="pt-32 pb-20 bg-light dark:bg-dark min-h-screen text-center">
-          <p className="text-xs text-text-secondary dark:text-text-light">Đang tải thông tin đơn hàng...</p>
+          <p className="text-xs text-text-secondary dark:text-text-light">
+            Đang tải thông tin đơn hàng...
+          </p>
         </section>
       </PageWrapper>
     );
@@ -146,7 +170,9 @@ const OrderTracking = () => {
         <section className="pt-32 pb-20 bg-light dark:bg-dark min-h-screen flex items-center justify-center">
           <div className="text-center p-8 bg-white dark:bg-dark-surface rounded-3xl border border-light-border dark:border-dark-border max-w-md">
             <AlertCircle size={44} className="mx-auto text-amber-500 mb-3" />
-            <h2 className="text-xl font-bold text-text-primary dark:text-white mb-2">Không tìm thấy đơn hàng</h2>
+            <h2 className="text-xl font-bold text-text-primary dark:text-white mb-2">
+              Không tìm thấy đơn hàng
+            </h2>
             <p className="text-xs text-text-secondary dark:text-text-light mb-6">
               Đơn hàng không tồn tại hoặc bạn không có quyền truy cập.
             </p>
@@ -166,21 +192,19 @@ const OrderTracking = () => {
   const isCancelled = order.status === 'CANCELLED';
 
   const successfulPayment = Array.isArray(order.payments)
-    ? order.payments.find((p) => p.status === 'SUCCESS')
+    ? order.payments.find((p) => p.status === 'SUCCESS') ?? null
     : null;
   const refundedPayment = Array.isArray(order.payments)
-    ? order.payments.find((p) => p.status === 'REFUNDED')
+    ? order.payments.find((p) => p.status === 'REFUNDED') ?? null
     : null;
-  const isPaid = !!successfulPayment;
-  const isRefunded = !!refundedPayment;
+  const isPaid = Boolean(successfulPayment);
+  const isRefunded = Boolean(refundedPayment);
 
-  const orderSteps = [
-    { label: 'Chờ duyệt', desc: 'Quán đang tiếp nhận', icon: Clock },
-    { label: 'Đã nhận đơn', desc: 'Đã vào hàng chờ', icon: CheckCircle2 },
-    { label: 'Bếp đang làm', desc: 'Đang nấu món', icon: ChefHat },
-    { label: 'Sẵn sàng lấy', desc: 'Mời bạn ghé quầy', icon: PackageCheck },
-    { label: 'Hoàn tất', desc: 'Đã giao thành công', icon: CheckCircle2 },
-  ];
+  const branchAddress =
+    order.branch?.streetAddress ||
+    (typeof order.branch?.address === 'string'
+      ? order.branch.address
+      : order.branch?.address?.detail);
 
   return (
     <PageWrapper>
@@ -195,7 +219,8 @@ const OrderTracking = () => {
             </Link>
 
             <button
-              onClick={handleRefresh}
+              type="button"
+              onClick={() => void handleRefresh()}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl text-xs font-semibold text-text-secondary dark:text-text-light hover:bg-gray-50 transition-colors"
             >
               <RefreshCw size={13} />
@@ -204,7 +229,6 @@ const OrderTracking = () => {
           </div>
 
           <Motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-            {/* Order Header */}
             <div className="bg-white dark:bg-dark-surface p-6 rounded-3xl border border-light-border dark:border-dark-border shadow-sm">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
                 <div>
@@ -220,11 +244,12 @@ const OrderTracking = () => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {/* Payment status badge */}
                   {isPaid && successfulPayment ? (
                     <span className="px-3 py-1.5 rounded-full font-bold text-xs bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-300 flex items-center gap-1.5">
                       <CheckCircle2 size={13} />
-                      <span>Đã thanh toán ({successfulPayment.provider === 'SEPAY' ? 'SePay' : 'MoMo'})</span>
+                      <span>
+                        Đã thanh toán ({successfulPayment.provider === 'SEPAY' ? 'SePay' : 'MoMo'})
+                      </span>
                     </span>
                   ) : isRefunded ? (
                     <span className="px-3 py-1.5 rounded-full font-bold text-xs bg-purple-100 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-300 flex items-center gap-1.5">
@@ -238,7 +263,6 @@ const OrderTracking = () => {
                     </span>
                   )}
 
-                  {/* Order status badge */}
                   <span
                     className={`px-3 py-1.5 rounded-full font-bold text-xs ${
                       isCancelled
@@ -263,14 +287,15 @@ const OrderTracking = () => {
                 </div>
               </div>
 
-              {/* ETA Banner */}
               {!isCancelled && (
                 <div className="bg-gradient-to-r from-primary/10 via-accent/10 to-primary/5 p-4 rounded-2xl flex items-center gap-4 border border-primary/20">
                   <div className="w-12 h-12 bg-primary/20 rounded-2xl flex items-center justify-center shrink-0">
                     <Clock size={24} className="text-primary" />
                   </div>
                   <div>
-                    <p className="text-xs text-text-secondary dark:text-text-light">Khung giờ hẹn ghé lấy món:</p>
+                    <p className="text-xs text-text-secondary dark:text-text-light">
+                      Khung giờ hẹn ghé lấy món:
+                    </p>
                     <p className="text-lg font-extrabold text-primary">
                       {order.pickupTime} — {new Date(order.pickupDate).toLocaleDateString('vi-VN')}
                     </p>
@@ -279,19 +304,20 @@ const OrderTracking = () => {
               )}
             </div>
 
-            {/* Progress Stepper */}
             {!isCancelled && (
               <div className="bg-white dark:bg-dark-surface p-6 rounded-3xl border border-light-border dark:border-dark-border shadow-sm">
-                <h2 className="text-sm font-bold text-text-primary dark:text-white mb-6">Tiến Trình Chế Biến</h2>
+                <h2 className="text-sm font-bold text-text-primary dark:text-white mb-6">
+                  Tiến Trình Chế Biến
+                </h2>
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                  {orderSteps.map((step, idx) => {
+                  {ORDER_STEPS.map((step, idx) => {
                     const isDone = currentStep >= idx;
                     const isCurrent = currentStep === idx;
                     const IconComp = step.icon;
 
                     return (
                       <div
-                        key={idx}
+                        key={step.label}
                         className={`p-3 rounded-2xl border text-center transition-all ${
                           isCurrent
                             ? 'bg-primary/10 border-primary shadow-sm ring-2 ring-primary/20'
@@ -316,7 +342,6 @@ const OrderTracking = () => {
               </div>
             )}
 
-            {/* QR Code Section */}
             <div className="bg-white dark:bg-dark-surface p-6 rounded-3xl border border-light-border dark:border-dark-border shadow-sm text-center space-y-3">
               <h2 className="text-sm font-bold text-text-primary dark:text-white flex items-center justify-center gap-1.5">
                 <QrCode size={18} className="text-primary" />
@@ -340,13 +365,14 @@ const OrderTracking = () => {
               <p className="font-mono font-extrabold text-xl text-primary">{order.orderCode}</p>
             </div>
 
-            {/* Chi nhánh & Danh sách món */}
             <div className="bg-white dark:bg-dark-surface p-6 rounded-3xl border border-light-border dark:border-dark-border shadow-sm space-y-4">
               <div className="flex items-start gap-3 p-3.5 bg-light-card dark:bg-dark-card rounded-2xl">
                 <Building2 size={20} className="text-primary shrink-0 mt-0.5" />
                 <div>
                   <h3 className="text-xs font-bold text-text-primary dark:text-white">{order.branch?.name}</h3>
-                  <p className="text-xs text-text-secondary dark:text-text-light">{order.branch?.streetAddress || order.branch?.address}</p>
+                  {branchAddress && (
+                    <p className="text-xs text-text-secondary dark:text-text-light">{branchAddress}</p>
+                  )}
                   <p className="text-xs text-primary font-mono mt-0.5 flex items-center gap-1">
                     <Phone size={12} /> {order.branch?.phone}
                   </p>
@@ -356,13 +382,15 @@ const OrderTracking = () => {
               <div>
                 <h3 className="text-xs font-bold text-text-primary dark:text-white mb-2">Chi Tiết Món Ăn</h3>
                 <div className="divide-y divide-gray-100 dark:divide-dark-border border border-light-border dark:border-dark-border rounded-2xl overflow-hidden text-xs">
-                  {(order.items || []).map((item) => (
+                  {(order.items ?? []).map((item) => (
                     <div key={item.id} className="p-3 flex justify-between items-center">
                       <div>
                         <p className="font-semibold text-text-primary dark:text-white">
                           {item.quantity}x {item.menuItem?.name}
                         </p>
-                        {item.note && <p className="text-[11px] text-text-secondary italic">"{item.note}"</p>}
+                        {item.note && (
+                          <p className="text-[11px] text-text-secondary italic">&quot;{item.note}&quot;</p>
+                        )}
                       </div>
                       <span className="font-bold text-text-primary dark:text-white">
                         {formatPrice(Number(item.subtotal))}
@@ -374,11 +402,12 @@ const OrderTracking = () => {
 
               <div className="pt-2 flex justify-between items-center text-sm font-bold border-t border-light-border dark:border-dark-border">
                 <span className="text-text-primary dark:text-white">Tổng tiền đơn hàng:</span>
-                <span className="text-xl font-extrabold text-primary">{formatPrice(Number(order.totalAmount))}</span>
+                <span className="text-xl font-extrabold text-primary">
+                  {formatPrice(Number(order.totalAmount))}
+                </span>
               </div>
             </div>
 
-            {/* Thông tin thanh toán */}
             <div className="bg-white dark:bg-dark-surface p-6 rounded-3xl border border-light-border dark:border-dark-border shadow-sm space-y-4">
               <h3 className="text-xs font-bold text-text-primary dark:text-white flex items-center gap-2">
                 <CreditCard size={16} className="text-primary" />
@@ -460,7 +489,7 @@ const OrderTracking = () => {
                     <div className="pt-1 space-y-2">
                       <button
                         type="button"
-                        onClick={() => handleOnlinePay('MOMO')}
+                        onClick={() => void handleOnlinePay('MOMO')}
                         disabled={payingProvider !== null}
                         className="w-full py-3 px-4 bg-[#A50064] hover:bg-[#8F0057] text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                       >
@@ -474,7 +503,7 @@ const OrderTracking = () => {
 
                       <button
                         type="button"
-                        onClick={() => handleOnlinePay('SEPAY')}
+                        onClick={() => void handleOnlinePay('SEPAY')}
                         disabled={payingProvider !== null}
                         className="w-full py-3 px-4 bg-[#0052cc] hover:bg-[#0747a6] text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                       >

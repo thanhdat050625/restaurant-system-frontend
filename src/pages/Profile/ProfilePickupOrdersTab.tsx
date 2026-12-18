@@ -235,7 +235,12 @@ export const ProfilePickupOrdersTab: React.FC = () => {
                   <Building2 size={14} className="text-primary" />
                   <span>{order.branch?.name}</span>
                 </h3>
-                <p className="text-xs text-gray-400">{order.branch?.streetAddress || order.branch?.address}</p>
+                <p className="text-xs text-gray-400">
+                  {order.branch?.streetAddress ||
+                    (typeof order.branch?.address === 'string'
+                      ? order.branch.address
+                      : order.branch?.address?.detail)}
+                </p>
               </div>
 
               <div className="p-3 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 rounded-xl text-xs flex items-center justify-between text-amber-900 dark:text-amber-300">

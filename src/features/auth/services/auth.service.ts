@@ -13,7 +13,7 @@ import type {
 export const requestRegisterOtp = async (
     data: RequestRegisterOtpRequest,
 ) => {
-    return apiClient.post<ApiResponse<any>>(
+    return apiClient.post<ApiResponse<unknown>>(
         '/auth/register/request-otp',
         data,
     );
@@ -40,7 +40,7 @@ export const login = async (
 export const forgotPassword = async (
     data: ForgotPasswordRequest,
 ) => {
-    return apiClient.post<ApiResponse<any>>(
+    return apiClient.post<ApiResponse<unknown>>(
         '/auth/forgot-password',
         data,
     );
@@ -49,7 +49,7 @@ export const forgotPassword = async (
 export const resetPassword = async (
     data: ResetPasswordRequest,
 ) => {
-    return apiClient.post<ApiResponse<any>>(
+    return apiClient.post<ApiResponse<unknown>>(
         '/auth/reset-password',
         data,
     );
@@ -58,12 +58,12 @@ export const resetPassword = async (
 export const resendOtp = async (
     data: ResendOtpRequest,
 ) => {
-    return apiClient.post<ApiResponse<any>>(
+    return apiClient.post<ApiResponse<unknown>>(
         '/auth/resend-otp',
         data,
     );
 };
 
 export const logout = async () => {
-    return apiClient.post<ApiResponse<any>>('/auth/logout');
+    return apiClient.post<ApiResponse<unknown>>('/auth/logout');
 };

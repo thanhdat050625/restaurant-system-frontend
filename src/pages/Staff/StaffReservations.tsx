@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import axios from 'axios';
 import {
   CalendarCheck,
   RefreshCw,
@@ -19,6 +20,7 @@ import {
   ReceiptText,
   Wifi,
   WifiOff,
+  type LucideIcon,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../features/auth/AuthContext';
@@ -43,9 +45,31 @@ import ConfirmModal from '../../components/ui/ConfirmModal';
 
 const QrScannerModal = lazy(() => import('../../components/common/QrScannerModal'));
 
+const getApiError = (err: unknown, fallback: string): string => {
+  if (axios.isAxiosError<{ message?: string }>(err) && err.response?.data?.message) {
+    return err.response.data.message;
+  }
+  return fallback;
+};
+
+const extractReservationPayload = (
+  payload: unknown,
+): IReservation | undefined => {
+  if (!payload || typeof payload !== 'object') return undefined;
+  const outer = payload as { data?: unknown; id?: unknown };
+  if (outer.data && typeof outer.data === 'object') {
+    const inner = outer.data as { data?: unknown; id?: unknown };
+    if (inner.data && typeof inner.data === 'object') {
+      return inner.data as IReservation;
+    }
+    return inner as IReservation;
+  }
+  return outer as IReservation;
+};
+
 const statusConfig: Record<
   ReservationStatus,
-  { label: string; badge: string; text: string; icon: React.ComponentType<any> }
+  { label: string; badge: string; text: string; icon: LucideIcon }
 > = {
   AWAITING_PAYMENT: {
     label: 'Chờ thanh toán',
@@ -129,14 +153,19 @@ export const StaffReservations: React.FC = () => {
       if (showLoading) setLoading(true);
       setLoadError(null);
       try {
-        const res: any = await reservationService.getReservations({
+        const res = await reservationService.getReservations({
           branchId,
           fromDate: dateFilter,
           toDate: dateFilter,
           limit: 100,
         });
-        const items = res?.data?.items || res?.items || res?.data || [];
-        setReservations(Array.isArray(items) ? items : []);
+        const rawData = res?.data;
+        const items = Array.isArray(rawData)
+          ? rawData
+          : Array.isArray(rawData?.items)
+            ? rawData.items
+            : [];
+        setReservations(items);
       } catch (err: unknown) {
         const message =
           err instanceof Error && err.message
@@ -212,7 +241,7 @@ export const StaffReservations: React.FC = () => {
   useEffect(() => {
     if (!branchId) return;
 
-    socketService.connect((user as any)?.id);
+    socketService.connect(user?.id);
     socketService.joinBranch(branchId);
 
     const handleRefresh = () => fetchReservations(false);
@@ -241,8 +270,8 @@ export const StaffReservations: React.FC = () => {
     };
   }, [branchId, user, fetchReservations]);
 
-  const openTableQrAfterSeat = (resPayload: any, fallbackRes?: IReservation | null) => {
-    const updatedRes: IReservation | undefined = resPayload?.data?.data || resPayload?.data || resPayload;
+  const openTableQrAfterSeat = (resPayload: unknown, fallbackRes?: IReservation | null) => {
+    const updatedRes = extractReservationPayload(resPayload);
     const target = buildTableQrTarget(updatedRes) || buildTableQrTarget(fallbackRes);
     if (target) {
       setQrTableTarget(target);
@@ -256,8 +285,8 @@ export const StaffReservations: React.FC = () => {
       await reservationService.updateStatus(reservation.id, 'CONFIRMED');
       toast.success(`Đã tiếp nhận đơn đặt bàn #${reservation.reservationCode}.`);
       fetchReservations(false);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Không thể xác nhận đơn đặt bàn.');
+    } catch (err: unknown) {
+      toast.error(getApiError(err, 'Không thể xác nhận đơn đặt bàn.'));
     } finally {
       setUpdatingId(null);
     }
@@ -280,8 +309,8 @@ export const StaffReservations: React.FC = () => {
       );
       openTableQrAfterSeat(res, reservation);
       fetchReservations(false);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Không thể check-in khách vào bàn.');
+    } catch (err: unknown) {
+      toast.error(getApiError(err, 'Không thể check-in khách vào bàn.'));
     } finally {
       setUpdatingId(null);
     }
@@ -296,8 +325,8 @@ export const StaffReservations: React.FC = () => {
         `Đã hoàn thành bữa ăn #${reservation.reservationCode}. Bàn đã chuyển sang hàng đợi Cần dọn dẹp.`,
       );
       fetchReservations(false);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Không thể hoàn thành đơn.');
+    } catch (err: unknown) {
+      toast.error(getApiError(err, 'Không thể hoàn thành đơn.'));
     } finally {
       setUpdatingId(null);
     }
@@ -310,8 +339,8 @@ export const StaffReservations: React.FC = () => {
       await reservationService.updateStatus(reservation.id, 'NO_SHOW', 'Khách không đến theo lịch');
       toast.success(`Đã ghi nhận khách vắng mặt cho đơn #${reservation.reservationCode}.`);
       fetchReservations(false);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Không thể cập nhật trạng thái.');
+    } catch (err: unknown) {
+      toast.error(getApiError(err, 'Không thể cập nhật trạng thái.'));
     } finally {
       setUpdatingId(null);
     }
@@ -327,8 +356,8 @@ export const StaffReservations: React.FC = () => {
       setCancelTarget(null);
       setCancelReason('');
       fetchReservations(false);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Không thể hủy đơn đặt bàn.');
+    } catch (err: unknown) {
+      toast.error(getApiError(err, 'Không thể hủy đơn đặt bàn.'));
     } finally {
       setUpdatingId(null);
     }
@@ -349,8 +378,8 @@ export const StaffReservations: React.FC = () => {
       openTableQrAfterSeat(res, assignTableTarget);
       setAssignTableTarget(null);
       fetchReservations(false);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Không thể xếp bàn.');
+    } catch (err: unknown) {
+      toast.error(getApiError(err, 'Không thể xếp bàn.'));
       throw err;
     }
   };
@@ -359,20 +388,22 @@ export const StaffReservations: React.FC = () => {
   const handleScanSuccess = async (decodedText: string) => {
     let code = decodedText.trim();
     try {
-      const parsed = JSON.parse(decodedText);
-      if (parsed.code) code = parsed.code;
+      const parsed: unknown = JSON.parse(decodedText);
+      if (parsed && typeof parsed === 'object' && 'code' in parsed && typeof (parsed as { code?: unknown }).code === 'string') {
+        code = (parsed as { code: string }).code;
+      }
     } catch {
       // Nếu không phải JSON thì dùng trực tiếp chuỗi mã QR
     }
 
     try {
-      const res: any = await reservationService.checkInQr(code);
-      const data = res?.data?.data || res?.data || res;
+      const res = await reservationService.checkInQr(code);
+      const data = extractReservationPayload(res);
       toast.success(`Check-in thành công cho khách ${data?.customerName || code}!`);
       openTableQrAfterSeat(res);
       fetchReservations(false);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || `Mã QR không hợp lệ hoặc không tìm thấy đơn: ${code}`);
+    } catch (err: unknown) {
+      toast.error(getApiError(err, `Mã QR không hợp lệ hoặc không tìm thấy đơn: ${code}`));
     }
   };
 

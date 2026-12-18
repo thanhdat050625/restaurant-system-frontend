@@ -19,7 +19,15 @@ import {
 import { getMe, updateProfile as updateProfileService } from '../user/services/user.service';
 import { UpdateUserProfileRequest } from '../user/types/user-profile.type';
 import { IAuthContext } from '../../types/auth.type';
-import { AuthUser } from './types/auth.type';
+import type {
+  AuthUser,
+  ForgotPasswordRequest,
+  LoginRequest,
+  RegisterRequest,
+  RequestRegisterOtpRequest,
+  ResendOtpRequest,
+  ResetPasswordRequest,
+} from './types/auth.type';
 
 const AuthContext = createContext<IAuthContext | null>(null);
 
@@ -92,7 +100,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   /**
    * Login
    */
-  const login = useCallback(async (data: any) => {
+  const login = useCallback(async (data: LoginRequest) => {
     setIsLoading(true);
 
     try {
@@ -128,7 +136,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   /**
    * Request OTP cho Register
    */
-  const requestRegisterOtp = useCallback(async (data: any) => {
+  const requestRegisterOtp = useCallback(async (data: RequestRegisterOtpRequest) => {
     setIsLoading(true);
 
     try {
@@ -145,7 +153,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
    * nhưng register controller chưa set Cookie.
    * Vì vậy chưa setUser() ở đây.
    */
-  const register = useCallback(async (data: any) => {
+  const register = useCallback(async (data: RegisterRequest) => {
     setIsLoading(true);
 
     try {
@@ -158,7 +166,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   /**
    * Forgot Password
    */
-  const forgotPassword = useCallback(async (data: any) => {
+  const forgotPassword = useCallback(async (data: ForgotPasswordRequest) => {
     setIsLoading(true);
 
     try {
@@ -171,7 +179,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   /**
    * Reset Password
    */
-  const resetPassword = useCallback(async (data: any) => {
+  const resetPassword = useCallback(async (data: ResetPasswordRequest) => {
     setIsLoading(true);
 
     try {
@@ -184,7 +192,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   /**
    * Resend OTP
    */
-  const resendOtp = useCallback(async (data: any) => {
+  const resendOtp = useCallback(async (data: ResendOtpRequest) => {
     setIsLoading(true);
 
     try {

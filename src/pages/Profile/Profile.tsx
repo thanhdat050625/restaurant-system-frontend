@@ -1,8 +1,17 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import {
-  User, LogOut, Calendar, ChevronRight, PlusCircle,
-  ShoppingBag, Bell, ShieldCheck, Building2, Camera,
+  User,
+  LogOut,
+  Calendar,
+  ChevronRight,
+  PlusCircle,
+  ShoppingBag,
+  Bell,
+  ShieldCheck,
+  Building2,
+  Camera,
+  type LucideIcon,
 } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import PageWrapper from '../../layouts/PageWrapper';
@@ -21,14 +30,25 @@ import {
   getRawUserAvatar,
 } from './profileUtils';
 
-const TABS = [
+type ProfileTabId = 'info' | 'reservations' | 'pickup-orders' | 'notifications';
+
+interface ProfileTab {
+  id: ProfileTabId;
+  label: string;
+  icon: LucideIcon;
+}
+
+const TABS: ProfileTab[] = [
   { id: 'info', label: 'Thông tin cá nhân', icon: User },
   { id: 'reservations', label: 'Lịch sử đặt bàn', icon: Calendar },
   { id: 'pickup-orders', label: 'Đơn đặt mang về', icon: ShoppingBag },
   { id: 'notifications', label: 'Cài đặt thông báo', icon: Bell },
 ];
 
-const Profile = () => {
+const isProfileTabId = (value: string | null): value is ProfileTabId =>
+  TABS.some((t) => t.id === value);
+
+const Profile: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -36,10 +56,10 @@ const Profile = () => {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
-  // Tab nằm trên URL (?tab=reservations) để menu header link thẳng tới từng mục
   const tabParam = searchParams.get('tab');
-  const activeTab = TABS.some((t) => t.id === tabParam) ? tabParam : 'info';
-  const setActiveTab = (id) => setSearchParams(id === 'info' ? {} : { tab: id }, { replace: true });
+  const activeTab: ProfileTabId = isProfileTabId(tabParam) ? tabParam : 'info';
+  const setActiveTab = (id: ProfileTabId) =>
+    setSearchParams(id === 'info' ? {} : { tab: id }, { replace: true });
 
   const displayName = getDisplayName(user);
   const rawAvatar = getRawUserAvatar(user);
@@ -60,7 +80,6 @@ const Profile = () => {
     <PageWrapper>
       <section className="pt-24 sm:pt-28 pb-16 sm:pb-20 bg-light dark:bg-dark min-h-screen">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Banner thông tin tổng quan */}
           <Motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -100,9 +119,7 @@ const Profile = () => {
                     {displayName}
                   </h1>
                   {user?.email && (
-                    <p className="text-white/85 text-xs sm:text-sm mt-0.5 truncate">
-                      {user.email}
-                    </p>
+                    <p className="text-white/85 text-xs sm:text-sm mt-0.5 truncate">{user.email}</p>
                   )}
                   <div className="flex flex-wrap items-center gap-2 mt-2.5">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-xs text-white text-xs font-semibold">
@@ -130,7 +147,6 @@ const Profile = () => {
           </Motion.div>
 
           <div className="flex flex-col lg:flex-row gap-6">
-            {/* Thanh điều hướng tab */}
             <Motion.aside
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
@@ -139,8 +155,7 @@ const Profile = () => {
             >
               <div className="bg-white dark:bg-dark-surface rounded-2xl border border-light-border dark:border-dark-border p-3 lg:sticky lg:top-28 space-y-2">
                 <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-1 gap-1.5">
-                  {TABS.map(({ id, label, icon }) => {
-                    const TabIcon = icon;
+                  {TABS.map(({ id, label, icon: TabIcon }) => {
                     const isActive = activeTab === id;
                     return (
                       <button
@@ -148,9 +163,10 @@ const Profile = () => {
                         type="button"
                         onClick={() => setActiveTab(id)}
                         className={`w-full flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm font-medium transition-all text-left
-                          ${isActive
-                            ? 'bg-primary text-white shadow-glow'
-                            : 'text-text-secondary dark:text-text-light hover:bg-light-card dark:hover:bg-dark-card'
+                          ${
+                            isActive
+                              ? 'bg-primary text-white shadow-glow'
+                              : 'text-text-secondary dark:text-text-light hover:bg-light-card dark:hover:bg-dark-card'
                           }`}
                       >
                         <TabIcon size={17} aria-hidden="true" className="shrink-0" />
@@ -176,7 +192,6 @@ const Profile = () => {
               </div>
             </Motion.aside>
 
-            {/* Nội dung tab */}
             <Motion.main
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}

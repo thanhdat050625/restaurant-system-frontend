@@ -44,6 +44,7 @@ export interface IPickupOrder {
   items?: IPickupOrderItem[];
   payments?: IPaymentTransaction[];
   paymentUrl?: string | null;
+  payUrl?: string | null;
   qrPayload?: string;
   canCancel?: boolean;
 }
