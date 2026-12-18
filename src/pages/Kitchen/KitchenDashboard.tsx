@@ -21,10 +21,12 @@ import { useAuth } from '../../features/auth/AuthContext';
 import { useKitchenFilters } from '../../features/kitchen/KitchenFilterContext';
 import { useNotifications } from '../../features/notifications/NotificationContext';
 import { useTheme } from '../../hooks/ThemeContext';
+import { useSocketConnectionStatus } from '../../hooks/useSocketConnectionStatus';
 import { kitchenService } from '../../services/kitchenService';
 import { branchService } from '../../services/admin/branchService';
 import { socketService } from '../../services/socketService';
 import Modal from '../../components/ui/Modal';
+import RealtimeStatusBanner from '../../components/common/RealtimeStatusBanner';
 import { IBranch } from '../../types/admin/branch.type';
 import { IDineInOrderItem, KitchenItemStatus } from '../../types/dine-in.type';
 import {
@@ -122,7 +124,7 @@ export const KitchenDashboard: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [socketConnected, setSocketConnected] = useState<boolean>(false);
+  const socketStatus = useSocketConnectionStatus();
   const soundEnabledRef = useRef(soundEnabled);
 
   useEffect(() => {
@@ -252,14 +254,10 @@ export const KitchenDashboard: React.FC = () => {
   useEffect(() => {
     if (!effectiveBranchId) return;
 
-    const socket = socketService.connect(user?.id ?? null);
-    setSocketConnected(Boolean(socket.connected));
+    socketService.connect(user?.id ?? null);
 
     socketService.joinKitchen(effectiveBranchId);
     socketService.joinBranch(effectiveBranchId);
-
-    const handleConnect = () => setSocketConnected(true);
-    const handleDisconnect = () => setSocketConnected(false);
 
     const handleNewBatch = (payload?: {
       table?: { tableNumber?: string };
@@ -298,16 +296,12 @@ export const KitchenDashboard: React.FC = () => {
       void fetchQueueRef.current(false);
     };
 
-    socketService.on('connect', handleConnect);
-    socketService.on('disconnect', handleDisconnect);
     socketService.on('kitchen:new_batch', handleNewBatch);
     socketService.on('kitchen:item_updated', handleItemUpdated);
     socketService.on('pickupOrder:created', handlePickupCreated);
     socketService.on('pickupOrder:statusChanged', handlePickupStatusChanged);
 
     return () => {
-      socketService.off('connect', handleConnect);
-      socketService.off('disconnect', handleDisconnect);
       socketService.off('kitchen:new_batch', handleNewBatch);
       socketService.off('kitchen:item_updated', handleItemUpdated);
       socketService.off('pickupOrder:created', handlePickupCreated);
@@ -426,13 +420,23 @@ export const KitchenDashboard: React.FC = () => {
             </h1>
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${
-                socketConnected
+                socketStatus === 'connected'
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900/60'
-                  : 'bg-red-50 text-red-600 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-900/60'
+                  : socketStatus === 'connecting'
+                    ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900/60'
+                    : 'bg-red-50 text-red-600 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-900/60'
               }`}
             >
-              {socketConnected ? <Wifi size={12} /> : <WifiOff size={12} />}
-              {socketConnected ? 'Realtime Live' : 'Mất kết nối'}
+              {socketStatus === 'connected' ? (
+                <Wifi size={12} aria-hidden="true" />
+              ) : (
+                <WifiOff size={12} aria-hidden="true" />
+              )}
+              {socketStatus === 'connected'
+                ? 'Realtime Live'
+                : socketStatus === 'connecting'
+                  ? 'Đang kết nối...'
+                  : 'Mất kết nối realtime'}
             </span>
           </div>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 truncate flex items-center gap-1.5">
@@ -479,6 +483,12 @@ export const KitchenDashboard: React.FC = () => {
           </button>
         </div>
       </div>
+
+      <RealtimeStatusBanner
+        message="Mất kết nối thời gian thực với máy chủ. Đơn mới từ bàn và đơn mang về sẽ không tự động cập nhật — hệ thống đang thử kết nối lại."
+        onRefresh={() => fetchQueue(false)}
+        className="rounded-2xl border"
+      />
 
       {/* 4 KPI Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
