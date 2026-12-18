@@ -1,15 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useEffect } from 'react';
+import { Save, Building2 } from 'lucide-react';
 import { IBranch } from '../../../types/admin/branch.type';
-import {
-  IDailyOperatingHour,
-  IBranchCapacityStats,
-} from '../../../types/admin/branch-operating-hours.type';
-import { branchService } from '../../../services/admin/branchService';
 import Modal from '../../../components/ui/Modal';
 import BranchCapacitySection from '../BranchOperatingHours/BranchCapacitySection';
 import OperatingHoursScheduleSection from '../BranchOperatingHours/OperatingHoursScheduleSection';
-import { Save, Building2 } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { useOperatingHoursState } from '../BranchOperatingHours/useOperatingHoursState';
 
 interface BranchOperatingHoursModalProps {
   isOpen: boolean;
@@ -24,105 +19,38 @@ export const BranchOperatingHoursModal: React.FC<BranchOperatingHoursModalProps>
   branch,
   onSuccess,
 }) => {
-  const [loading, setLoading] = useState<boolean>(false);
-  const [saving, setSaving] = useState<boolean>(false);
-
-  const [openingTime, setOpeningTime] = useState<string>('08:00');
-  const [closingTime, setClosingTime] = useState<string>('22:00');
-  const [slotDurationMinutes, setSlotDurationMinutes] = useState<number>(90);
-  const [dailyHours, setDailyHours] = useState<IDailyOperatingHour[]>([]);
-  const [capacity, setCapacity] = useState<IBranchCapacityStats | null>(null);
-
-  const fetchData = useCallback(async () => {
-    if (!branch) return;
-    try {
-      setLoading(true);
-      const [hoursRes, capRes] = await Promise.all([
-        branchService.getOperatingHours(branch.id),
-        branchService.getCapacity(branch.id),
-      ]);
-
-      const hoursData = (hoursRes as any)?.data !== undefined ? (hoursRes as any).data : hoursRes;
-      const capData = (capRes as any)?.data !== undefined ? (capRes as any).data : capRes;
-
-      if (hoursData) {
-        if (hoursData.openingTime) setOpeningTime(hoursData.openingTime);
-        if (hoursData.closingTime) setClosingTime(hoursData.closingTime);
-        if (hoursData.slotDurationMinutes) setSlotDurationMinutes(hoursData.slotDurationMinutes);
-        if (Array.isArray(hoursData.dailyHours)) setDailyHours(hoursData.dailyHours);
-      }
-
-      if (capData) setCapacity(capData);
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'Không thể tải dữ liệu giờ hoạt động');
-    } finally {
-      setLoading(false);
-    }
-  }, [branch]);
+  const {
+    loading,
+    saving,
+    openingTime,
+    closingTime,
+    slotDurationMinutes,
+    dailyHours,
+    capacity,
+    setOpeningTime,
+    setClosingTime,
+    setSlotDurationMinutes,
+    fetchBranchData,
+    persistHours,
+    handleToggleDay,
+    handleChangeDayTime,
+    handleApplyToAllDays,
+  } = useOperatingHoursState({
+    branchId: branch ? branch.id : '',
+    autoSaveOnEdit: false,
+  });
 
   useEffect(() => {
     if (isOpen && branch) {
-      fetchData();
+      fetchBranchData();
     }
-  }, [isOpen, branch, fetchData]);
-
-  const handleToggleDay = (dayOfWeek: number) => {
-    setDailyHours((prev) =>
-      prev.map((d) => (d.dayOfWeek === dayOfWeek ? { ...d, isOpen: !d.isOpen } : d)),
-    );
-  };
-
-  const handleChangeDayTime = (
-    dayOfWeek: number,
-    field: 'openTime' | 'closeTime',
-    value: string,
-  ) => {
-    setDailyHours((prev) =>
-      prev.map((d) => (d.dayOfWeek === dayOfWeek ? { ...d, [field]: value } : d)),
-    );
-  };
-
-  const handleApplyToAllDays = () => {
-    setDailyHours((prev) =>
-      prev.map((d) => ({
-        ...d,
-        openTime: openingTime,
-        closeTime: closingTime,
-      })),
-    );
-    toast.success('Đã áp dụng giờ mặc định cho tất cả các ngày trong tuần!');
-  };
+  }, [isOpen, branch, fetchBranchData]);
 
   const handleSave = async () => {
-    if (!branch) return;
-
-    if (openingTime >= closingTime) {
-      toast.error(`Giờ mở cửa (${openingTime}) phải trước giờ đóng cửa (${closingTime})`);
-      return;
-    }
-
-    for (const d of dailyHours) {
-      if (d.isOpen && d.openTime >= d.closeTime) {
-        toast.error(`Ngày thứ ${d.dayOfWeek}: Giờ mở cửa phải trước giờ đóng cửa`);
-        return;
-      }
-    }
-
-    try {
-      setSaving(true);
-      await branchService.updateOperatingHours(branch.id, {
-        openingTime,
-        closingTime,
-        slotDurationMinutes,
-        dailyHours,
-      });
-      toast.success('Đã lưu cấu hình giờ hoạt động & suất dùng bữa thành công!');
+    const saved = await persistHours({}, 'Đã lưu cấu hình giờ hoạt động & suất dùng bữa thành công!');
+    if (saved) {
       if (onSuccess) onSuccess();
       onClose();
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || 'Lỗi khi lưu cấu hình');
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -162,7 +90,7 @@ export const BranchOperatingHoursModal: React.FC<BranchOperatingHoursModalProps>
         {loading ? (
           <div className="flex flex-col items-center justify-center py-12 text-gray-500 space-y-2">
             <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
-            <p className="text-sm">Đang tải cấu hình giờ hoạt động & sức chứa...</p>
+            <p className="text-sm">Đang tải cấu hình giờ hoạt động &amp; sức chứa...</p>
           </div>
         ) : (
           <>

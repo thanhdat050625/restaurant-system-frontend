@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import Select from '../../../components/ui/Select';
 import ImageUploadField from '../../../components/common/ImageUploadField';
+import FormActions from '../../../components/Admin/FormActions';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { IBranch, IProvince, IWard } from '../../../types/admin/branch.type';
@@ -268,26 +269,12 @@ const BranchForm: React.FC<BranchFormProps> = ({ initialData, onSubmit, onCancel
         {errors.status && <p className="mt-1 text-xs text-red-600 font-medium">{errors.status.message}</p>}
       </div>
 
-      <div className="pt-4 flex items-center justify-end gap-3 border-t mt-6 border-gray-100">
-        {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={isLoading || isUploadingImage}
-            className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-200 transition-colors disabled:opacity-50 cursor-pointer"
-          >
-            Hủy
-          </button>
-        )}
-        <button
-          type="submit"
-          disabled={isLoading || isUploadingImage}
-          className="px-5 py-2.5 text-sm font-semibold text-white bg-primary hover:bg-primary-dark rounded-xl shadow-xs transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer"
-        >
-          {isLoading && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />}
-          <span>{initialData ? 'Lưu thay đổi' : 'Thêm mới'}</span>
-        </button>
-      </div>
+      <FormActions
+        onCancel={onCancel}
+        isLoading={isLoading}
+        disabled={isUploadingImage}
+        submitLabel={initialData ? 'Lưu thay đổi' : 'Thêm mới'}
+      />
     </form>
   );
 };

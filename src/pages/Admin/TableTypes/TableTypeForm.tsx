@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { ITableType } from '../../../types/admin/table-type.type';
+import FormActions from '../../../components/Admin/FormActions';
 
 const tableTypeSchema = z.object({
   name: z.string().min(1, 'Tên loại bàn là bắt buộc'),
@@ -90,26 +91,11 @@ const TableTypeForm: React.FC<TableTypeFormProps> = ({ initialData, onSubmit, on
         {errors.description && <p className="mt-1 text-xs text-red-600 font-medium">{errors.description.message}</p>}
       </div>
 
-      <div className="pt-4 flex items-center justify-end gap-3 border-t mt-6 border-gray-100">
-        {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={isLoading}
-            className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-200 transition-colors disabled:opacity-50 cursor-pointer"
-          >
-            Hủy
-          </button>
-        )}
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="px-5 py-2.5 text-sm font-semibold text-white bg-primary hover:bg-primary-dark rounded-xl shadow-xs transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer"
-        >
-          {isLoading && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />}
-          <span>{initialData ? 'Lưu thay đổi' : 'Thêm mới'}</span>
-        </button>
-      </div>
+      <FormActions
+        onCancel={onCancel}
+        isLoading={isLoading}
+        submitLabel={initialData ? 'Lưu thay đổi' : 'Thêm mới'}
+      />
     </form>
   );
 };
