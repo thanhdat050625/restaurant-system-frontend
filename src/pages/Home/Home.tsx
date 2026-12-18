@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion as Motion } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -19,19 +19,32 @@ import { publicMenuService } from '../../services/publicMenuService';
 import { toMenuSlug } from '../Menu/menuHelpers';
 import { useCart } from '../../features/menu/CartContext';
 import { formatPrice } from '../../utils/helpers';
+import { MenuCategory } from '../../types/menuCategory.type';
+import { MenuItem } from '../../types/menuItem.type';
 
 const FEATURED_HOME_LIMIT = 6;
 const CATEGORY_SKELETON_COUNT = 4;
 const DISH_SKELETON_COUNT = 6;
 
-const extractLoadError = (error, fallbackMessage) => {
+interface HomeMenuItem extends MenuItem {
+  numericPrice: number;
+  numericOriginalPrice: number | null;
+}
+
+interface AsyncListState<T> {
+  status: 'loading' | 'success' | 'error';
+  items: T[];
+  error: string | null;
+}
+
+const extractLoadError = (error: unknown, fallbackMessage: string): string => {
   if (error instanceof Error && error.message) {
     return error.message;
   }
   return fallbackMessage;
 };
 
-const parseOptionalPrice = (value) => {
+const parseOptionalPrice = (value: number | string | null | undefined): number | null => {
   if (value === null || value === undefined || value === '') {
     return null;
   }
@@ -39,18 +52,39 @@ const parseOptionalPrice = (value) => {
   return Number.isFinite(numeric) ? numeric : null;
 };
 
-const Home = () => {
-  const [categoriesState, setCategoriesState] = useState({
+const SectionErrorAlert: React.FC<{ message: string | null; onRetry: () => void }> = ({
+  message,
+  onRetry,
+}) => (
+  <div
+    role="alert"
+    className="p-8 text-center rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 space-y-3"
+  >
+    <AlertCircle size={32} aria-hidden="true" className="mx-auto text-red-500" />
+    <p className="text-sm font-semibold text-red-700 dark:text-red-300">{message}</p>
+    <button
+      type="button"
+      onClick={onRetry}
+      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-dark text-white text-sm font-semibold transition-colors cursor-pointer"
+    >
+      <RefreshCw size={15} aria-hidden="true" />
+      Thử lại
+    </button>
+  </div>
+);
+
+const Home: React.FC = () => {
+  const [categoriesState, setCategoriesState] = useState<AsyncListState<MenuCategory>>({
     status: 'loading',
     items: [],
     error: null,
   });
-  const [menuState, setMenuState] = useState({
+  const [menuState, setMenuState] = useState<AsyncListState<HomeMenuItem>>({
     status: 'loading',
     items: [],
     error: null,
   });
-  const [selectedItem, setSelectedItem] = useState(null);
+  const [selectedItem, setSelectedItem] = useState<HomeMenuItem | null>(null);
   const { addItem } = useCart();
 
   const loadCategories = useCallback(async () => {
@@ -66,7 +100,7 @@ const Home = () => {
         });
 
       setCategoriesState({ status: 'success', items: activeSorted, error: null });
-    } catch (err) {
+    } catch (err: unknown) {
       setCategoriesState({
         status: 'error',
         items: [],
@@ -79,7 +113,7 @@ const Home = () => {
     setMenuState({ status: 'loading', items: [], error: null });
     try {
       const data = await publicMenuService.getMenuItems({ limit: 100 });
-      const activeItems = data
+      const activeItems: HomeMenuItem[] = data
         .filter((item) => item && item.isActive !== false)
         .map((item) => {
           const price = parseOptionalPrice(item.price);
@@ -95,7 +129,7 @@ const Home = () => {
         });
 
       setMenuState({ status: 'success', items: activeItems, error: null });
-    } catch (err) {
+    } catch (err: unknown) {
       setMenuState({
         status: 'error',
         items: [],
@@ -113,7 +147,7 @@ const Home = () => {
     if (menuState.status !== 'success') {
       return null;
     }
-    const counts = new Map();
+    const counts = new Map<string, number>();
     for (const item of menuState.items) {
       const current = counts.get(item.categoryId);
       counts.set(item.categoryId, current ? current + 1 : 1);
@@ -135,15 +169,13 @@ const Home = () => {
       .slice(0, FEATURED_HOME_LIMIT);
   }, [menuState.items]);
 
-  const handleAddToCart = (item) => {
+  const handleAddToCart = (item: HomeMenuItem) => {
     const added = addItem({
       id: item.id,
       name: item.name,
       price: item.numericPrice,
       image: typeof item.imageUrl === 'string' ? item.imageUrl : '',
       imageUrl: item.imageUrl,
-      categoryId: item.categoryId,
-      category: item.category,
       selectedOption: null,
       selectedOptionPrice: 0,
     });
@@ -156,7 +188,6 @@ const Home = () => {
   return (
     <PageWrapper>
       <section className="relative min-h-screen flex items-center overflow-hidden">
-        {/* Background */}
         <div className="absolute inset-0">
           <SafeImage
             src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1920"
@@ -169,9 +200,11 @@ const Home = () => {
           <div className="absolute inset-0 bg-gradient-to-t from-dark/60 to-transparent" />
         </div>
 
-        {/* Floating decorative elements */}
         <div className="absolute top-20 right-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl animate-float" />
-        <div className="absolute bottom-20 left-10 w-56 h-56 bg-accent/20 rounded-full blur-3xl animate-float" style={{ animationDelay: '1.5s' }} />
+        <div
+          className="absolute bottom-20 left-10 w-56 h-56 bg-accent/20 rounded-full blur-3xl animate-float"
+          style={{ animationDelay: '1.5s' }}
+        />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-32">
           <div className="max-w-2xl">
@@ -192,8 +225,7 @@ const Home = () => {
               transition={{ duration: 0.8, delay: 0.1 }}
               className="text-4xl sm:text-5xl lg:text-7xl font-bold text-white leading-tight mb-6 font-[family-name:var(--font-heading)]"
             >
-              Hương Vị{' '}
-              <span className="gradient-text">Đỉnh Cao</span>
+              Hương Vị <span className="gradient-text">Đỉnh Cao</span>
               <br />
               Tại FoodHub
             </Motion.h1>
@@ -309,23 +341,10 @@ const Home = () => {
               ))}
             </div>
           ) : categoriesState.status === 'error' ? (
-            <div
-              role="alert"
-              className="p-8 text-center rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 space-y-3"
-            >
-              <AlertCircle size={32} aria-hidden="true" className="mx-auto text-red-500" />
-              <p className="text-sm font-semibold text-red-700 dark:text-red-300">
-                {categoriesState.error}
-              </p>
-              <button
-                type="button"
-                onClick={() => void loadCategories()}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-dark text-white text-sm font-semibold transition-colors cursor-pointer"
-              >
-                <RefreshCw size={15} aria-hidden="true" />
-                Thử lại
-              </button>
-            </div>
+            <SectionErrorAlert
+              message={categoriesState.error}
+              onRetry={() => void loadCategories()}
+            />
           ) : categoriesState.items.length === 0 ? (
             <div className="p-10 text-center rounded-2xl bg-gray-50 dark:bg-dark-card border border-dashed border-gray-300 dark:border-slate-700 space-y-3">
               <UtensilsCrossed size={32} aria-hidden="true" className="mx-auto text-gray-400" />
@@ -342,9 +361,8 @@ const Home = () => {
                 const slug = toMenuSlug(cat.name);
                 const targetSlug = slug ? slug : cat.id;
                 const rawCount = itemCountByCategory !== null ? itemCountByCategory.get(cat.id) : null;
-                const count = itemCountByCategory !== null
-                  ? (rawCount === undefined ? 0 : rawCount)
-                  : null;
+                const count =
+                  itemCountByCategory !== null ? (rawCount === undefined ? 0 : rawCount) : null;
 
                 return (
                   <Motion.div
@@ -423,23 +441,10 @@ const Home = () => {
               ))}
             </div>
           ) : menuState.status === 'error' ? (
-            <div
-              role="alert"
-              className="p-8 text-center rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 space-y-3"
-            >
-              <AlertCircle size={32} aria-hidden="true" className="mx-auto text-red-500" />
-              <p className="text-sm font-semibold text-red-700 dark:text-red-300">
-                {menuState.error}
-              </p>
-              <button
-                type="button"
-                onClick={() => void loadMenuItems()}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-dark text-white text-sm font-semibold transition-colors cursor-pointer"
-              >
-                <RefreshCw size={15} aria-hidden="true" />
-                Thử lại
-              </button>
-            </div>
+            <SectionErrorAlert
+              message={menuState.error}
+              onRetry={() => void loadMenuItems()}
+            />
           ) : featuredItems.length === 0 ? (
             <div className="p-12 text-center rounded-2xl bg-white dark:bg-dark-surface border border-dashed border-gray-300 dark:border-slate-700 space-y-3">
               <UtensilsCrossed size={36} aria-hidden="true" className="mx-auto text-gray-400" />

@@ -1,8 +1,26 @@
-import { useCart } from "../../features/menu/CartContext";
-import { formatPrice } from "../../utils/helpers";
-import SafeImage from "./SafeImage";
+import React from 'react';
+import { useCart } from '../../features/menu/CartContext';
+import { formatPrice } from '../../utils/helpers';
+import SafeImage from './SafeImage';
 
-const ComboCard = ({ item }) => {
+export interface ComboCardItem {
+  id: string;
+  name: string;
+  price: number;
+  originalPrice?: number;
+  image?: string | null;
+  description?: string | null;
+  isNew?: boolean;
+  comboIncludes?: string[];
+  branchId?: string | null;
+  branchName?: string | null;
+}
+
+interface ComboCardProps {
+  item: ComboCardItem;
+}
+
+const ComboCard: React.FC<ComboCardProps> = ({ item }) => {
   const { addItem } = useCart();
 
   const savings = item.originalPrice ? item.originalPrice - item.price : 0;
@@ -10,7 +28,7 @@ const ComboCard = ({ item }) => {
     ? Math.round((1 - item.price / item.originalPrice) * 100)
     : 0;
 
-  const handleAdd = (e) => {
+  const handleAdd = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     addItem({ ...item, selectedOption: null, selectedOptionPrice: 0 });
   };
@@ -18,7 +36,6 @@ const ComboCard = ({ item }) => {
   return (
     <div className="group relative bg-white dark:bg-dark-surface rounded-2xl overflow-hidden shadow-card hover:shadow-card-hover transition-all duration-500 border border-transparent hover:border-secondary/20">
       <div className="flex flex-col sm:flex-row">
-        {/* Image — left side on sm+ */}
         <div className="relative sm:w-56 shrink-0 h-52 sm:h-auto overflow-hidden">
           <SafeImage
             src={item.image}
@@ -38,7 +55,6 @@ const ComboCard = ({ item }) => {
           )}
         </div>
 
-        {/* Content — right side */}
         <div className="flex flex-col justify-between p-5 flex-1">
           <div>
             <div className="flex items-start gap-2 mb-2">
@@ -54,10 +70,13 @@ const ComboCard = ({ item }) => {
               {item.description}
             </p>
 
-            {item.comboIncludes?.length > 0 && (
+            {item.comboIncludes && item.comboIncludes.length > 0 && (
               <ul className="space-y-1 mb-4">
                 {item.comboIncludes.map((inc, i) => (
-                  <li key={i} className="flex items-center gap-2 text-xs text-text-secondary dark:text-text-light">
+                  <li
+                    key={i}
+                    className="flex items-center gap-2 text-xs text-text-secondary dark:text-text-light"
+                  >
                     <span className="w-1 h-1 rounded-full bg-secondary shrink-0" />
                     {inc}
                   </li>
@@ -73,9 +92,7 @@ const ComboCard = ({ item }) => {
                   {formatPrice(item.originalPrice)}
                 </p>
               )}
-              <p className="text-xl font-bold text-secondary">
-                {formatPrice(item.price)}
-              </p>
+              <p className="text-xl font-bold text-secondary">{formatPrice(item.price)}</p>
               {savings > 0 && (
                 <p className="text-xs text-success font-medium">
                   Tiết kiệm {formatPrice(savings)}
@@ -83,6 +100,7 @@ const ComboCard = ({ item }) => {
               )}
             </div>
             <button
+              type="button"
               onClick={handleAdd}
               className="px-5 py-2.5 bg-secondary hover:bg-secondary-dark text-white text-sm font-semibold rounded-full transition-all duration-300 hover:scale-105"
             >

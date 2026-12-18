@@ -28,13 +28,15 @@ export interface ITableLockEvent extends Partial<ITableSlot> {
   tableNumber?: string;
 }
 
+type SocketEventCallback = (...args: unknown[]) => void;
+
 class SocketService {
   private socket: Socket | null = null;
   private branchRefCounts = new Map<string, number>();
   private kitchenRefCounts = new Map<string, number>();
   private tableRefCounts = new Map<string, number>();
   private adminRefCount = 0;
-  private listeners = new Map<string, Set<(...args: any[]) => void>>();
+  private listeners = new Map<string, Set<SocketEventCallback>>();
   private authKey: string | null = null;
 
   /**
@@ -259,28 +261,30 @@ class SocketService {
   /**
    * Đăng ký lắng nghe sự kiện
    */
-  on(event: string, callback: (...args: any[]) => void) {
+  on<TArgs extends unknown[]>(event: string, callback: (...args: TArgs) => void) {
+    const storedCallback = callback as unknown as SocketEventCallback;
     let callbacks = this.listeners.get(event);
     if (!callbacks) {
       callbacks = new Set();
       this.listeners.set(event, callbacks);
     }
-    if (!callbacks.has(callback)) {
-      callbacks.add(callback);
-      this.socket?.on(event, callback);
+    if (!callbacks.has(storedCallback)) {
+      callbacks.add(storedCallback);
+      this.socket?.on(event, storedCallback);
     }
   }
 
   /**
    * Hủy lắng nghe sự kiện
    */
-  off(event: string, callback?: (...args: any[]) => void) {
+  off<TArgs extends unknown[]>(event: string, callback?: (...args: TArgs) => void) {
     if (callback) {
-      this.listeners.get(event)?.delete(callback);
+      const storedCallback = callback as unknown as SocketEventCallback;
+      this.listeners.get(event)?.delete(storedCallback);
       if (this.listeners.get(event)?.size === 0) {
         this.listeners.delete(event);
       }
-      this.socket?.off(event, callback);
+      this.socket?.off(event, storedCallback);
     } else {
       this.listeners.delete(event);
       this.socket?.off(event);

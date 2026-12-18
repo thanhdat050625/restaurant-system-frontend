@@ -119,7 +119,7 @@ describe('services/api interceptors', () => {
   it('refreshes token once on 401 and replays queued concurrent requests', async () => {
     const { default: apiClient } = await import('./api');
 
-    let resolveRefresh: ((value: unknown) => void) | null = null;
+    let resolveRefresh: (value: unknown) => void = () => {};
     const refreshSpy = vi.spyOn(axios, 'post').mockImplementation(
       () =>
         new Promise((resolve) => {
@@ -151,7 +151,7 @@ describe('services/api interceptors', () => {
       { withCredentials: true },
     );
 
-    resolveRefresh?.({ data: { success: true } });
+    resolveRefresh({ data: { success: true } });
 
     const [res1, res2] = await Promise.all([req1, req2]);
     expect(res1).toEqual({ ok: true, url: '/users/me' });
@@ -162,11 +162,13 @@ describe('services/api interceptors', () => {
     const { default: apiClient } = await import('./api');
 
     const refreshError = new Error('Refresh expired');
-    let rejectRefresh: ((reason?: unknown) => void) | null = null;
+    let rejectRefresh: (reason?: unknown) => void = () => {};
+    let hasRejectRefresh = false;
     vi.spyOn(axios, 'post').mockImplementation(
       () =>
         new Promise((_, reject) => {
           rejectRefresh = reject;
+          hasRejectRefresh = true;
         }),
     );
 
@@ -181,9 +183,9 @@ describe('services/api interceptors', () => {
     const req2 = apiClient.get('/orders');
 
     await vi.waitFor(() => {
-      expect(rejectRefresh).not.toBeNull();
+      expect(hasRejectRefresh).toBe(true);
     });
-    rejectRefresh?.(refreshError);
+    rejectRefresh(refreshError);
 
     await expect(req1).rejects.toThrow('Refresh expired');
     await expect(req2).rejects.toThrow('Refresh expired');

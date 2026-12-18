@@ -1,19 +1,18 @@
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Phone, Mail, ArrowUp } from 'lucide-react';
 import { scrollToTop } from '../utils/helpers';
 import { useAuth } from '../features/auth/AuthContext';
 
-const Footer = () => {
+const Footer: React.FC = () => {
   const { isAuthenticated, logout } = useAuth();
 
   return (
     <footer className="bg-dark text-white relative overflow-hidden">
-      {/* Decorative gradient */}
       <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary via-accent to-primary" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
-          {/* Brand */}
           <div>
             <Link to="/" className="flex items-center gap-2 mb-4">
               <div className="w-10 h-10 bg-gradient-to-br from-primary to-accent rounded-xl flex items-center justify-center">
@@ -28,7 +27,6 @@ const Footer = () => {
             </p>
           </div>
 
-          {/* Quick Links */}
           <div>
             <h3 className="text-lg font-semibold mb-4">Liên kết nhanh</h3>
             <ul className="space-y-3">
@@ -37,9 +35,12 @@ const Footer = () => {
                 { to: '/reservation', label: 'Đặt bàn' },
                 { to: '/about', label: 'Về chúng tôi' },
                 { to: '/contact', label: 'Liên hệ' },
-              ].map(link => (
+              ].map((link) => (
                 <li key={link.to}>
-                  <Link to={link.to} className="text-text-light hover:text-primary text-sm transition-colors duration-300">
+                  <Link
+                    to={link.to}
+                    className="text-text-light hover:text-primary text-sm transition-colors duration-300"
+                  >
                     {link.label}
                   </Link>
                 </li>
@@ -48,13 +49,16 @@ const Footer = () => {
                 {isAuthenticated ? (
                   <button
                     type="button"
-                    onClick={logout}
+                    onClick={() => void logout()}
                     className="text-text-light hover:text-primary text-sm transition-colors duration-300"
                   >
                     Đăng xuất
                   </button>
                 ) : (
-                  <Link to="/login" className="text-text-light hover:text-primary text-sm transition-colors duration-300">
+                  <Link
+                    to="/login"
+                    className="text-text-light hover:text-primary text-sm transition-colors duration-300"
+                  >
                     Đăng nhập
                   </Link>
                 )}
@@ -62,7 +66,6 @@ const Footer = () => {
             </ul>
           </div>
 
-          {/* Contact Info */}
           <div>
             <h3 className="text-lg font-semibold mb-4">Liên hệ</h3>
             <ul className="space-y-4">
@@ -81,7 +84,6 @@ const Footer = () => {
             </ul>
           </div>
 
-          {/* Opening Hours */}
           <div>
             <h3 className="text-lg font-semibold mb-4">Giờ mở cửa</h3>
             <div className="space-y-3">
@@ -94,18 +96,18 @@ const Footer = () => {
                 <span className="text-white font-medium">09:00 - 23:00</span>
               </div>
               <div className="mt-4 p-3 bg-primary/10 border border-primary/20 rounded-xl">
-                <p className="text-primary text-sm font-medium">🎉 Đặt bàn trước & thưởng thức tại nhà hàng</p>
+                <p className="text-primary text-sm font-medium">
+                  Đặt bàn trước &amp; thưởng thức tại nhà hàng
+                </p>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Bottom */}
         <div className="border-t border-dark-border pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-          <p className="text-text-light text-sm">
-            © 2026 FoodHub. All rights reserved.
-          </p>
+          <p className="text-text-light text-sm">© 2026 FoodHub. All rights reserved.</p>
           <button
+            type="button"
             onClick={scrollToTop}
             className="w-10 h-10 bg-primary hover:bg-primary-dark rounded-full flex items-center justify-center transition-all duration-300 hover:scale-110 hover:shadow-glow"
           >

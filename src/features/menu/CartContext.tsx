@@ -1,13 +1,62 @@
-import { createContext, useContext, useReducer, useCallback, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useReducer, useCallback, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../auth/AuthContext';
 
-const CartContext = createContext();
+export type CartDeliveryType = 'dine_in' | 'pickup';
+
+export interface CartItemData {
+  id: string;
+  name: string;
+  price: number;
+  quantity: number;
+  image?: string | null;
+  imageUrl?: string | null;
+  selectedOption?: string | null;
+  selectedOptionPrice?: number;
+  branchId?: string | null;
+  branchName?: string | null;
+  description?: string | null;
+}
+
+export type CartItemInput = Omit<CartItemData, 'quantity'> & { quantity?: number };
+
+export interface CartState {
+  items: CartItemData[];
+  deliveryType: CartDeliveryType;
+  coupon: string | null;
+  branchId: string | null;
+  branchName: string | null;
+}
+
+export interface CartContextValue extends CartState {
+  totalItems: number;
+  subtotal: number;
+  deliveryFee: number;
+  total: number;
+  addItem: (item: CartItemInput) => boolean;
+  replaceCartWithItem: (item: CartItemInput) => boolean;
+  removeItem: (index: number) => void;
+  updateQuantity: (index: number, quantity: number) => void;
+  clearCart: () => void;
+  setDeliveryType: (type: CartDeliveryType) => void;
+}
+
+type CartsByUser = Record<string, CartState>;
+
+type CartAction =
+  | { type: 'ADD_ITEM'; userId: string; payload: CartItemInput }
+  | { type: 'REPLACE_WITH_ITEM'; userId: string; payload: CartItemInput }
+  | { type: 'REMOVE_ITEM'; userId: string; payload: number }
+  | { type: 'UPDATE_QUANTITY'; userId: string; payload: { index: number; quantity: number } }
+  | { type: 'CLEAR_CART'; userId: string }
+  | { type: 'SET_DELIVERY_TYPE'; userId: string; payload: CartDeliveryType };
+
+const CartContext = createContext<CartContextValue | undefined>(undefined);
 
 const LEGACY_CART_STORAGE_KEY = 'foodhub_cart_data';
 const CART_STORAGE_PREFIX = 'foodhub_cart_data_';
-const EMPTY_CART = {
+const EMPTY_CART: CartState = {
   items: [],
   deliveryType: 'dine_in',
   coupon: null,
@@ -15,23 +64,25 @@ const EMPTY_CART = {
   branchName: null,
 };
 
-const getCartStorageKey = (userId) => `${CART_STORAGE_PREFIX}${userId}`;
+const getCartStorageKey = (userId: string): string => `${CART_STORAGE_PREFIX}${userId}`;
 
-const readUserCartFromStorage = (userId) => {
+const readUserCartFromStorage = (userId: string): CartState => {
   if (!userId) return EMPTY_CART;
   try {
     const saved = localStorage.getItem(getCartStorageKey(userId));
     if (saved) {
-      const parsed = JSON.parse(saved);
-      if (parsed && Array.isArray(parsed.items)) {
+      const parsed: unknown = JSON.parse(saved);
+      if (parsed && typeof parsed === 'object' && Array.isArray((parsed as { items?: unknown }).items)) {
+        const record = parsed as Partial<CartState>;
         return {
-          items: parsed.items,
-          deliveryType: parsed.deliveryType === 'pickup' || parsed.deliveryType === 'dine_in'
-            ? parsed.deliveryType
-            : 'dine_in',
-          coupon: parsed.coupon ? parsed.coupon : null,
-          branchId: typeof parsed.branchId === 'string' && parsed.branchId ? parsed.branchId : null,
-          branchName: typeof parsed.branchName === 'string' && parsed.branchName ? parsed.branchName : null,
+          items: record.items as CartItemData[],
+          deliveryType:
+            record.deliveryType === 'pickup' || record.deliveryType === 'dine_in'
+              ? record.deliveryType
+              : 'dine_in',
+          coupon: record.coupon ? record.coupon : null,
+          branchId: typeof record.branchId === 'string' && record.branchId ? record.branchId : null,
+          branchName: typeof record.branchName === 'string' && record.branchName ? record.branchName : null,
         };
       }
     }
@@ -41,25 +92,26 @@ const readUserCartFromStorage = (userId) => {
   return EMPTY_CART;
 };
 
-const getBaseCart = (state, userId) => (
+const getBaseCart = (state: CartsByUser, userId: string): CartState =>
   Object.prototype.hasOwnProperty.call(state, userId)
     ? state[userId]
-    : readUserCartFromStorage(userId)
-);
+    : readUserCartFromStorage(userId);
 
-const cartReducer = (state, action) => {
+const cartReducer = (state: CartsByUser, action: CartAction): CartsByUser => {
   if (!action.userId) return state;
   const baseCart = getBaseCart(state, action.userId);
 
   switch (action.type) {
     case 'ADD_ITEM': {
       const addedQty = typeof action.payload.quantity === 'number' ? action.payload.quantity : 1;
-      const nextBranchId = baseCart.items.length === 0
-        ? (action.payload.branchId || null)
-        : (baseCart.branchId || action.payload.branchId || null);
-      const nextBranchName = baseCart.items.length === 0
-        ? (action.payload.branchName || null)
-        : (baseCart.branchName || action.payload.branchName || null);
+      const nextBranchId =
+        baseCart.items.length === 0
+          ? (action.payload.branchId || null)
+          : (baseCart.branchId || action.payload.branchId || null);
+      const nextBranchName =
+        baseCart.items.length === 0
+          ? (action.payload.branchName || null)
+          : (baseCart.branchName || action.payload.branchName || null);
 
       const existingIndex = baseCart.items.findIndex(
         (item) => item.id === action.payload.id && item.selectedOption === action.payload.selectedOption,
@@ -139,7 +191,7 @@ const cartReducer = (state, action) => {
   }
 };
 
-export const CartProvider = ({ children }) => {
+export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [cartsByUser, dispatch] = useReducer(cartReducer, {});
   const { user, isAuthenticated, isCheckingAuth } = useAuth();
   const navigate = useNavigate();
@@ -147,7 +199,6 @@ export const CartProvider = ({ children }) => {
 
   const activeUserId = isAuthenticated && user?.id ? user.id : null;
 
-  // Xóa key giỏ hàng dùng chung cũ để tránh hiển thị giỏ hàng khi chưa đăng nhập
   useEffect(() => {
     try {
       localStorage.removeItem(LEGACY_CART_STORAGE_KEY);
@@ -164,9 +215,10 @@ export const CartProvider = ({ children }) => {
     return readUserCartFromStorage(activeUserId);
   }, [activeUserId, cartsByUser]);
 
-  const persistedCart = activeUserId && Object.prototype.hasOwnProperty.call(cartsByUser, activeUserId)
-    ? cartsByUser[activeUserId]
-    : null;
+  const persistedCart =
+    activeUserId && Object.prototype.hasOwnProperty.call(cartsByUser, activeUserId)
+      ? cartsByUser[activeUserId]
+      : null;
 
   useEffect(() => {
     if (!activeUserId || !persistedCart) return;
@@ -192,37 +244,52 @@ export const CartProvider = ({ children }) => {
     return true;
   }, [isCheckingAuth, activeUserId, navigate, location]);
 
-  const addItem = useCallback((item) => {
-    if (!requireAuthenticated()) return false;
-    dispatch({ type: 'ADD_ITEM', userId: activeUserId, payload: item });
-    return true;
-  }, [requireAuthenticated, activeUserId]);
+  const addItem = useCallback(
+    (item: CartItemInput): boolean => {
+      if (!requireAuthenticated() || !activeUserId) return false;
+      dispatch({ type: 'ADD_ITEM', userId: activeUserId, payload: item });
+      return true;
+    },
+    [requireAuthenticated, activeUserId],
+  );
 
-  const replaceCartWithItem = useCallback((item) => {
-    if (!requireAuthenticated()) return false;
-    dispatch({ type: 'REPLACE_WITH_ITEM', userId: activeUserId, payload: item });
-    return true;
-  }, [requireAuthenticated, activeUserId]);
+  const replaceCartWithItem = useCallback(
+    (item: CartItemInput): boolean => {
+      if (!requireAuthenticated() || !activeUserId) return false;
+      dispatch({ type: 'REPLACE_WITH_ITEM', userId: activeUserId, payload: item });
+      return true;
+    },
+    [requireAuthenticated, activeUserId],
+  );
 
-  const removeItem = useCallback((index) => {
-    if (!activeUserId) return;
-    dispatch({ type: 'REMOVE_ITEM', userId: activeUserId, payload: index });
-  }, [activeUserId]);
+  const removeItem = useCallback(
+    (index: number) => {
+      if (!activeUserId) return;
+      dispatch({ type: 'REMOVE_ITEM', userId: activeUserId, payload: index });
+    },
+    [activeUserId],
+  );
 
-  const updateQuantity = useCallback((index, quantity) => {
-    if (!activeUserId) return;
-    dispatch({ type: 'UPDATE_QUANTITY', userId: activeUserId, payload: { index, quantity } });
-  }, [activeUserId]);
+  const updateQuantity = useCallback(
+    (index: number, quantity: number) => {
+      if (!activeUserId) return;
+      dispatch({ type: 'UPDATE_QUANTITY', userId: activeUserId, payload: { index, quantity } });
+    },
+    [activeUserId],
+  );
 
   const clearCart = useCallback(() => {
     if (!activeUserId) return;
     dispatch({ type: 'CLEAR_CART', userId: activeUserId });
   }, [activeUserId]);
 
-  const setDeliveryType = useCallback((type) => {
-    if (!activeUserId) return;
-    dispatch({ type: 'SET_DELIVERY_TYPE', userId: activeUserId, payload: type });
-  }, [activeUserId]);
+  const setDeliveryType = useCallback(
+    (type: CartDeliveryType) => {
+      if (!activeUserId) return;
+      dispatch({ type: 'SET_DELIVERY_TYPE', userId: activeUserId, payload: type });
+    },
+    [activeUserId],
+  );
 
   const totalItems = currentCart.items.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = currentCart.items.reduce((sum, item) => {
@@ -254,7 +321,7 @@ export const CartProvider = ({ children }) => {
 };
 
 // eslint-disable-next-line react-refresh/only-export-components
-export const useCart = () => {
+export const useCart = (): CartContextValue => {
   const context = useContext(CartContext);
   if (!context) throw new Error('useCart must be used within CartProvider');
   return context;

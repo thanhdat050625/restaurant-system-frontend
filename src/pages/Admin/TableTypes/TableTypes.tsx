@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { tableTypeService } from '../../../services/admin/tableTypeService';
-import { ITableType, QueryTableTypesParams } from '../../../types/admin/table-type.type';
+import { ITableType, QueryTableTypeParams } from '../../../types/admin/table-type.type';
 import Modal from '../../../components/ui/Modal';
 import ConfirmModal from '../../../components/ui/ConfirmModal';
 import Select from '../../../components/ui/Select';
@@ -49,7 +49,7 @@ const TableTypes: React.FC = () => {
     async (showSpinner = true) => {
       try {
         if (showSpinner) setLoading(true);
-        const params: QueryTableTypesParams = { page, limit };
+        const params: QueryTableTypeParams = { page, limit };
         if (search.trim()) params.search = search.trim();
         if (capacityFilter !== 'ALL') params.capacity = Number(capacityFilter);
 

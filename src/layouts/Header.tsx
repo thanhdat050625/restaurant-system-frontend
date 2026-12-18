@@ -1,8 +1,22 @@
-import { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
-import { ShoppingCart, Menu, X, Sun, Moon, User, LogOut, ChevronDown, Shield, Calendar, ChefHat, AlertCircle, RefreshCw } from 'lucide-react';
+import {
+  ShoppingCart,
+  Menu,
+  X,
+  Sun,
+  Moon,
+  User,
+  LogOut,
+  ChevronDown,
+  Shield,
+  Calendar,
+  ChefHat,
+  AlertCircle,
+  RefreshCw,
+} from 'lucide-react';
 import { useCart } from '../features/menu/CartContext';
 import { useAuth } from '../features/auth/AuthContext';
 import { useTheme } from '../hooks/ThemeContext';
@@ -11,25 +25,33 @@ import { toMenuSlug } from '../pages/Menu/menuHelpers';
 import NotificationBell from '../components/common/NotificationBell';
 import SafeImage from '../components/common/SafeImage';
 
-const getCategoryLoadErrorMessage = (error) => {
+interface HeaderCategoryItem {
+  id: string;
+  name: string;
+  description: string;
+  slug: string;
+  imageUrl?: string | null;
+}
+
+const getCategoryLoadErrorMessage = (error: unknown): string => {
   if (error instanceof Error && error.message) {
     return error.message;
   }
   return 'Không thể tải danh mục thực đơn. Vui lòng thử lại.';
 };
 
-const Header = () => {
+const Header: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const currentRouteKey = `${location.pathname}${location.search}`;
 
   const [isScrolled, setIsScrolled] = useState(false);
-  const [mobileMenuPath, setMobileMenuPath] = useState(null);
-  const [userMenuPath, setUserMenuPath] = useState(null);
-  const [categoriesList, setCategoriesList] = useState([]);
-  const [categoriesStatus, setCategoriesStatus] = useState('loading');
-  const [categoriesError, setCategoriesError] = useState(null);
-  const [hoveredCat, setHoveredCat] = useState(null);
+  const [mobileMenuPath, setMobileMenuPath] = useState<string | null>(null);
+  const [userMenuPath, setUserMenuPath] = useState<string | null>(null);
+  const [categoriesList, setCategoriesList] = useState<HeaderCategoryItem[]>([]);
+  const [categoriesStatus, setCategoriesStatus] = useState<'loading' | 'success' | 'error'>('loading');
+  const [categoriesError, setCategoriesError] = useState<string | null>(null);
+  const [hoveredCat, setHoveredCat] = useState<HeaderCategoryItem | null>(null);
 
   const isMobileMenuOpen = mobileMenuPath === currentRouteKey;
   const isUserMenuOpen = userMenuPath === currentRouteKey;
@@ -47,7 +69,7 @@ const Header = () => {
           return orderA - orderB;
         });
 
-      const formatted = sorted.map((cat) => {
+      const formatted: HeaderCategoryItem[] = sorted.map((cat) => {
         const slug = toMenuSlug(cat.name);
         return {
           id: cat.id,
@@ -61,7 +83,7 @@ const Header = () => {
       setCategoriesList(formatted);
       setHoveredCat(formatted.length > 0 ? formatted[0] : null);
       setCategoriesStatus('success');
-    } catch (err) {
+    } catch (err: unknown) {
       setCategoriesList([]);
       setHoveredCat(null);
       setCategoriesError(getCategoryLoadErrorMessage(err));
@@ -72,6 +94,7 @@ const Header = () => {
   useEffect(() => {
     void fetchCategories();
   }, [fetchCategories]);
+
   const { totalItems } = useCart();
   const { user, isAuthenticated, isCheckingAuth, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
@@ -86,7 +109,7 @@ const Header = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const handleCartClick = (e) => {
+  const handleCartClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (!isCheckingAuth && !isAuthenticated) {
       e.preventDefault();
       toast.error('Vui lòng đăng nhập để xem giỏ hàng', { id: 'cart-auth-required' });
@@ -103,33 +126,34 @@ const Header = () => {
     { to: '/contact', label: 'Liên hệ' },
   ];
 
-  const headerUserName = user?.fullName ? user.fullName : (user?.username ? user.username : 'User');
+  const headerUserName = user?.fullName ? user.fullName : 'User';
   const headerUserAvatar = user?.avatar ? user.avatar : user?.avatarUrl;
   const fallbackHeaderAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(headerUserName)}&background=FF6B35&color=fff&bold=true`;
+  const hasKitchenAccess = Boolean(user?.role && ['KITCHEN', 'STAFF', 'ADMIN'].includes(user.role));
 
   return (
-    <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-      isSolidHeader
-        ? 'bg-white/90 dark:bg-dark/90 backdrop-blur-lg shadow-lg'
-        : 'bg-transparent'
-    }`}>
+    <header
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        isSolidHeader ? 'bg-white/90 dark:bg-dark/90 backdrop-blur-lg shadow-lg' : 'bg-transparent'
+      }`}
+    >
       <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 lg:h-20">
-          {/* Logo */}
           <Link to="/" className="flex items-center gap-2 group">
             <div className="w-10 h-10 bg-gradient-to-br from-primary to-accent rounded-xl flex items-center justify-center transform group-hover:scale-110 transition-transform duration-300">
               <span className="text-white font-bold text-xl">F</span>
             </div>
-            <span className={`text-2xl font-bold font-[family-name:var(--font-heading)] ${
-              isSolidHeader ? 'text-dark dark:text-white' : 'text-white'
-            }`}>
+            <span
+              className={`text-2xl font-bold font-[family-name:var(--font-heading)] ${
+                isSolidHeader ? 'text-dark dark:text-white' : 'text-white'
+              }`}
+            >
               Food<span className="text-primary">Hub</span>
             </span>
           </Link>
 
-          {/* Desktop Nav */}
           <div className="hidden lg:flex items-center gap-8">
-            {navLinks.map(link => {
+            {navLinks.map((link) => {
               if (link.to === '/menu') {
                 return (
                   <div key={link.to} className="relative group py-2">
@@ -159,19 +183,21 @@ const Header = () => {
                       )}
                     </NavLink>
 
-                    {/* Dropdown — 2 columns */}
                     <div className="absolute top-full left-1/2 -translate-x-1/2 pt-5 w-[480px] opacity-0 invisible translate-y-3 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 transition-all duration-300 ease-out origin-top z-50">
-                      <div className={`rounded-2xl overflow-hidden shadow-[0_24px_48px_-8px_rgba(0,0,0,0.2)] dark:shadow-[0_24px_48px_-8px_rgba(0,0,0,0.5)] ${
-                        isSolidHeader
-                          ? 'bg-white/95 dark:bg-[#16213E]/95 backdrop-blur-xl border border-black/5 dark:border-white/5'
-                          : 'bg-dark/90 backdrop-blur-xl border border-white/10'
-                      }`}>
-                        {/* Header label */}
-                        <div className={`px-5 py-3 border-b text-[10px] font-bold uppercase tracking-widest ${
+                      <div
+                        className={`rounded-2xl overflow-hidden shadow-[0_24px_48px_-8px_rgba(0,0,0,0.2)] dark:shadow-[0_24px_48px_-8px_rgba(0,0,0,0.5)] ${
                           isSolidHeader
-                            ? 'border-black/5 dark:border-white/5 text-text-light dark:text-white/30'
-                            : 'border-white/10 text-white/30'
-                        }`}>
+                            ? 'bg-white/95 dark:bg-[#16213E]/95 backdrop-blur-xl border border-black/5 dark:border-white/5'
+                            : 'bg-dark/90 backdrop-blur-xl border border-white/10'
+                        }`}
+                      >
+                        <div
+                          className={`px-5 py-3 border-b text-[10px] font-bold uppercase tracking-widest ${
+                            isSolidHeader
+                              ? 'border-black/5 dark:border-white/5 text-text-light dark:text-white/30'
+                              : 'border-white/10 text-white/30'
+                          }`}
+                        >
                           Danh mục
                         </div>
 
@@ -211,9 +237,8 @@ const Header = () => {
                           </div>
                         ) : (
                           <div className="flex">
-                            {/* Left — category list */}
                             <div className="flex-1 py-2 max-h-80 overflow-y-auto">
-                              {categoriesList.map(cat => (
+                              {categoriesList.map((cat) => (
                                 <Link
                                   key={cat.id}
                                   to={`/menu/${cat.slug}`}
@@ -225,11 +250,13 @@ const Header = () => {
                                   }`}
                                 >
                                   <div className="min-w-0 pr-2">
-                                    <p className={`text-sm font-medium truncate transition-colors duration-200 ${
-                                      isSolidHeader
-                                        ? 'text-text-primary dark:text-white/80 group-hover/item:text-primary'
-                                        : 'text-white/80 group-hover/item:text-white'
-                                    }`}>
+                                    <p
+                                      className={`text-sm font-medium truncate transition-colors duration-200 ${
+                                        isSolidHeader
+                                          ? 'text-text-primary dark:text-white/80 group-hover/item:text-primary'
+                                          : 'text-white/80 group-hover/item:text-white'
+                                      }`}
+                                    >
                                       {cat.name}
                                     </p>
                                     {cat.description && (
@@ -238,20 +265,23 @@ const Header = () => {
                                       </p>
                                     )}
                                   </div>
-                                  <span className={`text-xs opacity-0 -translate-x-2 group-hover/item:opacity-100 group-hover/item:translate-x-0 transition-all duration-200 ${
-                                    isSolidHeader ? 'text-primary' : 'text-white/60'
-                                  }`}>
+                                  <span
+                                    className={`text-xs opacity-0 -translate-x-2 group-hover/item:opacity-100 group-hover/item:translate-x-0 transition-all duration-200 ${
+                                      isSolidHeader ? 'text-primary' : 'text-white/60'
+                                    }`}
+                                  >
                                     →
                                   </span>
                                 </Link>
                               ))}
                             </div>
 
-                            {/* Right — image preview, updates on category hover */}
                             {hoveredCat && (
-                              <div className={`w-44 shrink-0 border-l ${
-                                isSolidHeader ? 'border-black/5 dark:border-white/5' : 'border-white/10'
-                              }`}>
+                              <div
+                                className={`w-44 shrink-0 border-l ${
+                                  isSolidHeader ? 'border-black/5 dark:border-white/5' : 'border-white/10'
+                                }`}
+                              >
                                 <div className="relative h-full min-h-[240px] overflow-hidden">
                                   <AnimatePresence mode="wait">
                                     <Motion.div
@@ -292,9 +322,9 @@ const Header = () => {
                       </div>
                     </div>
                   </div>
-
                 );
               }
+
               return (
                 <NavLink
                   key={link.to}
@@ -325,9 +355,7 @@ const Header = () => {
             })}
           </div>
 
-          {/* Right section */}
           <div className="flex items-center gap-3">
-            {/* Theme toggle */}
             <button
               type="button"
               onClick={toggleTheme}
@@ -341,7 +369,6 @@ const Header = () => {
               {isDark ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
             </button>
 
-            {/* Cart */}
             <Link
               to="/cart"
               onClick={handleCartClick}
@@ -364,18 +391,12 @@ const Header = () => {
               )}
             </Link>
 
-            {/* Notifications Bell */}
-            {isAuthenticated && (
-              <NotificationBell
-                variant="customer"
-                isSolidHeader={isSolidHeader}
-              />
-            )}
+            {isAuthenticated && <NotificationBell variant="customer" isSolidHeader={isSolidHeader} />}
 
-            {/* Auth */}
             {isAuthenticated ? (
               <div className="relative hidden lg:block">
                 <button
+                  type="button"
                   onClick={() => setUserMenuPath(isUserMenuOpen ? null : currentRouteKey)}
                   className={`flex items-center gap-2 p-1.5 rounded-full transition-all duration-300 ${
                     isSolidHeader
@@ -417,13 +438,14 @@ const Header = () => {
                           <Shield size={16} /> Cổng nhân viên
                         </Link>
                       )}
-                      {['KITCHEN', 'STAFF', 'ADMIN'].includes(user?.role) && (
+                      {hasKitchenAccess && (
                         <Link to="/kitchen" className="flex items-center gap-2 px-4 py-3 text-sm text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
                           <ChefHat size={16} /> Màn hình Bếp
                         </Link>
                       )}
                       <button
-                        onClick={logout}
+                        type="button"
+                        onClick={() => void logout()}
                         className="flex items-center gap-2 w-full px-4 py-3 text-sm text-error hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
                       >
                         <LogOut size={16} /> Đăng xuất
@@ -441,16 +463,13 @@ const Header = () => {
               </Link>
             )}
 
-            {/* Mobile menu toggle */}
             <button
               type="button"
               onClick={() => setMobileMenuPath(isMobileMenuOpen ? null : currentRouteKey)}
               aria-label={isMobileMenuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
               aria-expanded={isMobileMenuOpen}
               className={`lg:hidden p-2 rounded-full transition-all duration-300 ${
-                isSolidHeader
-                  ? 'text-text-primary dark:text-white'
-                  : 'text-white'
+                isSolidHeader ? 'text-text-primary dark:text-white' : 'text-white'
               }`}
             >
               {isMobileMenuOpen ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
@@ -458,7 +477,6 @@ const Header = () => {
           </div>
         </div>
 
-        {/* Mobile Menu */}
         <AnimatePresence>
           {isMobileMenuOpen && (
             <Motion.div
@@ -468,7 +486,7 @@ const Header = () => {
               className="lg:hidden bg-white dark:bg-dark-surface rounded-2xl mt-2 mb-4 shadow-xl border border-light-border dark:border-dark-border overflow-hidden"
             >
               <div className="py-4 px-4 space-y-1">
-                {navLinks.map(link => (
+                {navLinks.map((link) => (
                   <NavLink
                     key={link.to}
                     to={link.to}
@@ -502,12 +520,16 @@ const Header = () => {
                         Cổng nhân viên
                       </Link>
                     )}
-                    {['KITCHEN', 'STAFF', 'ADMIN'].includes(user?.role) && (
+                    {hasKitchenAccess && (
                       <Link to="/kitchen" className="block px-4 py-3 rounded-xl text-sm font-medium text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
                         Màn hình Bếp
                       </Link>
                     )}
-                    <button onClick={logout} className="w-full text-left px-4 py-3 rounded-xl text-sm font-medium text-error hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+                    <button
+                      type="button"
+                      onClick={() => void logout()}
+                      className="w-full text-left px-4 py-3 rounded-xl text-sm font-medium text-error hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                    >
                       Đăng xuất
                     </button>
                   </>

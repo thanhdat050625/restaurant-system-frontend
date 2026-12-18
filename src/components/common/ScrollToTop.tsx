@@ -1,11 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
-/**
- * ScrollToTop - Tự động cuộn lên đầu trang mỗi khi route thay đổi.
- * Mount component này bên trong <BrowserRouter> để hoạt động.
- */
-const ScrollToTop = () => {
+const ScrollToTop = (): null => {
   const { pathname } = useLocation();
 
   useEffect(() => {

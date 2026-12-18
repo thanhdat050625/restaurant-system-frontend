@@ -75,6 +75,7 @@ export interface PublicMenuDisplayItem {
   isAvailable: boolean;
   isPopular: boolean;
   isFeatured: boolean;
+  isNew?: boolean;
   preparationTime: number | null;
   rating: number | null;
   reviewCount: number | null;

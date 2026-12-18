@@ -1,13 +1,50 @@
-import { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion as Motion } from 'framer-motion';
 import { Star, Clock, Plus, ShoppingBag, Ban, CheckCircle2, Sparkles } from 'lucide-react';
 import { useCart } from '../../features/menu/CartContext';
 import { formatPrice } from '../../utils/helpers';
 import SafeImage from './SafeImage';
 
-const MenuCard = ({ item, onQuickView, onAddToCart }) => {
+export interface MenuCardOption {
+  name: string;
+  price?: number;
+}
+
+export interface MenuCardItem {
+  id: string;
+  name: string;
+  price: number;
+  originalPrice?: number;
+  image?: string | null;
+  imageUrl?: string | null;
+  description?: string | null;
+  category?: { id?: string; name?: string } | null;
+  preparationTime?: number;
+  dietary?: string[];
+  options?: MenuCardOption[];
+  isAvailable?: boolean;
+  isPopular?: boolean;
+  isNew?: boolean;
+  isPriceOverridden?: boolean;
+  rating?: number;
+  reviewCount?: number;
+  branchId?: string | null;
+  branchName?: string | null;
+}
+
+interface MenuCardProps<T extends MenuCardItem = MenuCardItem> {
+  item: T;
+  onQuickView?: (item: T) => void;
+  onAddToCart?: (item: T) => boolean;
+}
+
+function MenuCard<T extends MenuCardItem = MenuCardItem>({
+  item,
+  onQuickView,
+  onAddToCart,
+}: MenuCardProps<T>) {
   const [isAdding, setIsAdding] = useState(false);
-  const timerRef = useRef(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { addItem } = useCart();
 
   useEffect(() => {
@@ -19,13 +56,13 @@ const MenuCard = ({ item, onQuickView, onAddToCart }) => {
   const dietary = Array.isArray(item.dietary) ? item.dietary : [];
   const options = Array.isArray(item.options) ? item.options : [];
   const isAvailable = item.isAvailable !== false;
-  const hasDiscount = typeof item.originalPrice === 'number' && item.originalPrice > item.price;
-  const discountPercent = hasDiscount
-    ? Math.round((1 - item.price / item.originalPrice) * 100)
-    : 0;
+  const originalPrice = typeof item.originalPrice === 'number' ? item.originalPrice : undefined;
+  const hasDiscount = originalPrice !== undefined && originalPrice > item.price;
+  const discountPercent =
+    hasDiscount && originalPrice ? Math.round((1 - item.price / originalPrice) * 100) : 0;
   const imageSrc = item.image || item.imageUrl || '';
 
-  const handleActionClick = (e) => {
+  const handleActionClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     if (!isAvailable) return;
     if (options.length > 0) {
@@ -55,7 +92,6 @@ const MenuCard = ({ item, onQuickView, onAddToCart }) => {
         !isAvailable ? 'opacity-85' : ''
       }`}
     >
-      {/* Image */}
       <div className="relative overflow-hidden h-48 sm:h-52 bg-light-card dark:bg-dark-card">
         <SafeImage
           src={imageSrc}
@@ -68,7 +104,6 @@ const MenuCard = ({ item, onQuickView, onAddToCart }) => {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent pointer-events-none" />
 
-        {/* Badges */}
         <div className="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-1.5">
           <div className="flex flex-wrap gap-1.5">
             {item.isPopular && (
@@ -102,9 +137,7 @@ const MenuCard = ({ item, onQuickView, onAddToCart }) => {
         </div>
       </div>
 
-      {/* Content */}
       <div className="p-4 flex flex-col flex-1">
-        {/* Category, Time & Status */}
         <div className="flex items-center justify-between gap-2 mb-2 min-h-[20px]">
           <div className="flex items-center gap-2 text-xs text-text-secondary dark:text-gray-300 truncate">
             {item.category?.name && (
@@ -122,8 +155,11 @@ const MenuCard = ({ item, onQuickView, onAddToCart }) => {
 
           {dietary.length > 0 && (
             <div className="flex gap-1 shrink-0">
-              {dietary.map(tag => (
-                <span key={tag} className="px-2 py-0.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs rounded-full font-medium">
+              {dietary.map((tag) => (
+                <span
+                  key={tag}
+                  className="px-2 py-0.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs rounded-full font-medium"
+                >
                   {tag}
                 </span>
               ))}
@@ -131,17 +167,14 @@ const MenuCard = ({ item, onQuickView, onAddToCart }) => {
           )}
         </div>
 
-        {/* Name */}
         <h3 className="text-base font-bold text-text-primary dark:text-white mb-1.5 line-clamp-1 group-hover:text-primary transition-colors">
           {item.name}
         </h3>
 
-        {/* Description */}
         <p className="text-text-secondary dark:text-gray-300 text-sm mb-4 line-clamp-2 flex-1">
           {item.description || 'Món ăn được chế biến tươi ngon mỗi ngày tại chi nhánh.'}
         </p>
 
-        {/* Rating / Availability Row */}
         <div className="flex items-center justify-between text-xs mb-3">
           {typeof item.rating === 'number' ? (
             <div className="flex items-center gap-1 text-text-primary dark:text-white">
@@ -152,29 +185,28 @@ const MenuCard = ({ item, onQuickView, onAddToCart }) => {
               )}
             </div>
           ) : (
-            <span className={`inline-flex items-center gap-1 font-medium ${
-              isAvailable
-                ? 'text-emerald-700 dark:text-emerald-400'
-                : 'text-rose-600 dark:text-rose-400'
-            }`}>
+            <span
+              className={`inline-flex items-center gap-1 font-medium ${
+                isAvailable
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-rose-600 dark:text-rose-400'
+              }`}
+            >
               {isAvailable ? <CheckCircle2 size={13} /> : <Ban size={13} />}
               {isAvailable ? 'Đang phục vụ' : 'Tạm hết món'}
             </span>
           )}
 
           <div className="flex items-baseline gap-1.5">
-            {hasDiscount && (
+            {hasDiscount && originalPrice !== undefined && (
               <span className="text-xs text-text-secondary dark:text-gray-400 line-through">
-                {formatPrice(item.originalPrice)}
+                {formatPrice(originalPrice)}
               </span>
             )}
-            <span className="text-lg font-bold text-primary">
-              {formatPrice(item.price)}
-            </span>
+            <span className="text-lg font-bold text-primary">{formatPrice(item.price)}</span>
           </div>
         </div>
 
-        {/* Always-accessible Add button */}
         <button
           type="button"
           onClick={handleActionClick}
@@ -201,6 +233,6 @@ const MenuCard = ({ item, onQuickView, onAddToCart }) => {
       </div>
     </Motion.article>
   );
-};
+}
 
 export default MenuCard;

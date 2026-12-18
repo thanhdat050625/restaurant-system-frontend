@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { CartProvider } from './features/menu/CartContext';
@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from './features/auth/AuthContext';
 import { KitchenFilterProvider } from './features/kitchen/KitchenFilterContext';
 import { NotificationProvider } from './features/notifications/NotificationContext';
 import { ThemeProvider } from './hooks/ThemeContext';
+import { getSafeRedirectPath, RedirectFromLocation } from './features/auth/utils/redirect';
 import Header from './layouts/Header';
 import Footer from './layouts/Footer';
 import ScrollToTop from './components/common/ScrollToTop';
@@ -57,15 +58,12 @@ const About = lazy(loadAbout);
 const Contact = lazy(loadContact);
 const TableOrderPage = lazy(loadTableOrderPage);
 
-// Kitchen lazy routes
 const KitchenDashboard = lazy(loadKitchenDashboard);
 
-// Staff lazy routes
 const StaffReservations = lazy(loadStaffReservations);
 const StaffTableTurnover = lazy(loadStaffTableTurnover);
 const StaffPickupOrders = lazy(loadStaffPickupOrders);
 
-// Admin lazy routes
 const Dashboard = lazy(loadDashboard);
 const Branches = lazy(() => import('./pages/Admin/Branches/Branches'));
 const Staff = lazy(() => import('./pages/Admin/Staff/Staff'));
@@ -74,27 +72,20 @@ const Tables = lazy(() => import('./pages/Admin/Tables/Tables'));
 const MenuCategories = lazy(() => import('./pages/Admin/MenuCategories/MenuCategories'));
 const MenuItems = lazy(() => import('./pages/Admin/MenuItems/MenuItems'));
 const BranchMenu = lazy(() => import('./pages/Admin/BranchMenu/BranchMenu'));
-const BranchOperatingHours = lazy(() => import('./pages/Admin/BranchOperatingHours/BranchOperatingHours'));
+const BranchOperatingHours = lazy(
+  () => import('./pages/Admin/BranchOperatingHours/BranchOperatingHours'),
+);
 const AdminPickupOrders = lazy(() => import('./pages/Admin/PickupOrders/AdminPickupOrders'));
 const AdminReviews = lazy(() => import('./pages/Admin/Reviews/AdminReviews'));
 
-const getSafeRedirectPath = (from) => {
-  if (
-    !from ||
-    typeof from.pathname !== 'string' ||
-    !from.pathname.startsWith('/') ||
-    from.pathname.startsWith('//') ||
-    ['/login', '/register', '/forgot-password'].includes(from.pathname)
-  ) {
-    return '/';
-  }
-  const search = typeof from.search === 'string' ? from.search : '';
-  return `${from.pathname}${search}`;
-};
+interface GuestRouteState {
+  from?: RedirectFromLocation;
+}
 
-const GuestRoute = ({ children }) => {
+const GuestRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, isAuthenticated, isCheckingAuth } = useAuth();
   const location = useLocation();
+  const state = location.state as GuestRouteState | null;
 
   if (isCheckingAuth) {
     return null;
@@ -104,13 +95,12 @@ const GuestRoute = ({ children }) => {
     if (user?.role === 'ADMIN') return <Navigate to="/admin" replace />;
     if (user?.role === 'STAFF') return <Navigate to="/staff" replace />;
     if (user?.role === 'KITCHEN') return <Navigate to="/kitchen" replace />;
-    return <Navigate to={getSafeRedirectPath(location.state?.from)} replace />;
+    return <Navigate to={getSafeRedirectPath(state?.from)} replace />;
   }
-  return children;
+  return <>{children}</>;
 };
 
-// Layout wrapper to conditionally show header/footer
-const Layout = () => {
+const Layout: React.FC = () => {
   const location = useLocation();
   const noLayoutPages = ['/login', '/register', '/forgot-password'];
   const isDashboardRoute =
@@ -139,7 +129,6 @@ const Layout = () => {
   }, [location.pathname]);
 
   useEffect(() => {
-    // Tải trước nhẹ các trang khách truy cập nhiều khi trình duyệt rảnh để chuyển trang mượt hơn
     const timer = window.setTimeout(() => {
       void loadMenu();
       void loadBranchesPage();
@@ -154,7 +143,7 @@ const Layout = () => {
       {showLayout && <Header />}
       <Suspense fallback={<PageLoader />}>
         <Routes>
-            <Route path="/" element={<Home />} />
+          <Route path="/" element={<Home />} />
           <Route path="/menu" element={<Menu />} />
           <Route path="/menu/:categorySlug" element={<Menu />} />
           <Route path="/branches" element={<BranchesPage />} />
@@ -172,7 +161,6 @@ const Layout = () => {
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
 
-          {/* Portal Routes (Role-synchronized Sidebar Shell) */}
           <Route element={<PortalLayoutSelector />}>
             <Route
               path="/kitchen"
@@ -183,7 +171,6 @@ const Layout = () => {
               }
             />
 
-            {/* Staff Routes */}
             <Route
               path="/staff"
               element={
@@ -200,7 +187,6 @@ const Layout = () => {
               <Route path="operating-hours" element={<BranchOperatingHours mode="staff" />} />
             </Route>
 
-            {/* Admin Routes */}
             <Route path="/admin" element={<AdminRoute><Outlet /></AdminRoute>}>
               <Route index element={<Dashboard />} />
               <Route path="branches" element={<Branches />} />
@@ -215,8 +201,8 @@ const Layout = () => {
               <Route path="reviews" element={<AdminReviews />} />
             </Route>
           </Route>
-          </Routes>
-        </Suspense>
+        </Routes>
+      </Suspense>
       {showLayout && <Footer />}
     </>
   );
