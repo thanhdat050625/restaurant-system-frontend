@@ -1,5 +1,6 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertCircle, RefreshCw } from 'lucide-react';
+import { reportClientError } from '../../services/clientErrorReporter';
 
 interface Props {
   children: ReactNode;
@@ -24,6 +25,17 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('ErrorBoundary caught an unhandled error:', error, errorInfo);
+    const combinedStack = [error.stack, errorInfo.componentStack]
+      .filter((part): part is string => typeof part === 'string' && part.length > 0)
+      .join('\n');
+    const message = error.message.length > 0
+      ? error.message
+      : 'Lỗi hiển thị không có thông điệp.';
+    reportClientError({
+      source: 'react-boundary',
+      message,
+      stack: combinedStack.length > 0 ? combinedStack : undefined,
+    });
   }
 
   public handleReset = () => {
@@ -44,7 +56,9 @@ export class ErrorBoundary extends Component<Props, State> {
           <AlertCircle size={24} className="text-red-500" />
           <p className="font-bold">Đã xảy ra sự cố hiển thị</p>
           <p className="text-gray-500 max-w-sm">
-            {this.state.error?.message || 'Có lỗi không mong muốn khi tải thành phần này.'}
+            {this.state.error !== null && this.state.error.message.length > 0
+              ? this.state.error.message
+              : 'Có lỗi không mong muốn khi tải thành phần này.'}
           </p>
           <button
             type="button"

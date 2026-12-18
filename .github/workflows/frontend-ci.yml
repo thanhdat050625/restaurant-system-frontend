@@ -30,7 +30,7 @@ jobs:
         run: npm run lint
 
   test:
-    name: Unit Test & Coverage
+    name: Test & Coverage
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -94,7 +94,7 @@ jobs:
         run: npm audit --omit=dev --audit-level=critical
 
   build:
-    name: CI (Lint & Build)
+    name: Build
     needs: [lint, test, security]
     runs-on: ubuntu-latest
     steps:
@@ -123,7 +123,7 @@ jobs:
           retention-days: 1
 
   e2e:
-    name: E2E Tests (Playwright)
+    name: E2E Test (Playwright)
     needs: [build]
     runs-on: ubuntu-latest
     steps:
