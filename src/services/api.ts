@@ -17,8 +17,15 @@ declare module 'axios' {
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
+export const API_REQUEST_TIMEOUT_MS = 15_000;
+export const API_TIMEOUT_ERROR_MESSAGE =
+  'Yêu cầu tới máy chủ quá thời gian chờ. Vui lòng thử lại.';
+export const API_NETWORK_ERROR_MESSAGE =
+  'Không thể kết nối tới máy chủ. Vui lòng kiểm tra kết nối mạng và thử lại.';
+
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  timeout: API_REQUEST_TIMEOUT_MS,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -51,16 +58,30 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
+const classifyNetworkError = (error: AxiosError): AxiosError => {
+  if (error.response || axios.isCancel(error) || error.code === 'ERR_CANCELED') {
+    return error;
+  }
+
+  if (error.code === 'ECONNABORTED') {
+    error.message = API_TIMEOUT_ERROR_MESSAGE;
+    return error;
+  }
+
+  error.message = API_NETWORK_ERROR_MESSAGE;
+  return error;
+};
+
 apiClient.interceptors.response.use(
   (response: AxiosResponse) => {
     // Interceptor chặn lại và trả về data
     return response.data;
   },
   async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+    const originalRequest = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
 
     // Nếu lỗi 401 và chưa từng retry
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
       // Bỏ qua nếu lỗi xuất phát từ chính API login hoặc refresh
       if (originalRequest.url?.includes('/auth/login') || originalRequest.url?.includes('/auth/refresh')) {
         return Promise.reject(error);
@@ -99,7 +120,7 @@ apiClient.interceptors.response.use(
       }
     }
 
-    return Promise.reject(error);
+    return Promise.reject(classifyNetworkError(error));
   }
 );
 
