@@ -36,7 +36,6 @@ const loadTableOrderPage = () => import('./pages/DineIn/TableOrderPage');
 const loadKitchenDashboard = () => import('./pages/Kitchen/KitchenDashboard');
 const loadStaffReservations = () =>
   import('./pages/Staff/StaffReservations').then((mod) => ({ default: mod.StaffReservations }));
-const loadStaffOperatingHours = () => import('./pages/Staff/StaffOperatingHours');
 const loadStaffTableTurnover = () => import('./pages/Staff/StaffTableTurnover');
 const loadStaffPickupOrders = () => import('./pages/Staff/StaffPickupOrders');
 const loadDashboard = () => import('./pages/Admin/Dashboard/Dashboard');
@@ -63,7 +62,6 @@ const KitchenDashboard = lazy(loadKitchenDashboard);
 
 // Staff lazy routes
 const StaffReservations = lazy(loadStaffReservations);
-const StaffOperatingHours = lazy(loadStaffOperatingHours);
 const StaffTableTurnover = lazy(loadStaffTableTurnover);
 const StaffPickupOrders = lazy(loadStaffPickupOrders);
 
@@ -199,7 +197,7 @@ const Layout = () => {
               <Route path="table-turnover" element={<StaffTableTurnover />} />
               <Route path="pickup-orders" element={<StaffPickupOrders />} />
               <Route path="menu" element={<BranchMenu />} />
-              <Route path="operating-hours" element={<StaffOperatingHours />} />
+              <Route path="operating-hours" element={<BranchOperatingHours mode="staff" />} />
             </Route>
 
             {/* Admin Routes */}
