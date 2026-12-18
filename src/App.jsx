@@ -10,7 +10,6 @@ import Header from './layouts/Header';
 import Footer from './layouts/Footer';
 import ScrollToTop from './components/common/ScrollToTop';
 import PageLoader from './components/common/PageLoader';
-import OfflineBanner from './components/common/OfflineBanner';
 
 import Home from './pages/Home/Home';
 import ProtectedRoute from './components/common/ProtectedRoute';
@@ -232,7 +231,6 @@ function App() {
           <KitchenFilterProvider>
             <NotificationProvider>
               <CartProvider>
-                <OfflineBanner />
                 <Toaster position="top-right" />
                 <Layout />
               </CartProvider>

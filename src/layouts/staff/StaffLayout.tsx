@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import StaffSidebar from '../../components/Staff/StaffSidebar';
 import StaffTopbar from '../../components/Staff/StaffTopbar';
-import RealtimeStatusBanner from '../../components/common/RealtimeStatusBanner';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useTheme } from '../../hooks/ThemeContext';
 import { socketService } from '../../services/socketService';
@@ -79,7 +78,6 @@ const StaffLayout: React.FC = () => {
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden">
         <StaffTopbar onOpenMobileMenu={() => setIsMobileSidebarOpen(true)} />
-        {!isKitchenRoute && <RealtimeStatusBanner />}
 
         <main className="flex-1 overflow-y-auto">
           <Outlet />

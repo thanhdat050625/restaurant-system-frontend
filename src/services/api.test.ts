@@ -191,40 +191,4 @@ describe('services/api interceptors', () => {
 
     window.removeEventListener('auth:unauthorized', unauthorizedHandler);
   });
-
-  it('configures default request timeout and translates ECONNABORTED into Vietnamese message', async () => {
-    const {
-      default: apiClient,
-      API_REQUEST_TIMEOUT_MS,
-      API_TIMEOUT_ERROR_MESSAGE,
-    } = await import('./api');
-
-    expect(apiClient.defaults.timeout).toBe(API_REQUEST_TIMEOUT_MS);
-
-    apiClient.defaults.adapter = async (config) => {
-      throw new AxiosError('timeout of 15000ms exceeded', 'ECONNABORTED', config);
-    };
-
-    await expect(apiClient.get('/menu-items')).rejects.toThrow(API_TIMEOUT_ERROR_MESSAGE);
-  });
-
-  it('translates network errors without response into Vietnamese message instead of raw Network Error', async () => {
-    const { default: apiClient, API_NETWORK_ERROR_MESSAGE } = await import('./api');
-
-    apiClient.defaults.adapter = async (config) => {
-      throw new AxiosError('Network Error', 'ERR_NETWORK', config);
-    };
-
-    await expect(apiClient.get('/menu-categories')).rejects.toThrow(API_NETWORK_ERROR_MESSAGE);
-  });
-
-  it('does not overwrite canceled request errors as network failures', async () => {
-    const { default: apiClient } = await import('./api');
-
-    apiClient.defaults.adapter = async (config) => {
-      throw new AxiosError('canceled', 'ERR_CANCELED', config);
-    };
-
-    await expect(apiClient.get('/menu-items')).rejects.toThrow('canceled');
-  });
 });

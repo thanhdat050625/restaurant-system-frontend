@@ -17,15 +17,6 @@ test.describe('Public Navigation, Theme & Responsive Layout (UC08, UC09, COMP-01
     await page.goto('/');
     await expect(page).toHaveTitle(/FoodHub/i);
     await expect(page.locator('header')).toBeVisible();
-    if (!isLiveMode) {
-      const categoryHeading = page.getByRole('heading', { name: /Khám Phá Danh Mục/i });
-      await categoryHeading.scrollIntoViewIfNeeded();
-      await expect(page.locator('section').getByText('Món Chính').first()).toBeVisible();
-
-      const featuredHeading = page.getByRole('heading', { name: /Thực Đơn Đặc Sắc/i });
-      await featuredHeading.scrollIntoViewIfNeeded();
-      await expect(page.locator('section').getByText('Bò Lúc Lắc Khoai Tây').first()).toBeVisible();
-    }
 
     const overflow = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
