@@ -1,0 +1,5 @@
+{
+  "threshold": 3,
+  "ignore": ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx", "dist/**", "coverage/**"],
+  "reporters": ["console"]
+}

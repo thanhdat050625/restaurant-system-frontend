@@ -12,6 +12,11 @@ import { MenuCategory } from '../../../types/menuCategory.type';
 import { MenuItem } from '../../../types/menuItem.type';
 import { IDashboardBranchTable } from '../types/dashboard.type';
 
+const extractList = <T,>(res: T[] | { data?: T[] }): T[] => {
+  if (Array.isArray(res)) return res;
+  return Array.isArray(res?.data) ? res.data : [];
+};
+
 export function useDashboardStats() {
   const [branches, setBranches] = useState<IBranch[]>([]);
   const [tables, setTables] = useState<ITable[]>([]);
@@ -30,44 +35,18 @@ export function useDashboardStats() {
       }
 
       const [branchesRes, tablesRes, tableTypesRes, categoriesRes, menuItemsRes] = await Promise.all([
-        branchService.getBranches({ limit: 100 }).catch(() => ({ data: [] })),
-        tableService.getTables({ limit: 1000 }).catch(() => ({ data: [] })),
-        tableTypeService.getTableTypes({ limit: 100 }).catch(() => ({ data: [] })),
-        menuCategoryService.getAll({ includeInactive: true, limit: 100 }).catch(() => ({ data: [] })),
-        menuItemService.getAll({ includeInactive: true, limit: 1000 }).catch(() => ({ data: [] })),
+        branchService.getBranches({ limit: 100 }).catch(() => ({ data: [] as IBranch[] })),
+        tableService.getTables({ limit: 1000 }).catch(() => ({ data: [] as ITable[] })),
+        tableTypeService.getTableTypes({ limit: 100 }).catch(() => ({ data: [] as ITableType[] })),
+        menuCategoryService.getAll({ includeInactive: true, limit: 100 }).catch(() => ({ data: [] as MenuCategory[] })),
+        menuItemService.getAll({ includeInactive: true, limit: 1000 }).catch(() => ({ data: [] as MenuItem[] })),
       ]);
 
-      const branchList = Array.isArray(branchesRes)
-        ? branchesRes
-        : Array.isArray((branchesRes as any)?.data)
-          ? (branchesRes as any).data
-          : [];
-      const tableList = Array.isArray(tablesRes)
-        ? tablesRes
-        : Array.isArray((tablesRes as any)?.data)
-          ? (tablesRes as any).data
-          : [];
-      const tableTypeList = Array.isArray(tableTypesRes)
-        ? tableTypesRes
-        : Array.isArray((tableTypesRes as any)?.data)
-          ? (tableTypesRes as any).data
-          : [];
-      const categoryList = Array.isArray(categoriesRes)
-        ? categoriesRes
-        : Array.isArray((categoriesRes as any)?.data)
-          ? (categoriesRes as any).data
-          : [];
-      const menuItemList = Array.isArray(menuItemsRes)
-        ? menuItemsRes
-        : Array.isArray((menuItemsRes as any)?.data)
-          ? (menuItemsRes as any).data
-          : [];
-
-      setBranches(branchList);
-      setTables(tableList);
-      setTableTypes(tableTypeList);
-      setCategories(categoryList);
-      setMenuItems(menuItemList);
+      setBranches(extractList(branchesRes));
+      setTables(extractList(tablesRes));
+      setTableTypes(extractList(tableTypesRes));
+      setCategories(extractList(categoriesRes));
+      setMenuItems(extractList(menuItemsRes));
 
       if (isManualRefresh) {
         toast.success('Đã cập nhật dữ liệu mới nhất!');

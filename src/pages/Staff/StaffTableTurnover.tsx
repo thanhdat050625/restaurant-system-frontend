@@ -16,6 +16,16 @@ import { ITable } from '../../types/admin/table.type';
 import { TableQRModal } from '../../components/table/TableQRModal';
 import { TableInvoiceModal } from '../../components/table/TableInvoiceModal';
 
+const getTableStatusSuccessMessage = (status: string): string => {
+  if (status === 'AVAILABLE') {
+    return 'Đã chuyển bàn về trạng thái Sẵn sàng đón khách.';
+  }
+  if (status === 'DIRTY') {
+    return 'Đã chuyển bàn vào hàng đợi Cần dọn dẹp.';
+  }
+  return 'Cập nhật trạng thái bàn thành công.';
+};
+
 export const StaffTableTurnover: React.FC = () => {
   const { user } = useAuth();
   const branchId = user?.branchId ? user.branchId : user?.branch?.id;
@@ -125,13 +135,7 @@ export const StaffTableTurnover: React.FC = () => {
     setUpdatingTableId(tableId);
     try {
       await tableService.updateTableStatus(tableId, status);
-      toast.success(
-        status === 'AVAILABLE'
-          ? 'Đã chuyển bàn về trạng thái Sẵn sàng đón khách.'
-          : status === 'DIRTY'
-            ? 'Đã chuyển bàn vào hàng đợi Cần dọn dẹp.'
-            : 'Cập nhật trạng thái bàn thành công.',
-      );
+      toast.success(getTableStatusSuccessMessage(status));
       fetchTurnover(false);
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Không thể cập nhật trạng thái bàn.';

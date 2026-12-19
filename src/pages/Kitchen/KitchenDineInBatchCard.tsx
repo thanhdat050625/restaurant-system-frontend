@@ -46,6 +46,12 @@ const statusMeta: Record<KitchenItemStatus, { label: string; badgeCls: string }>
   },
 };
 
+const getBatchBorderClass = (isUrgentActive: boolean, hasQueued: boolean): string => {
+  if (isUrgentActive) return 'border-red-400 dark:border-red-700/80';
+  if (hasQueued) return 'border-primary/50 dark:border-primary/40';
+  return 'border-gray-200 dark:border-slate-800';
+};
+
 export const KitchenDineInBatchCard: React.FC<KitchenDineInBatchCardProps> = ({
   batch,
   nowMs,
@@ -63,24 +69,22 @@ export const KitchenDineInBatchCard: React.FC<KitchenDineInBatchCardProps> = ({
   const hasPreparing = batch.items.some((i) => i.status === 'PREPARING');
   const hasReady = batch.items.some((i) => i.status === 'READY');
 
+  const isUrgentActive = isUrgent && (hasQueued || hasPreparing);
   const isBatchBusy = updatingBatchId === batch.id;
   const batchLabel = `${batch.table.tableNumber} • Đợt #${batch.batchNumber}`;
 
   return (
     <div
-      className={`rounded-2xl bg-white dark:bg-slate-900 border-2 shadow-sm flex flex-col justify-between transition-all ${
-        isUrgent && (hasQueued || hasPreparing)
-          ? 'border-red-400 dark:border-red-700/80'
-          : hasQueued
-          ? 'border-primary/50 dark:border-primary/40'
-          : 'border-gray-200 dark:border-slate-800'
-      }`}
+      className={`rounded-2xl bg-white dark:bg-slate-900 border-2 shadow-sm flex flex-col justify-between transition-all ${getBatchBorderClass(
+        isUrgentActive,
+        hasQueued,
+      )}`}
     >
       <div>
         {/* Card Header */}
         <div
           className={`px-4 py-3 rounded-t-xl border-b border-gray-100 dark:border-slate-800 flex items-start justify-between gap-2 ${
-            isUrgent && (hasQueued || hasPreparing)
+            isUrgentActive
               ? 'bg-red-50/80 dark:bg-red-950/30'
               : 'bg-gray-50/80 dark:bg-slate-800/50'
           }`}

@@ -69,11 +69,12 @@ const StaffSidebar: React.FC<StaffSidebarProps> = ({ onCloseMobile }) => {
     { name: 'Giờ & Sức chứa', path: '/staff/operating-hours', icon: <Clock size={18} /> },
   ];
 
-  const displayName = branchName
-    ? branchName
-    : branchId
-      ? 'Đang tải cơ sở...'
-      : 'Chưa gán chi nhánh';
+  let displayName = 'Chưa gán chi nhánh';
+  if (branchName) {
+    displayName = branchName;
+  } else if (branchId) {
+    displayName = 'Đang tải cơ sở...';
+  }
   const staffName = user?.fullName ? user.fullName : 'Nhân viên';
   const rawAvatar = user?.avatar ?? user?.avatarUrl;
   const fallbackStaffAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(staffName)}&background=3B82F6&color=fff&bold=true`;

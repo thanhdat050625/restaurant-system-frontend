@@ -13,6 +13,13 @@ import { Search, Plus, Star, Clock, Filter, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Select from '../../../components/ui/Select';
 
+function unwrapArrayResponse<T>(res: unknown): T[] {
+  if (Array.isArray(res)) return res as T[];
+  const payload = (res as { data?: unknown } | null)?.data;
+  if (Array.isArray(payload)) return payload as T[];
+  return [];
+}
+
 const MenuItems: React.FC = () => {
   const [items, setItems] = useState<MenuItem[]>([]);
   const [categories, setCategories] = useState<MenuCategory[]>([]);
@@ -38,8 +45,7 @@ const MenuItems: React.FC = () => {
   const fetchCategories = useCallback(async () => {
     try {
       const res = await menuCategoryService.getAll({ includeInactive: true, limit: 100 });
-      const list = Array.isArray(res) ? res : (Array.isArray((res as any)?.data) ? (res as any).data : []);
-      setCategories(list);
+      setCategories(unwrapArrayResponse<MenuCategory>(res));
     } catch (error) {
       console.error('Error fetching categories:', error);
     }
@@ -69,9 +75,9 @@ const MenuItems: React.FC = () => {
       }
 
       const res = await menuItemService.getAll(params);
-      const list = Array.isArray(res) ? res : (Array.isArray((res as any)?.data) ? (res as any).data : []);
-      setItems(list);
-      setMeta((res as any)?.meta ? (res as any).meta : null);
+      setItems(unwrapArrayResponse<MenuItem>(res));
+      const resMeta = (res as unknown as { meta?: PaginationMeta } | null)?.meta;
+      setMeta(resMeta ? resMeta : null);
     } catch (error) {
       console.error('Error fetching menu items:', error);
       toast.error('Lỗi khi tải danh sách món ăn');

@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import axios from 'axios';
 import {
   CalendarCheck,
   RefreshCw,
@@ -17,9 +18,13 @@ import {
   AlertTriangle,
   QrCode,
   ReceiptText,
+  Wifi,
+  WifiOff,
+  type LucideIcon,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../features/auth/AuthContext';
+import { useSocketConnectionStatus } from '../../hooks/useSocketConnectionStatus';
 import { extractEntityByKey } from '../../features/notifications/notificationVisuals';
 import { reservationService } from '../../services/reservationService';
 import { socketService } from '../../services/socketService';
@@ -40,9 +45,31 @@ import ConfirmModal from '../../components/ui/ConfirmModal';
 
 const QrScannerModal = lazy(() => import('../../components/common/QrScannerModal'));
 
+const getApiError = (err: unknown, fallback: string): string => {
+  if (axios.isAxiosError<{ message?: string }>(err) && err.response?.data?.message) {
+    return err.response.data.message;
+  }
+  return fallback;
+};
+
+const extractReservationPayload = (
+  payload: unknown,
+): IReservation | undefined => {
+  if (!payload || typeof payload !== 'object') return undefined;
+  const outer = payload as { data?: unknown; id?: unknown };
+  if (outer.data && typeof outer.data === 'object') {
+    const inner = outer.data as { data?: unknown; id?: unknown };
+    if (inner.data && typeof inner.data === 'object') {
+      return inner.data as IReservation;
+    }
+    return inner as IReservation;
+  }
+  return outer as IReservation;
+};
+
 const statusConfig: Record<
   ReservationStatus,
-  { label: string; badge: string; text: string; icon: React.ComponentType<any> }
+  { label: string; badge: string; text: string; icon: LucideIcon }
 > = {
   AWAITING_PAYMENT: {
     label: 'Chờ thanh toán',
@@ -88,6 +115,255 @@ const statusConfig: Record<
   },
 };
 
+const extractReservationList = (rawData: unknown): IReservation[] => {
+  if (Array.isArray(rawData)) {
+    return rawData as IReservation[];
+  }
+  if (rawData && typeof rawData === 'object' && 'items' in rawData) {
+    const { items } = rawData as { items?: unknown };
+    if (Array.isArray(items)) {
+      return items as IReservation[];
+    }
+  }
+  return [];
+};
+
+const getSocketStatusDisplay = (status: string): { className: string; label: string } => {
+  if (status === 'connected') {
+    return {
+      className:
+        'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900/60',
+      label: 'Realtime Live',
+    };
+  }
+  if (status === 'connecting') {
+    return {
+      className:
+        'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900/60',
+      label: 'Đang kết nối...',
+    };
+  }
+  return {
+    className:
+      'bg-red-50 text-red-600 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-900/60',
+    label: 'Mất kết nối realtime',
+  };
+};
+
+interface StaffReservationCardProps {
+  res: IReservation;
+  isUpdating: boolean;
+  onDetail: (res: IReservation) => void;
+  onAssignTable: (res: IReservation) => void;
+  onCancel: (res: IReservation) => void;
+  onConfirm: (res: IReservation) => void;
+  onNoShow: (res: IReservation) => void;
+  onSeat: (res: IReservation) => void;
+  onOpenQr: (res: IReservation) => void;
+  onOrderFood: (res: IReservation) => void;
+  onSettlement: (res: IReservation) => void;
+  onComplete: (res: IReservation) => void;
+}
+
+const StaffReservationCard: React.FC<StaffReservationCardProps> = ({
+  res,
+  isUpdating,
+  onDetail,
+  onAssignTable,
+  onCancel,
+  onConfirm,
+  onNoShow,
+  onSeat,
+  onOpenQr,
+  onOrderFood,
+  onSettlement,
+  onComplete,
+}) => {
+  const statusCfg = statusConfig[res.status] || {
+    label: res.status,
+    badge: 'bg-gray-100 text-gray-700',
+    text: 'text-gray-700',
+    icon: Clock,
+  };
+  const StatusIcon = statusCfg.icon;
+  const foodInfo = getReservationDisplayFoodInfo(res);
+  const tablesText = formatReservationTablesText(res);
+
+  return (
+    <div className="p-4 bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-sm flex flex-col justify-between gap-3 hover:border-primary/40 transition-all">
+      <div>
+        <div className="flex items-start justify-between gap-2 mb-2.5">
+          <div>
+            <span className="font-mono font-bold text-sm text-primary">#{res.reservationCode}</span>
+            <div className="flex items-center gap-1.5 text-base font-extrabold text-gray-800 dark:text-gray-100 mt-0.5">
+              <Clock size={15} className="text-amber-500 shrink-0" />
+              <span>
+                {res.reservationTime} –{' '}
+                {getEstimatedEndTime(res.reservationTime, res.slotDurationMinutes)}
+              </span>
+              <span className="text-xs font-normal text-gray-500 dark:text-gray-400">
+                ({res.reservationDate.split('T')[0]})
+              </span>
+            </div>
+          </div>
+
+          <span
+            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${statusCfg.badge}`}
+          >
+            <StatusIcon size={12} />
+            {statusCfg.label}
+          </span>
+        </div>
+
+        <div className="p-2.5 bg-gray-50 dark:bg-slate-900/60 rounded-xl space-y-1 text-sm">
+          <p className="font-bold text-gray-800 dark:text-gray-100 truncate">{res.customerName}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 font-mono">{res.customerPhone}</p>
+          <div className="flex items-center gap-3 pt-1 text-xs text-gray-600 dark:text-gray-400">
+            <span className="flex items-center gap-1 font-semibold text-gray-700 dark:text-gray-300">
+              <Users size={13} className="text-primary" />
+              {res.guestCount} người
+            </span>
+            {foodInfo.itemCount > 0 && (
+              <span className="flex items-center gap-1 text-primary font-bold">
+                <UtensilsCrossed size={13} />
+                {foodInfo.itemCount} phần {foodInfo.isDineInInvoice ? 'tại bàn' : 'đặt trước'}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-2.5 flex items-center justify-between text-sm px-1">
+          <div className="flex items-center gap-1.5 text-gray-700 dark:text-gray-300">
+            <MapPin size={15} className="text-primary shrink-0" />
+            {tablesText ? (
+              <span className="font-medium text-primary">{tablesText}</span>
+            ) : (
+              <span className="text-amber-600 dark:text-amber-400 font-medium">
+                Chưa xếp bàn cụ thể
+              </span>
+            )}
+          </div>
+
+          {res.status === 'CONFIRMED' && (
+            <button
+              type="button"
+              onClick={() => onAssignTable(res)}
+              className="text-xs font-bold text-primary hover:underline cursor-pointer"
+            >
+              {tablesText ? 'Đổi bàn' : 'Xếp bàn'}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="pt-3 border-t border-gray-100 dark:border-slate-700/60 flex items-center justify-between gap-1.5">
+        <button
+          type="button"
+          onClick={() => onDetail(res)}
+          className="p-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-300 rounded-xl transition-colors cursor-pointer"
+          title="Xem chi tiết"
+        >
+          <Eye size={16} />
+        </button>
+
+        <div className="flex flex-wrap items-center gap-1.5 flex-1 justify-end">
+          {res.status === 'PENDING' && (
+            <>
+              <button
+                type="button"
+                disabled={isUpdating}
+                onClick={() => onCancel(res)}
+                className="px-2.5 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Từ chối
+              </button>
+              <button
+                type="button"
+                disabled={isUpdating}
+                onClick={() => onConfirm(res)}
+                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-sm font-semibold rounded-xl flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 shadow-sm"
+              >
+                <Check size={15} />
+                <span>Tiếp nhận</span>
+              </button>
+            </>
+          )}
+
+          {res.status === 'CONFIRMED' && (
+            <>
+              <button
+                type="button"
+                disabled={isUpdating}
+                onClick={() => onNoShow(res)}
+                className="px-2.5 py-1.5 text-sm font-medium text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+                title="Báo khách vắng mặt"
+              >
+                Vắng mặt
+              </button>
+              <button
+                type="button"
+                disabled={isUpdating}
+                onClick={() => onSeat(res)}
+                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-sm font-semibold rounded-xl flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 shadow-sm"
+              >
+                <UtensilsCrossed size={15} />
+                <span>{getReservationTablesList(res).length > 0 ? 'Vào bàn' : 'Xếp bàn & Vào'}</span>
+              </button>
+            </>
+          )}
+
+          {res.status === 'SEATED' && (
+            <>
+              {res.table && (
+                <button
+                  type="button"
+                  onClick={() => onOpenQr(res)}
+                  className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-sm font-semibold rounded-xl flex items-center gap-1 transition-all cursor-pointer"
+                  title="Mở mã QR bàn cho khách quét xem thực đơn & gọi món"
+                >
+                  <QrCode size={15} />
+                  <span>QR Bàn</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onOrderFood(res)}
+                className="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white text-sm font-semibold rounded-xl flex items-center gap-1 transition-all cursor-pointer shadow-sm"
+                title="Gọi thêm món tại bàn gửi thẳng xuống Bếp"
+              >
+                <UtensilsCrossed size={15} />
+                <span>Gọi món</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onSettlement(res)}
+                className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-sm font-semibold rounded-xl flex items-center gap-1 transition-all cursor-pointer shadow-sm"
+                title="Quyết toán hóa đơn bữa ăn"
+              >
+                <ReceiptText size={15} />
+                <span>Quyết toán</span>
+              </button>
+              <button
+                type="button"
+                disabled={isUpdating}
+                onClick={() => onComplete(res)}
+                className="px-3 py-1.5 bg-primary hover:bg-primary-hover active:scale-[0.98] text-white text-sm font-semibold rounded-xl flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 shadow-sm"
+              >
+                <CheckCircle2 size={15} />
+                <span>Hoàn thành</span>
+              </button>
+            </>
+          )}
+
+          {['COMPLETED', 'CANCELLED', 'NO_SHOW'].includes(res.status) && (
+            <span className="text-xs text-gray-500 dark:text-gray-400 italic">Đã kết thúc</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export const StaffReservations: React.FC = () => {
   const { user } = useAuth();
   const branchId = user?.branchId ? user.branchId : user?.branch?.id;
@@ -95,9 +371,11 @@ export const StaffReservations: React.FC = () => {
 
   const [reservations, setReservations] = useState<IReservation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [dateFilter, setDateFilter] = useState<string>(() => new Date().toISOString().split('T')[0]);
   const [searchTerm, setSearchTerm] = useState('');
+  const socketStatus = useSocketConnectionStatus();
 
   // Modals
   const [detailTarget, setDetailTarget] = useState<IReservation | null>(null);
@@ -122,16 +400,22 @@ export const StaffReservations: React.FC = () => {
     async (showLoading = false) => {
       if (!branchId) return;
       if (showLoading) setLoading(true);
+      setLoadError(null);
       try {
-        const res: any = await reservationService.getReservations({
+        const res = await reservationService.getReservations({
           branchId,
           fromDate: dateFilter,
           toDate: dateFilter,
           limit: 100,
         });
-        const items = res?.data?.items || res?.items || res?.data || [];
-        setReservations(Array.isArray(items) ? items : []);
-      } catch {
+        const items = extractReservationList(res?.data);
+        setReservations(items);
+      } catch (err: unknown) {
+        const message =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Không thể tải danh sách đặt bàn. Vui lòng thử lại.';
+        setLoadError(message);
         setReservations([]);
       } finally {
         if (showLoading) setLoading(false);
@@ -201,7 +485,7 @@ export const StaffReservations: React.FC = () => {
   useEffect(() => {
     if (!branchId) return;
 
-    socketService.connect((user as any)?.id);
+    socketService.connect(user?.id);
     socketService.joinBranch(branchId);
 
     const handleRefresh = () => fetchReservations(false);
@@ -230,8 +514,8 @@ export const StaffReservations: React.FC = () => {
     };
   }, [branchId, user, fetchReservations]);
 
-  const openTableQrAfterSeat = (resPayload: any, fallbackRes?: IReservation | null) => {
-    const updatedRes: IReservation | undefined = resPayload?.data?.data || resPayload?.data || resPayload;
+  const openTableQrAfterSeat = (resPayload: unknown, fallbackRes?: IReservation | null) => {
+    const updatedRes = extractReservationPayload(resPayload);
     const target = buildTableQrTarget(updatedRes) || buildTableQrTarget(fallbackRes);
     if (target) {
       setQrTableTarget(target);
@@ -245,8 +529,8 @@ export const StaffReservations: React.FC = () => {
       await reservationService.updateStatus(reservation.id, 'CONFIRMED');
       toast.success(`Đã tiếp nhận đơn đặt bàn #${reservation.reservationCode}.`);
       fetchReservations(false);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Không thể xác nhận đơn đặt bàn.');
+    } catch (err: unknown) {
+      toast.error(getApiError(err, 'Không thể xác nhận đơn đặt bàn.'));
     } finally {
       setUpdatingId(null);
     }
@@ -269,8 +553,8 @@ export const StaffReservations: React.FC = () => {
       );
       openTableQrAfterSeat(res, reservation);
       fetchReservations(false);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Không thể check-in khách vào bàn.');
+    } catch (err: unknown) {
+      toast.error(getApiError(err, 'Không thể check-in khách vào bàn.'));
     } finally {
       setUpdatingId(null);
     }
@@ -285,8 +569,8 @@ export const StaffReservations: React.FC = () => {
         `Đã hoàn thành bữa ăn #${reservation.reservationCode}. Bàn đã chuyển sang hàng đợi Cần dọn dẹp.`,
       );
       fetchReservations(false);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Không thể hoàn thành đơn.');
+    } catch (err: unknown) {
+      toast.error(getApiError(err, 'Không thể hoàn thành đơn.'));
     } finally {
       setUpdatingId(null);
     }
@@ -299,8 +583,8 @@ export const StaffReservations: React.FC = () => {
       await reservationService.updateStatus(reservation.id, 'NO_SHOW', 'Khách không đến theo lịch');
       toast.success(`Đã ghi nhận khách vắng mặt cho đơn #${reservation.reservationCode}.`);
       fetchReservations(false);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Không thể cập nhật trạng thái.');
+    } catch (err: unknown) {
+      toast.error(getApiError(err, 'Không thể cập nhật trạng thái.'));
     } finally {
       setUpdatingId(null);
     }
@@ -316,8 +600,8 @@ export const StaffReservations: React.FC = () => {
       setCancelTarget(null);
       setCancelReason('');
       fetchReservations(false);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Không thể hủy đơn đặt bàn.');
+    } catch (err: unknown) {
+      toast.error(getApiError(err, 'Không thể hủy đơn đặt bàn.'));
     } finally {
       setUpdatingId(null);
     }
@@ -338,8 +622,8 @@ export const StaffReservations: React.FC = () => {
       openTableQrAfterSeat(res, assignTableTarget);
       setAssignTableTarget(null);
       fetchReservations(false);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Không thể xếp bàn.');
+    } catch (err: unknown) {
+      toast.error(getApiError(err, 'Không thể xếp bàn.'));
       throw err;
     }
   };
@@ -348,20 +632,22 @@ export const StaffReservations: React.FC = () => {
   const handleScanSuccess = async (decodedText: string) => {
     let code = decodedText.trim();
     try {
-      const parsed = JSON.parse(decodedText);
-      if (parsed.code) code = parsed.code;
+      const parsed: unknown = JSON.parse(decodedText);
+      if (parsed && typeof parsed === 'object' && 'code' in parsed && typeof (parsed as { code?: unknown }).code === 'string') {
+        code = (parsed as { code: string }).code;
+      }
     } catch {
       // Nếu không phải JSON thì dùng trực tiếp chuỗi mã QR
     }
 
     try {
-      const res: any = await reservationService.checkInQr(code);
-      const data = res?.data?.data || res?.data || res;
+      const res = await reservationService.checkInQr(code);
+      const data = extractReservationPayload(res);
       toast.success(`Check-in thành công cho khách ${data?.customerName || code}!`);
       openTableQrAfterSeat(res);
       fetchReservations(false);
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || `Mã QR không hợp lệ hoặc không tìm thấy đơn: ${code}`);
+    } catch (err: unknown) {
+      toast.error(getApiError(err, `Mã QR không hợp lệ hoặc không tìm thấy đơn: ${code}`));
     }
   };
 
@@ -404,15 +690,92 @@ export const StaffReservations: React.FC = () => {
     return true;
   });
 
+  const socketDisplay = getSocketStatusDisplay(socketStatus);
+
+  const renderReservationList = () => {
+    if (loading) {
+      return (
+        <div className="py-20 flex flex-col items-center justify-center gap-2 text-gray-500 dark:text-gray-400">
+          <RefreshCw size={28} className="animate-spin text-primary" />
+          <p className="text-sm">Đang tải danh sách đặt bàn...</p>
+        </div>
+      );
+    }
+
+    if (loadError) {
+      return (
+        <div
+          role="alert"
+          className="p-8 text-center bg-red-50 dark:bg-red-950/30 rounded-2xl border border-red-200 dark:border-red-900 space-y-3"
+        >
+          <AlertTriangle size={36} className="mx-auto text-red-500" aria-hidden="true" />
+          <p className="text-sm font-semibold text-red-700 dark:text-red-300">{loadError}</p>
+          <button
+            type="button"
+            onClick={() => fetchReservations(true)}
+            className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+            <span>Thử lại</span>
+          </button>
+        </div>
+      );
+    }
+
+    if (filteredReservations.length === 0) {
+      return (
+        <div className="p-12 text-center bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700 space-y-2">
+          <CalendarCheck size={40} className="mx-auto text-gray-300 dark:text-gray-600" />
+          <h3 className="text-base font-bold text-gray-700 dark:text-gray-300">Không có đơn đặt bàn nào</h3>
+          <p className="text-sm text-gray-500 dark:text-gray-400">Không tìm thấy lượt hẹn phù hợp với bộ lọc hiện tại.</p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {filteredReservations.map((res) => (
+          <StaffReservationCard
+            key={res.id}
+            res={res}
+            isUpdating={updatingId === res.id}
+            onDetail={setDetailTarget}
+            onAssignTable={setAssignTableTarget}
+            onCancel={setCancelTarget}
+            onConfirm={handleConfirmReservation}
+            onNoShow={handleNoShow}
+            onSeat={handleSeatCustomer}
+            onOpenQr={(target) => setQrTableTarget(buildTableQrTarget(target))}
+            onOrderFood={setOrderFoodTarget}
+            onSettlement={setSettlementTarget}
+            onComplete={handleCompleteReservation}
+          />
+        ))}
+      </div>
+    );
+  };
+
   return (
     <div className="min-h-full p-6 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
-            <CalendarCheck className="text-primary" size={22} />
-            Quản lý đặt bàn
-          </h1>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-xl font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
+              <CalendarCheck className="text-primary" size={22} />
+              Quản lý đặt bàn
+            </h1>
+            <span
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${socketDisplay.className}`}
+            >
+              {socketStatus === 'connected' ? (
+                <Wifi size={12} aria-hidden="true" />
+              ) : (
+                <WifiOff size={12} aria-hidden="true" />
+              )}
+              {socketDisplay.label}
+            </span>
+          </div>
           <p className="text-sm text-gray-500 mt-1">
             Tiếp nhận, xếp bàn và theo dõi trạng thái dùng bữa của khách theo thời gian thực.
           </p>
@@ -530,219 +893,7 @@ export const StaffReservations: React.FC = () => {
       </div>
 
       {/* Reservation List */}
-      {loading ? (
-        <div className="py-20 flex flex-col items-center justify-center gap-2 text-gray-500 dark:text-gray-400">
-          <RefreshCw size={28} className="animate-spin text-primary" />
-          <p className="text-sm">Đang tải danh sách đặt bàn...</p>
-        </div>
-      ) : filteredReservations.length === 0 ? (
-        <div className="p-12 text-center bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700 space-y-2">
-          <CalendarCheck size={40} className="mx-auto text-gray-300 dark:text-gray-600" />
-          <h3 className="text-base font-bold text-gray-700 dark:text-gray-300">Không có đơn đặt bàn nào</h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Không tìm thấy lượt hẹn phù hợp với bộ lọc hiện tại.</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredReservations.map((res) => {
-            const statusCfg = statusConfig[res.status] || {
-              label: res.status,
-              badge: 'bg-gray-100 text-gray-700',
-              text: 'text-gray-700',
-              icon: Clock,
-            };
-            const StatusIcon = statusCfg.icon;
-            const isUpdating = updatingId === res.id;
-            const foodInfo = getReservationDisplayFoodInfo(res);
-
-            return (
-              <div
-                key={res.id}
-                className="p-4 bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-sm flex flex-col justify-between gap-3 hover:border-primary/40 transition-all"
-              >
-                <div>
-                  {/* Top Bar: Code, Time, Status */}
-                  <div className="flex items-start justify-between gap-2 mb-2.5">
-                    <div>
-                      <span className="font-mono font-bold text-sm text-primary">#{res.reservationCode}</span>
-                      <div className="flex items-center gap-1.5 text-base font-extrabold text-gray-800 dark:text-gray-100 mt-0.5">
-                        <Clock size={15} className="text-amber-500 shrink-0" />
-                        <span>
-                          {res.reservationTime} –{' '}
-                          {getEstimatedEndTime(res.reservationTime, res.slotDurationMinutes)}
-                        </span>
-                        <span className="text-xs font-normal text-gray-500 dark:text-gray-400">
-                          ({res.reservationDate.split('T')[0]})
-                        </span>
-                      </div>
-                    </div>
-
-                    <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${statusCfg.badge}`}
-                    >
-                      <StatusIcon size={12} />
-                      {statusCfg.label}
-                    </span>
-                  </div>
-
-                  {/* Customer Info */}
-                  <div className="p-2.5 bg-gray-50 dark:bg-slate-900/60 rounded-xl space-y-1 text-sm">
-                    <p className="font-bold text-gray-800 dark:text-gray-100 truncate">{res.customerName}</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 font-mono">{res.customerPhone}</p>
-                    <div className="flex items-center gap-3 pt-1 text-xs text-gray-600 dark:text-gray-400">
-                      <span className="flex items-center gap-1 font-semibold text-gray-700 dark:text-gray-300">
-                        <Users size={13} className="text-primary" />
-                        {res.guestCount} người
-                      </span>
-                      {foodInfo.itemCount > 0 && (
-                        <span className="flex items-center gap-1 text-primary font-bold">
-                          <UtensilsCrossed size={13} />
-                          {foodInfo.itemCount} phần {foodInfo.isDineInInvoice ? 'tại bàn' : 'đặt trước'}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Table Assignment Info */}
-                  <div className="mt-2.5 flex items-center justify-between text-sm px-1">
-                    <div className="flex items-center gap-1.5 text-gray-700 dark:text-gray-300">
-                      <MapPin size={15} className="text-primary shrink-0" />
-                      {formatReservationTablesText(res) ? (
-                        <span className="font-medium text-primary">
-                          {formatReservationTablesText(res)}
-                        </span>
-                      ) : (
-                        <span className="text-amber-600 dark:text-amber-400 font-medium">
-                          Chưa xếp bàn cụ thể
-                        </span>
-                      )}
-                    </div>
-
-                    {res.status === 'CONFIRMED' && (
-                      <button
-                        type="button"
-                        onClick={() => setAssignTableTarget(res)}
-                        className="text-xs font-bold text-primary hover:underline cursor-pointer"
-                      >
-                        {formatReservationTablesText(res) ? 'Đổi bàn' : 'Xếp bàn'}
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Actions Footer */}
-                <div className="pt-3 border-t border-gray-100 dark:border-slate-700/60 flex items-center justify-between gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setDetailTarget(res)}
-                    className="p-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-300 rounded-xl transition-colors cursor-pointer"
-                    title="Xem chi tiết"
-                  >
-                    <Eye size={16} />
-                  </button>
-
-                  <div className="flex flex-wrap items-center gap-1.5 flex-1 justify-end">
-                    {/* Status PENDING: Tiếp nhận hoặc Hủy */}
-                    {res.status === 'PENDING' && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={isUpdating}
-                          onClick={() => setCancelTarget(res)}
-                          className="px-2.5 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
-                        >
-                          Từ chối
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isUpdating}
-                          onClick={() => handleConfirmReservation(res)}
-                          className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-sm font-semibold rounded-xl flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 shadow-sm"
-                        >
-                          <Check size={15} />
-                          <span>Tiếp nhận</span>
-                        </button>
-                      </>
-                    )}
-
-                    {/* Status CONFIRMED: Vào bàn hoặc Vắng mặt */}
-                    {res.status === 'CONFIRMED' && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={isUpdating}
-                          onClick={() => handleNoShow(res)}
-                          className="px-2.5 py-1.5 text-sm font-medium text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
-                          title="Báo khách vắng mặt"
-                        >
-                          Vắng mặt
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isUpdating}
-                          onClick={() => handleSeatCustomer(res)}
-                          className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-sm font-semibold rounded-xl flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 shadow-sm"
-                        >
-                          <UtensilsCrossed size={15} />
-                          <span>{getReservationTablesList(res).length > 0 ? 'Vào bàn' : 'Xếp bàn & Vào'}</span>
-                        </button>
-                      </>
-                    )}
-
-                    {/* Status SEATED: QR Gọi món tại bàn, Gọi thêm món hoặc Quyết toán / Hoàn thành */}
-                    {res.status === 'SEATED' && (
-                      <>
-                        {res.table && (
-                          <button
-                            type="button"
-                            onClick={() => setQrTableTarget(buildTableQrTarget(res))}
-                            className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-sm font-semibold rounded-xl flex items-center gap-1 transition-all cursor-pointer"
-                            title="Mở mã QR bàn cho khách quét xem thực đơn & gọi món"
-                          >
-                            <QrCode size={15} />
-                            <span>QR Bàn</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setOrderFoodTarget(res)}
-                          className="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white text-sm font-semibold rounded-xl flex items-center gap-1 transition-all cursor-pointer shadow-sm"
-                          title="Gọi thêm món tại bàn gửi thẳng xuống Bếp"
-                        >
-                          <UtensilsCrossed size={15} />
-                          <span>Gọi món</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setSettlementTarget(res)}
-                          className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-sm font-semibold rounded-xl flex items-center gap-1 transition-all cursor-pointer shadow-sm"
-                          title="Quyết toán hóa đơn bữa ăn"
-                        >
-                          <ReceiptText size={15} />
-                          <span>Quyết toán</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isUpdating}
-                          onClick={() => handleCompleteReservation(res)}
-                          className="px-3 py-1.5 bg-primary hover:bg-primary-hover active:scale-[0.98] text-white text-sm font-semibold rounded-xl flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 shadow-sm"
-                        >
-                          <CheckCircle2 size={15} />
-                          <span>Hoàn thành</span>
-                        </button>
-                      </>
-                    )}
-
-                    {/* Status CANCELLED / NO_SHOW / COMPLETED: Done badges */}
-                    {['COMPLETED', 'CANCELLED', 'NO_SHOW'].includes(res.status) && (
-                      <span className="text-xs text-gray-500 dark:text-gray-400 italic">Đã kết thúc</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      {renderReservationList()}
 
       {/* Modals */}
       <ReservationDetailModal

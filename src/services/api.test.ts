@@ -119,7 +119,7 @@ describe('services/api interceptors', () => {
   it('refreshes token once on 401 and replays queued concurrent requests', async () => {
     const { default: apiClient } = await import('./api');
 
-    let resolveRefresh: ((value: unknown) => void) | null = null;
+    let resolveRefresh: (value: unknown) => void = () => {};
     const refreshSpy = vi.spyOn(axios, 'post').mockImplementation(
       () =>
         new Promise((resolve) => {
@@ -151,7 +151,7 @@ describe('services/api interceptors', () => {
       { withCredentials: true },
     );
 
-    resolveRefresh?.({ data: { success: true } });
+    resolveRefresh({ data: { success: true } });
 
     const [res1, res2] = await Promise.all([req1, req2]);
     expect(res1).toEqual({ ok: true, url: '/users/me' });
@@ -162,11 +162,13 @@ describe('services/api interceptors', () => {
     const { default: apiClient } = await import('./api');
 
     const refreshError = new Error('Refresh expired');
-    let rejectRefresh: ((reason?: unknown) => void) | null = null;
+    let rejectRefresh: (reason?: unknown) => void = () => {};
+    let hasRejectRefresh = false;
     vi.spyOn(axios, 'post').mockImplementation(
       () =>
         new Promise((_, reject) => {
           rejectRefresh = reject;
+          hasRejectRefresh = true;
         }),
     );
 
@@ -181,14 +183,50 @@ describe('services/api interceptors', () => {
     const req2 = apiClient.get('/orders');
 
     await vi.waitFor(() => {
-      expect(rejectRefresh).not.toBeNull();
+      expect(hasRejectRefresh).toBe(true);
     });
-    rejectRefresh?.(refreshError);
+    rejectRefresh(refreshError);
 
     await expect(req1).rejects.toThrow('Refresh expired');
     await expect(req2).rejects.toThrow('Refresh expired');
     expect(unauthorizedHandler).toHaveBeenCalledTimes(1);
 
     window.removeEventListener('auth:unauthorized', unauthorizedHandler);
+  });
+
+  it('configures default request timeout and translates ECONNABORTED into Vietnamese message', async () => {
+    const {
+      default: apiClient,
+      API_REQUEST_TIMEOUT_MS,
+      API_TIMEOUT_ERROR_MESSAGE,
+    } = await import('./api');
+
+    expect(apiClient.defaults.timeout).toBe(API_REQUEST_TIMEOUT_MS);
+
+    apiClient.defaults.adapter = async (config) => {
+      throw new AxiosError('timeout of 15000ms exceeded', 'ECONNABORTED', config);
+    };
+
+    await expect(apiClient.get('/menu-items')).rejects.toThrow(API_TIMEOUT_ERROR_MESSAGE);
+  });
+
+  it('translates network errors without response into Vietnamese message instead of raw Network Error', async () => {
+    const { default: apiClient, API_NETWORK_ERROR_MESSAGE } = await import('./api');
+
+    apiClient.defaults.adapter = async (config) => {
+      throw new AxiosError('Network Error', 'ERR_NETWORK', config);
+    };
+
+    await expect(apiClient.get('/menu-categories')).rejects.toThrow(API_NETWORK_ERROR_MESSAGE);
+  });
+
+  it('does not overwrite canceled request errors as network failures', async () => {
+    const { default: apiClient } = await import('./api');
+
+    apiClient.defaults.adapter = async (config) => {
+      throw new AxiosError('canceled', 'ERR_CANCELED', config);
+    };
+
+    await expect(apiClient.get('/menu-items')).rejects.toThrow('canceled');
   });
 });

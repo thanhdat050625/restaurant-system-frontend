@@ -66,11 +66,12 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   const usingSecondary = primaryFailed && resolvedFallback !== DATA_URI_FALLBACKS[fallbackType];
   const secondaryFailed = usingSecondary && failedSecondarySrc === resolvedFallback;
 
-  const activeSrc = !primaryFailed
-    ? normalizedSrc
-    : secondaryFailed
-    ? DATA_URI_FALLBACKS[fallbackType]
-    : resolvedFallback;
+  let activeSrc = resolvedFallback;
+  if (!primaryFailed) {
+    activeSrc = normalizedSrc;
+  } else if (secondaryFailed) {
+    activeSrc = DATA_URI_FALLBACKS[fallbackType];
+  }
 
   const handleError = (event: React.SyntheticEvent<HTMLImageElement, Event>) => {
     onError?.(event);

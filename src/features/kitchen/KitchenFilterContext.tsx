@@ -48,12 +48,18 @@ const readStoredFilters = (userId: string | undefined, fallbackBranchId: string)
   }
 };
 
+const resolveUserBranchId = (user: ReturnType<typeof useAuth>['user']): string => {
+  if (user?.branchId) return user.branchId;
+  if (user?.branch?.id) return user.branch.id;
+  return '';
+};
+
 const KitchenFilterContext = createContext<KitchenFilterContextValue | null>(null);
 
 export const KitchenFilterProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
   const userId = user?.id;
-  const userBranchId = user?.branchId ? user.branchId : (user?.branch?.id ? user.branch.id : '');
+  const userBranchId = resolveUserBranchId(user);
 
   const [state, setState] = useState<KitchenFilterState>(() =>
     readStoredFilters(userId, userBranchId),

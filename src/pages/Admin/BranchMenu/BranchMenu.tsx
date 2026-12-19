@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import axios from 'axios';
 import { useAuth } from '../../../features/auth/AuthContext';
 import { branchService } from '../../../services/admin/branchService';
 import { branchMenuService } from '../../../services/admin/branchMenuService';
@@ -17,6 +18,79 @@ import BranchMenuTable from './BranchMenuTable';
 import { Building2, Search, Filter, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Select from '../../../components/ui/Select';
+
+const getBranchMenuError = (error: unknown, fallback: string): string => {
+  if (axios.isAxiosError<{ message?: string }>(error) && error.response?.data?.message) {
+    return error.response.data.message;
+  }
+  return fallback;
+};
+
+const extractItemsArray = <T,>(res: unknown): T[] => {
+  if (Array.isArray(res)) return res as T[];
+  if (res && typeof res === 'object' && 'data' in res) {
+    const data = (res as { data?: unknown }).data;
+    if (Array.isArray(data)) return data as T[];
+    if (data && typeof data === 'object' && 'items' in data && Array.isArray((data as { items?: unknown }).items)) {
+      return (data as { items: T[] }).items;
+    }
+  }
+  return [];
+};
+
+interface ParsedBranchMenuPayload {
+  items: IBranchMenuItem[];
+  stats?: IBranchMenuStats;
+  branch?: IBranchInfo;
+  meta: PaginationMeta | null;
+}
+
+const parseBranchMenuResponse = (res: unknown): ParsedBranchMenuPayload => {
+  const resRecord = res && typeof res === 'object' ? (res as { data?: unknown; meta?: PaginationMeta }) : null;
+  const rawData = resRecord && 'data' in resRecord ? resRecord.data : res;
+
+  let items: IBranchMenuItem[] = [];
+  let stats: IBranchMenuStats | undefined;
+  let branch: IBranchInfo | undefined;
+  let nestedMeta: PaginationMeta | null = null;
+
+  if (Array.isArray(rawData)) {
+    items = rawData as IBranchMenuItem[];
+  } else if (rawData && typeof rawData === 'object') {
+    const payload = rawData as {
+      items?: IBranchMenuItem[];
+      stats?: IBranchMenuStats;
+      branch?: IBranchInfo;
+      meta?: PaginationMeta;
+    };
+    if (Array.isArray(payload.items)) items = payload.items;
+    stats = payload.stats;
+    branch = payload.branch;
+    if (payload.meta) nestedMeta = payload.meta;
+  }
+
+  const meta = resRecord?.meta ? resRecord.meta : nestedMeta;
+  return { items, stats, branch, meta };
+};
+
+const buildBranchMenuParams = (filters: {
+  page: number;
+  limit: number;
+  search: string;
+  categoryFilter: string;
+  availabilityFilter: string;
+  activeFilter: string;
+}) => {
+  const trimmedSearch = filters.search.trim();
+  return {
+    page: filters.page,
+    limit: filters.limit,
+    ...(trimmedSearch && { search: trimmedSearch }),
+    ...(filters.categoryFilter !== 'ALL' && { categoryId: filters.categoryFilter }),
+    ...(filters.availabilityFilter !== 'ALL' && { isAvailable: filters.availabilityFilter === 'IN_STOCK' }),
+    ...(filters.activeFilter !== 'ALL' && { isActive: filters.activeFilter === 'ACTIVE' }),
+  };
+};
 
 const BranchMenu: React.FC = () => {
   const { user } = useAuth();
@@ -56,18 +130,31 @@ const BranchMenu: React.FC = () => {
         menuCategoryService.getAll({ includeInactive: true, limit: 100 }),
       ]);
 
-      const branchList = Array.isArray(branchesRes)
-        ? branchesRes
-        : (branchesRes as any)?.data?.items || (branchesRes as any)?.data || [];
-
-      const catList = Array.isArray(categoriesRes)
-        ? categoriesRes
-        : (categoriesRes as any)?.data?.items || (categoriesRes as any)?.data || [];
+      const branchList = extractItemsArray<IBranch>(branchesRes);
+      const catList = extractItemsArray<MenuCategory>(categoriesRes);
 
       const staffBranchId = user?.branchId || user?.branch?.id;
       if (isStaff && staffBranchId) {
-        const myBranch = branchList.filter((b: IBranch) => b.id === staffBranchId);
-        setBranches(myBranch.length > 0 ? myBranch : (user as any)?.branch ? [(user as any).branch] : []);
+        const myBranch = branchList.filter((b) => b.id === staffBranchId);
+        if (myBranch.length > 0) {
+          setBranches(myBranch);
+        } else if (user?.branch?.id && user.branch.name) {
+          setBranches([
+            {
+              id: user.branch.id,
+              name: user.branch.name,
+              streetAddress: user.branch.address ?? '',
+              provinceCode: '',
+              wardCode: '',
+              phone: '',
+              latitude: 0,
+              longitude: 0,
+              status: 'ACTIVE',
+            },
+          ]);
+        } else {
+          setBranches([]);
+        }
         setSelectedBranchId(staffBranchId);
       } else {
         setBranches(branchList);
@@ -87,33 +174,24 @@ const BranchMenu: React.FC = () => {
     try {
       if (showSpinner) setLoading(true);
 
-      const params = {
+      const params = buildBranchMenuParams({
         page,
         limit,
-        ...(search.trim() && { search: search.trim() }),
-        ...(categoryFilter !== 'ALL' && { categoryId: categoryFilter }),
-        ...(availabilityFilter !== 'ALL' && { isAvailable: availabilityFilter === 'IN_STOCK' }),
-        ...(activeFilter !== 'ALL' && { isActive: activeFilter === 'ACTIVE' }),
-      };
+        search,
+        categoryFilter,
+        availabilityFilter,
+        activeFilter,
+      });
 
       const res = await branchMenuService.getBranchMenu(selectedBranchId, params);
-      const rawData = (res as any)?.data !== undefined ? (res as any).data : res;
+      const parsed = parseBranchMenuResponse(res);
 
-      let itemList: IBranchMenuItem[] = [];
-      if (Array.isArray(rawData)) {
-        itemList = rawData;
-      } else if (rawData && typeof rawData === 'object') {
-        if (Array.isArray(rawData.items)) itemList = rawData.items;
-        if (rawData.stats) setStats(rawData.stats);
-        if (rawData.branch) setCurrentBranchInfo(rawData.branch);
-      }
-
-      setItems(itemList);
-
-      const paginationMeta = (res as any)?.meta || rawData?.meta || null;
-      if (paginationMeta) setMeta(paginationMeta);
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Lỗi khi tải thực đơn chi nhánh');
+      setItems(parsed.items);
+      if (parsed.stats) setStats(parsed.stats);
+      if (parsed.branch) setCurrentBranchInfo(parsed.branch);
+      if (parsed.meta) setMeta(parsed.meta);
+    } catch (error: unknown) {
+      toast.error(getBranchMenuError(error, 'Lỗi khi tải thực đơn chi nhánh'));
     } finally {
       if (showSpinner) setLoading(false);
     }
@@ -144,11 +222,11 @@ const BranchMenu: React.FC = () => {
           : `Món "${item.menuItem?.name}" đã đánh dấu TẠM HẾT hôm nay`,
       );
       fetchBranchMenu(false);
-    } catch (error: any) {
+    } catch (error: unknown) {
       setItems((prev) =>
         prev.map((i) => (i.menuItemId === item.menuItemId ? { ...i, isAvailable: item.isAvailable } : i)),
       );
-      toast.error(error.response?.data?.message || 'Không thể cập nhật tình trạng món');
+      toast.error(getBranchMenuError(error, 'Không thể cập nhật tình trạng món'));
     }
   };
 
@@ -167,11 +245,11 @@ const BranchMenu: React.FC = () => {
           : `Món "${item.menuItem?.name}" đã NGỪNG phục vụ tại chi nhánh`,
       );
       fetchBranchMenu(false);
-    } catch (error: any) {
+    } catch (error: unknown) {
       setItems((prev) =>
         prev.map((i) => (i.menuItemId === item.menuItemId ? { ...i, isActive: item.isActive } : i)),
       );
-      toast.error(error.response?.data?.message || 'Không thể thay đổi trạng thái món');
+      toast.error(getBranchMenuError(error, 'Không thể thay đổi trạng thái món'));
     }
   };
 
@@ -185,15 +263,15 @@ const BranchMenu: React.FC = () => {
     try {
       setSyncing(true);
       const res = await branchMenuService.syncBranchMenu(selectedBranchId);
-      const count = (res as any)?.data?.syncedCount || 0;
+      const count = res?.data?.syncedCount ?? 0;
       toast.success(
         count > 0
           ? `Đã đồng bộ bổ sung ${count} món mới từ chuỗi!`
           : 'Thực đơn chi nhánh đã được cập nhật mới nhất!',
       );
       fetchBranchMenu(false);
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Lỗi khi đồng bộ thực đơn');
+    } catch (error: unknown) {
+      toast.error(getBranchMenuError(error, 'Lỗi khi đồng bộ thực đơn'));
     } finally {
       setSyncing(false);
     }
@@ -224,8 +302,8 @@ const BranchMenu: React.FC = () => {
       );
       setSelectedItemIds([]);
       fetchBranchMenu(false);
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Lỗi khi cập nhật hàng loạt');
+    } catch (error: unknown) {
+      toast.error(getBranchMenuError(error, 'Lỗi khi cập nhật hàng loạt'));
     } finally {
       setIsBulkUpdating(false);
     }

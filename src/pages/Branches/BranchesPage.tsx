@@ -252,79 +252,90 @@ export const BranchesPage: React.FC = () => {
           </div>
 
           {/* Danh sách chi nhánh */}
-          {isLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[1, 2, 3, 4, 5, 6].map((idx) => (
-                <div
-                  key={idx}
-                  className="bg-white dark:bg-dark-surface rounded-2xl overflow-hidden border border-light-border dark:border-dark-border animate-pulse"
-                >
-                  <div className="h-52 bg-light-card dark:bg-dark-card" />
-                  <div className="p-5 space-y-3">
-                    <div className="h-5 w-2/3 rounded bg-light-card dark:bg-dark-card" />
-                    <div className="h-4 w-full rounded bg-light-card dark:bg-dark-card" />
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="h-12 rounded-xl bg-light-card dark:bg-dark-card" />
-                      <div className="h-12 rounded-xl bg-light-card dark:bg-dark-card" />
+          {(() => {
+            if (isLoading) {
+              return (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {[1, 2, 3, 4, 5, 6].map((idx) => (
+                    <div
+                      key={idx}
+                      className="bg-white dark:bg-dark-surface rounded-2xl overflow-hidden border border-light-border dark:border-dark-border animate-pulse"
+                    >
+                      <div className="h-52 bg-light-card dark:bg-dark-card" />
+                      <div className="p-5 space-y-3">
+                        <div className="h-5 w-2/3 rounded bg-light-card dark:bg-dark-card" />
+                        <div className="h-4 w-full rounded bg-light-card dark:bg-dark-card" />
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="h-12 rounded-xl bg-light-card dark:bg-dark-card" />
+                          <div className="h-12 rounded-xl bg-light-card dark:bg-dark-card" />
+                        </div>
+                        <div className="h-11 rounded-xl bg-light-card dark:bg-dark-card" />
+                      </div>
                     </div>
-                    <div className="h-11 rounded-xl bg-light-card dark:bg-dark-card" />
-                  </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          ) : loadError ? (
-            <div className="text-center py-16 px-6 bg-white dark:bg-dark-surface rounded-2xl border border-light-border dark:border-dark-border">
-              <AlertCircle size={44} className="mx-auto text-error mb-3" />
-              <h3 className="text-lg font-bold text-text-primary dark:text-white">Không tải được danh sách chi nhánh</h3>
-              <p className="mt-1 text-sm text-text-secondary dark:text-text-light">Vui lòng kiểm tra kết nối mạng và thử lại.</p>
-              <button
-                type="button"
-                onClick={fetchBranches}
-                className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-sm font-semibold transition-colors"
-              >
-                <RotateCcw size={15} />
-                Thử lại
-              </button>
-            </div>
-          ) : branches.length === 0 ? (
-            <div className="text-center py-16 px-6 bg-white dark:bg-dark-surface rounded-2xl border border-dashed border-light-border dark:border-dark-border">
-              <Store size={44} className="mx-auto text-text-light mb-3" />
-              <h3 className="text-lg font-bold text-text-primary dark:text-white">Không tìm thấy chi nhánh phù hợp</h3>
-              <p className="mt-1 text-sm text-text-secondary dark:text-text-light max-w-md mx-auto">
-                Thử đổi từ khóa, khu vực hoặc tắt bộ lọc &quot;Đang mở cửa&quot;.
-              </p>
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="mt-5 px-5 py-2.5 rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-white text-sm font-semibold transition-colors"
-                >
-                  Xem tất cả chi nhánh
-                </button>
-              )}
-            </div>
-          ) : (
-            <div>
-              <div className="flex items-end justify-between gap-4 mb-5">
-                <h2 className="text-2xl font-bold text-text-primary dark:text-white font-[family-name:var(--font-heading)]">
-                  {userCoords ? 'Chi nhánh gần bạn' : 'Tất cả chi nhánh'}
-                </h2>
-                <span className="text-sm text-text-secondary dark:text-text-light whitespace-nowrap">
-                  <strong className="text-text-primary dark:text-white">{branches.length}</strong> chi nhánh
-                </span>
+              );
+            }
+            if (loadError) {
+              return (
+                <div className="text-center py-16 px-6 bg-white dark:bg-dark-surface rounded-2xl border border-light-border dark:border-dark-border">
+                  <AlertCircle size={44} className="mx-auto text-error mb-3" />
+                  <h3 className="text-lg font-bold text-text-primary dark:text-white">Không tải được danh sách chi nhánh</h3>
+                  <p className="mt-1 text-sm text-text-secondary dark:text-text-light">Vui lòng kiểm tra kết nối mạng và thử lại.</p>
+                  <button
+                    type="button"
+                    onClick={fetchBranches}
+                    className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-sm font-semibold transition-colors"
+                  >
+                    <RotateCcw size={15} />
+                    Thử lại
+                  </button>
+                </div>
+              );
+            }
+            if (branches.length === 0) {
+              return (
+                <div className="text-center py-16 px-6 bg-white dark:bg-dark-surface rounded-2xl border border-dashed border-light-border dark:border-dark-border">
+                  <Store size={44} className="mx-auto text-text-light mb-3" />
+                  <h3 className="text-lg font-bold text-text-primary dark:text-white">Không tìm thấy chi nhánh phù hợp</h3>
+                  <p className="mt-1 text-sm text-text-secondary dark:text-text-light max-w-md mx-auto">
+                    Thử đổi từ khóa, khu vực hoặc tắt bộ lọc &quot;Đang mở cửa&quot;.
+                  </p>
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={handleResetFilters}
+                      className="mt-5 px-5 py-2.5 rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-white text-sm font-semibold transition-colors"
+                    >
+                      Xem tất cả chi nhánh
+                    </button>
+                  )}
+                </div>
+              );
+            }
+            return (
+              <div>
+                <div className="flex items-end justify-between gap-4 mb-5">
+                  <h2 className="text-2xl font-bold text-text-primary dark:text-white font-[family-name:var(--font-heading)]">
+                    {userCoords ? 'Chi nhánh gần bạn' : 'Tất cả chi nhánh'}
+                  </h2>
+                  <span className="text-sm text-text-secondary dark:text-text-light whitespace-nowrap">
+                    <strong className="text-text-primary dark:text-white">{branches.length}</strong> chi nhánh
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {branches.map((branch) => (
+                    <BranchCard
+                      key={branch.id}
+                      branch={branch}
+                      ratingSummary={ratingSummaries[branch.id]}
+                      onSelectDetail={handleOpenDetail}
+                    />
+                  ))}
+                </div>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {branches.map((branch) => (
-                  <BranchCard
-                    key={branch.id}
-                    branch={branch}
-                    ratingSummary={ratingSummaries[branch.id]}
-                    onSelectDetail={handleOpenDetail}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
       </section>
 

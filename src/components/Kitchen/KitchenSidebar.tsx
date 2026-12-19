@@ -59,11 +59,12 @@ const KitchenSidebar: React.FC<KitchenSidebarProps> = ({ onCloseMobile }) => {
     { name: 'Màn hình Bếp', path: '/kitchen', icon: <ChefHat size={18} /> },
   ];
 
-  const displayName = branchName
-    ? branchName
-    : branchId
-      ? 'Đang tải cơ sở...'
-      : 'Chưa gán chi nhánh';
+  let displayName = 'Chưa gán chi nhánh';
+  if (branchName) {
+    displayName = branchName;
+  } else if (branchId) {
+    displayName = 'Đang tải cơ sở...';
+  }
   const kitchenUserName = user?.fullName ? user.fullName : 'Nhân sự bếp';
   const rawAvatar = user?.avatar ?? user?.avatarUrl;
   const fallbackKitchenAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(kitchenUserName)}&background=FF6B35&color=fff&bold=true`;

@@ -21,10 +21,12 @@ import { useAuth } from '../../features/auth/AuthContext';
 import { useKitchenFilters } from '../../features/kitchen/KitchenFilterContext';
 import { useNotifications } from '../../features/notifications/NotificationContext';
 import { useTheme } from '../../hooks/ThemeContext';
+import { useSocketConnectionStatus } from '../../hooks/useSocketConnectionStatus';
 import { kitchenService } from '../../services/kitchenService';
 import { branchService } from '../../services/admin/branchService';
 import { socketService } from '../../services/socketService';
 import Modal from '../../components/ui/Modal';
+import RealtimeStatusBanner from '../../components/common/RealtimeStatusBanner';
 import { IBranch } from '../../types/admin/branch.type';
 import { IDineInOrderItem, KitchenItemStatus } from '../../types/dine-in.type';
 import {
@@ -89,6 +91,202 @@ const getErrorMsg = (err: unknown, fallback: string): string => {
   return fallback;
 };
 
+const resolveUserBranchId = (
+  user: { branchId?: string | null; branch?: { id?: string | null } | null } | null,
+): string => {
+  if (user?.branchId) return user.branchId;
+  if (user?.branch?.id) return user.branch.id;
+  return '';
+};
+
+const pickSelectedBranchId = (prev: string, list: IBranch[], userBranchId: string): string => {
+  if (prev && list.some((branch) => branch.id === prev)) return prev;
+  if (userBranchId) return userBranchId;
+  return list[0].id;
+};
+
+const resolveActiveBranchName = (
+  matchedBranchName: string | undefined,
+  userBranchName: string | undefined,
+  branchesLoading: boolean,
+): string => {
+  if (matchedBranchName) return matchedBranchName;
+  if (userBranchName) return userBranchName;
+  return branchesLoading ? 'Đang tải chi nhánh...' : 'Chưa gán chi nhánh';
+};
+
+const getSocketStatusMeta = (status: string): { badgeCls: string; label: string } => {
+  if (status === 'connected') {
+    return {
+      badgeCls:
+        'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900/60',
+      label: 'Realtime Live',
+    };
+  }
+  if (status === 'connecting') {
+    return {
+      badgeCls:
+        'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900/60',
+      label: 'Đang kết nối...',
+    };
+  }
+  return {
+    badgeCls:
+      'bg-red-50 text-red-600 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-900/60',
+    label: 'Mất kết nối realtime',
+  };
+};
+
+const PICKUP_STATUS_FILTER_MAP: Partial<Record<KitchenStatusFilter, string>> = {
+  QUEUED: 'CONFIRMED',
+  PREPARING: 'PREPARING',
+  READY: 'READY',
+};
+
+const filterPickupOrders = (
+  pickupOrders: IKitchenPickupOrder[],
+  sourceFilter: KitchenSourceFilter,
+  statusFilter: KitchenStatusFilter,
+): IKitchenPickupOrder[] => {
+  if (sourceFilter === 'DINE_IN') return [];
+  if (statusFilter === 'ALL') return pickupOrders;
+  const targetStatus = PICKUP_STATUS_FILTER_MAP[statusFilter];
+  return targetStatus ? pickupOrders.filter((o) => o.status === targetStatus) : [];
+};
+
+const notifyNewKitchenBatch = (
+  payload:
+    | {
+        table?: { tableNumber?: string };
+        batch?: { batchNumber?: number };
+        tableNumber?: string;
+        batchNumber?: number;
+      }
+    | undefined,
+  userRole: string | undefined,
+  soundEnabled: boolean,
+) => {
+  if (userRole === 'KITCHEN') return;
+  const tableNum = payload?.table?.tableNumber ?? payload?.tableNumber ?? 'bàn ăn';
+  const batchNum = payload?.batch?.batchNumber ?? payload?.batchNumber;
+  const batchSuffix = batchNum ? ` (Đợt #${batchNum})` : '';
+  if (soundEnabled) playChimeSound();
+  toast.success(`Đơn mới tại ${tableNum}${batchSuffix}!`, { duration: 4500 });
+};
+
+const notifyNewPickupOrder = (
+  payload: { orderCode?: string } | undefined,
+  userRole: string | undefined,
+  soundEnabled: boolean,
+) => {
+  if (userRole === 'KITCHEN') return;
+  if (soundEnabled) playChimeSound();
+  const codeSuffix = payload?.orderCode ? ` #${payload.orderCode}` : '';
+  toast.success(`Có đơn mang về mới${codeSuffix}!`, { duration: 4500 });
+};
+
+interface KitchenQueueContentProps {
+  loading: boolean;
+  errorMsg: string | null;
+  displayedBatches: IKitchenDineInBatch[];
+  filteredPickupOrders: IKitchenPickupOrder[];
+  nowMs: number;
+  updatingItemId: string | null;
+  updatingBatchId: string | null;
+  updatingPickupId: string | null;
+  onRetry: () => void;
+  onUpdateItemStatus: (itemId: string, status: KitchenItemStatus) => void;
+  onRequestCancelItem: (item: IDineInOrderItem, batchLabel: string) => void;
+  onUpdateBatchStatus: (batchId: string, status: KitchenItemStatus) => void;
+  onUpdatePickupStatus: (orderId: string, nextStatus: KitchenPickupTransitionStatus) => void;
+}
+
+const KitchenQueueContent: React.FC<KitchenQueueContentProps> = ({
+  loading,
+  errorMsg,
+  displayedBatches,
+  filteredPickupOrders,
+  nowMs,
+  updatingItemId,
+  updatingBatchId,
+  updatingPickupId,
+  onRetry,
+  onUpdateItemStatus,
+  onRequestCancelItem,
+  onUpdateBatchStatus,
+  onUpdatePickupStatus,
+}) => {
+  if (loading) {
+    return (
+      <div className="p-16 text-center bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 space-y-3">
+        <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
+        <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
+          Đang tải danh sách đơn chế biến...
+        </p>
+      </div>
+    );
+  }
+
+  if (errorMsg) {
+    return (
+      <div className="p-8 text-center bg-red-50 dark:bg-red-950/30 rounded-2xl border border-red-200 dark:border-red-900 space-y-3">
+        <AlertCircle className="w-10 h-10 text-red-500 mx-auto" />
+        <p className="text-sm font-bold text-red-700 dark:text-red-300">{errorMsg}</p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <RefreshCw size={15} />
+          <span>Thử lại</span>
+        </button>
+      </div>
+    );
+  }
+
+  if (displayedBatches.length + filteredPickupOrders.length === 0) {
+    return (
+      <div className="p-14 text-center bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-gray-300 dark:border-slate-700 space-y-3">
+        <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-500 flex items-center justify-center mx-auto">
+          <CheckCircle2 size={30} />
+        </div>
+        <h3 className="text-lg font-bold text-gray-900 dark:text-white">
+          Nhà bếp hiện đang trống đơn!
+        </h3>
+        <p className="text-sm text-gray-500 dark:text-gray-400 max-w-md mx-auto">
+          Khi khách hàng tại bàn quét QR gọi món hoặc có đơn mang về được duyệt, phiếu bếp sẽ tự động xuất hiện ngay tại đây theo thời gian thực.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
+      {displayedBatches.map((batch) => (
+        <KitchenDineInBatchCard
+          key={`batch-${batch.id}`}
+          batch={batch}
+          nowMs={nowMs}
+          updatingItemId={updatingItemId}
+          updatingBatchId={updatingBatchId}
+          onUpdateItemStatus={onUpdateItemStatus}
+          onRequestCancelItem={onRequestCancelItem}
+          onUpdateBatchStatus={onUpdateBatchStatus}
+        />
+      ))}
+
+      {filteredPickupOrders.map((order) => (
+        <KitchenPickupOrderCard
+          key={`pickup-${order.id}`}
+          order={order}
+          updatingOrderId={updatingPickupId}
+          onUpdateStatus={onUpdatePickupStatus}
+        />
+      ))}
+    </div>
+  );
+};
+
 export const KitchenDashboard: React.FC = () => {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -103,7 +301,7 @@ export const KitchenDashboard: React.FC = () => {
     setSelectedBranchId,
   } = useKitchenFilters();
 
-  const userBranchId = user?.branchId ? user.branchId : (user?.branch?.id ? user.branch.id : '');
+  const userBranchId = resolveUserBranchId(user);
   const needsBranchSelector = user?.role === 'ADMIN' || !userBranchId;
 
   const [branches, setBranches] = useState<IBranch[]>([]);
@@ -122,7 +320,7 @@ export const KitchenDashboard: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [socketConnected, setSocketConnected] = useState<boolean>(false);
+  const socketStatus = useSocketConnectionStatus();
   const soundEnabledRef = useRef(soundEnabled);
 
   useEffect(() => {
@@ -159,11 +357,7 @@ export const KitchenDashboard: React.FC = () => {
         if (!active) return;
         setBranches(list);
         if (list.length > 0) {
-          setSelectedBranchId((prev) => {
-            if (prev && list.some((branch) => branch.id === prev)) return prev;
-            if (userBranchId) return userBranchId;
-            return list[0].id;
-          });
+          setSelectedBranchId((prev) => pickSelectedBranchId(prev, list, userBranchId));
         }
       } catch {
         // Queue fetch handles empty branch error state if needed
@@ -252,14 +446,10 @@ export const KitchenDashboard: React.FC = () => {
   useEffect(() => {
     if (!effectiveBranchId) return;
 
-    const socket = socketService.connect(user?.id ?? null);
-    setSocketConnected(Boolean(socket.connected));
+    socketService.connect(user?.id ?? null);
 
     socketService.joinKitchen(effectiveBranchId);
     socketService.joinBranch(effectiveBranchId);
-
-    const handleConnect = () => setSocketConnected(true);
-    const handleDisconnect = () => setSocketConnected(false);
 
     const handleNewBatch = (payload?: {
       table?: { tableNumber?: string };
@@ -267,15 +457,7 @@ export const KitchenDashboard: React.FC = () => {
       tableNumber?: string;
       batchNumber?: number;
     }) => {
-      if (user?.role !== 'KITCHEN') {
-        const tableNum = payload?.table?.tableNumber ?? payload?.tableNumber ?? 'bàn ăn';
-        const batchNum = payload?.batch?.batchNumber ?? payload?.batchNumber;
-        if (soundEnabledRef.current) playChimeSound();
-        toast.success(
-          `Đơn mới tại ${tableNum}${batchNum ? ` (Đợt #${batchNum})` : ''}!`,
-          { duration: 4500 },
-        );
-      }
+      notifyNewKitchenBatch(payload, user?.role, soundEnabledRef.current);
       void fetchQueueRef.current(false);
     };
 
@@ -284,13 +466,7 @@ export const KitchenDashboard: React.FC = () => {
     };
 
     const handlePickupCreated = (payload?: { orderCode?: string }) => {
-      if (user?.role !== 'KITCHEN') {
-        if (soundEnabledRef.current) playChimeSound();
-        toast.success(
-          `Có đơn mang về mới${payload?.orderCode ? ` #${payload.orderCode}` : ''}!`,
-          { duration: 4500 },
-        );
-      }
+      notifyNewPickupOrder(payload, user?.role, soundEnabledRef.current);
       void fetchQueueRef.current(false);
     };
 
@@ -298,16 +474,12 @@ export const KitchenDashboard: React.FC = () => {
       void fetchQueueRef.current(false);
     };
 
-    socketService.on('connect', handleConnect);
-    socketService.on('disconnect', handleDisconnect);
     socketService.on('kitchen:new_batch', handleNewBatch);
     socketService.on('kitchen:item_updated', handleItemUpdated);
     socketService.on('pickupOrder:created', handlePickupCreated);
     socketService.on('pickupOrder:statusChanged', handlePickupStatusChanged);
 
     return () => {
-      socketService.off('connect', handleConnect);
-      socketService.off('disconnect', handleDisconnect);
       socketService.off('kitchen:new_batch', handleNewBatch);
       socketService.off('kitchen:item_updated', handleItemUpdated);
       socketService.off('pickupOrder:created', handlePickupCreated);
@@ -317,20 +489,10 @@ export const KitchenDashboard: React.FC = () => {
     };
   }, [effectiveBranchId, user?.id, user?.role]);
 
-  const filteredPickupOrders = useMemo(() => {
-    if (sourceFilter === 'DINE_IN') return [];
-    if (statusFilter === 'ALL') return pickupOrders;
-    if (statusFilter === 'QUEUED') {
-      return pickupOrders.filter((o) => o.status === 'CONFIRMED');
-    }
-    if (statusFilter === 'PREPARING') {
-      return pickupOrders.filter((o) => o.status === 'PREPARING');
-    }
-    if (statusFilter === 'READY') {
-      return pickupOrders.filter((o) => o.status === 'READY');
-    }
-    return [];
-  }, [pickupOrders, sourceFilter, statusFilter]);
+  const filteredPickupOrders = useMemo(
+    () => filterPickupOrders(pickupOrders, sourceFilter, statusFilter),
+    [pickupOrders, sourceFilter, statusFilter],
+  );
 
   const displayedBatches = useMemo(() => {
     if (sourceFilter === 'PICKUP') return [];
@@ -404,15 +566,12 @@ export const KitchenDashboard: React.FC = () => {
   };
 
   const matchedBranch = branches.find((b) => b.id === effectiveBranchId);
-  const activeBranchName = matchedBranch?.name
-    ? matchedBranch.name
-    : user?.branch?.name
-      ? user.branch.name
-      : branchesLoading
-        ? 'Đang tải chi nhánh...'
-        : 'Chưa gán chi nhánh';
-
-  const totalQueueCards = displayedBatches.length + filteredPickupOrders.length;
+  const activeBranchName = resolveActiveBranchName(
+    matchedBranch?.name,
+    user?.branch?.name,
+    branchesLoading,
+  );
+  const socketStatusMeta = getSocketStatusMeta(socketStatus);
 
   return (
     <div className="min-h-full p-4 sm:p-6 space-y-5 bg-gray-50 dark:bg-slate-950 text-gray-900 dark:text-white transition-colors">
@@ -425,14 +584,14 @@ export const KitchenDashboard: React.FC = () => {
               <span>Màn hình Bếp</span>
             </h1>
             <span
-              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${
-                socketConnected
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900/60'
-                  : 'bg-red-50 text-red-600 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-900/60'
-              }`}
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${socketStatusMeta.badgeCls}`}
             >
-              {socketConnected ? <Wifi size={12} /> : <WifiOff size={12} />}
-              {socketConnected ? 'Realtime Live' : 'Mất kết nối'}
+              {socketStatus === 'connected' ? (
+                <Wifi size={12} aria-hidden="true" />
+              ) : (
+                <WifiOff size={12} aria-hidden="true" />
+              )}
+              {socketStatusMeta.label}
             </span>
           </div>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 truncate flex items-center gap-1.5">
@@ -479,6 +638,12 @@ export const KitchenDashboard: React.FC = () => {
           </button>
         </div>
       </div>
+
+      <RealtimeStatusBanner
+        message="Mất kết nối thời gian thực với máy chủ. Đơn mới từ bàn và đơn mang về sẽ không tự động cập nhật — hệ thống đang thử kết nối lại."
+        onRefresh={() => fetchQueue(false)}
+        className="rounded-2xl border"
+      />
 
       {/* 4 KPI Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -577,66 +742,24 @@ export const KitchenDashboard: React.FC = () => {
       </div>
 
       {/* Queue Content */}
-      {loading ? (
-        <div className="p-16 text-center bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 space-y-3">
-          <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
-            Đang tải danh sách đơn chế biến...
-          </p>
-        </div>
-      ) : errorMsg ? (
-        <div className="p-8 text-center bg-red-50 dark:bg-red-950/30 rounded-2xl border border-red-200 dark:border-red-900 space-y-3">
-          <AlertCircle className="w-10 h-10 text-red-500 mx-auto" />
-          <p className="text-sm font-bold text-red-700 dark:text-red-300">{errorMsg}</p>
-          <button
-            type="button"
-            onClick={() => fetchQueue(true)}
-            className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <RefreshCw size={15} />
-            <span>Thử lại</span>
-          </button>
-        </div>
-      ) : totalQueueCards === 0 ? (
-        <div className="p-14 text-center bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-gray-300 dark:border-slate-700 space-y-3">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-500 flex items-center justify-center mx-auto">
-            <CheckCircle2 size={30} />
-          </div>
-          <h3 className="text-lg font-bold text-gray-900 dark:text-white">
-            Nhà bếp hiện đang trống đơn!
-          </h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400 max-w-md mx-auto">
-            Khi khách hàng tại bàn quét QR gọi món hoặc có đơn mang về được duyệt, phiếu bếp sẽ tự động xuất hiện ngay tại đây theo thời gian thực.
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
-          {displayedBatches.map((batch) => (
-            <KitchenDineInBatchCard
-              key={`batch-${batch.id}`}
-              batch={batch}
-              nowMs={nowMs}
-              updatingItemId={updatingItemId}
-              updatingBatchId={updatingBatchId}
-              onUpdateItemStatus={handleUpdateItemStatus}
-              onRequestCancelItem={(item, batchLabel) => {
-                setCancelTarget({ item, batchLabel });
-                setCancelReason(CANCEL_PRESETS[0]);
-              }}
-              onUpdateBatchStatus={handleUpdateBatchStatus}
-            />
-          ))}
-
-          {filteredPickupOrders.map((order) => (
-            <KitchenPickupOrderCard
-              key={`pickup-${order.id}`}
-              order={order}
-              updatingOrderId={updatingPickupId}
-              onUpdateStatus={handleUpdatePickupStatus}
-            />
-          ))}
-        </div>
-      )}
+      <KitchenQueueContent
+        loading={loading}
+        errorMsg={errorMsg}
+        displayedBatches={displayedBatches}
+        filteredPickupOrders={filteredPickupOrders}
+        nowMs={nowMs}
+        updatingItemId={updatingItemId}
+        updatingBatchId={updatingBatchId}
+        updatingPickupId={updatingPickupId}
+        onRetry={() => fetchQueue(true)}
+        onUpdateItemStatus={handleUpdateItemStatus}
+        onRequestCancelItem={(item, batchLabel) => {
+          setCancelTarget({ item, batchLabel });
+          setCancelReason(CANCEL_PRESETS[0]);
+        }}
+        onUpdateBatchStatus={handleUpdateBatchStatus}
+        onUpdatePickupStatus={handleUpdatePickupStatus}
+      />
 
       {/* Cancel Item Reason Modal */}
       <Modal

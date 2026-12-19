@@ -42,6 +42,107 @@ const statusMap: Record<string, { label: string; bg: string; text: string; borde
   },
 };
 
+const getDirtyTimerContainerClass = (isUrgent: boolean, isWarning: boolean): string => {
+  if (isUrgent) {
+    return 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300 border border-red-200';
+  }
+  if (isWarning) {
+    return 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200';
+  }
+  return 'bg-slate-50 text-slate-700 dark:bg-slate-900 dark:text-slate-300 border border-slate-200';
+};
+
+interface TableDirtyTimerProps {
+  isUrgent: boolean;
+  isWarning: boolean;
+  timerText: string;
+}
+
+const TableDirtyTimer: React.FC<TableDirtyTimerProps> = ({ isUrgent, isWarning, timerText }) => (
+  <div
+    className={`mt-2 px-2.5 py-1.5 rounded-xl text-sm font-semibold flex items-center justify-between ${getDirtyTimerContainerClass(isUrgent, isWarning)}`}
+  >
+    <div className="flex items-center gap-1.5">
+      {isUrgent ? (
+        <ShieldAlert size={15} className="text-red-600 animate-bounce" />
+      ) : (
+        <Clock size={15} className={isWarning ? 'text-amber-600' : 'text-slate-400'} />
+      )}
+      <span>Chờ dọn:</span>
+    </div>
+    <span className="font-mono font-bold text-base">{timerText}</span>
+  </div>
+);
+
+interface TableStatusActionButtonProps {
+  status: string;
+  tableId: string;
+  isUpdating: boolean;
+  onUpdateStatus: (tableId: string, status: string) => void;
+  onRequestLeave: () => void;
+}
+
+const TableStatusActionButton: React.FC<TableStatusActionButtonProps> = ({
+  status,
+  tableId,
+  isUpdating,
+  onUpdateStatus,
+  onRequestLeave,
+}) => {
+  if (status === 'DIRTY') {
+    return (
+      <button
+        type="button"
+        disabled={isUpdating}
+        onClick={() => onUpdateStatus(tableId, 'AVAILABLE')}
+        className="w-full py-2 px-3 bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+      >
+        <BrushCleaning size={15} />
+        <span>Đã dọn sạch</span>
+      </button>
+    );
+  }
+
+  if (status === 'OCCUPIED') {
+    return (
+      <button
+        type="button"
+        disabled={isUpdating}
+        onClick={onRequestLeave}
+        className="w-full py-2 px-3 bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 dark:text-blue-300 text-sm font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+      >
+        <UserCheck size={15} />
+        <span>Khách rời bàn</span>
+      </button>
+    );
+  }
+
+  if (status === 'AVAILABLE') {
+    return (
+      <button
+        type="button"
+        disabled={isUpdating}
+        onClick={() => onUpdateStatus(tableId, 'OCCUPIED')}
+        className="w-full py-2 px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-slate-200 text-sm font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+      >
+        <CheckCircle size={15} className="text-emerald-500" />
+        <span>Xếp khách vào</span>
+      </button>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      disabled={isUpdating}
+      onClick={() => onUpdateStatus(tableId, 'AVAILABLE')}
+      className="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-xl transition-colors cursor-pointer"
+    >
+      Mở lại bàn
+    </button>
+  );
+};
+
 export const TableTurnoverCard: React.FC<TableTurnoverCardProps> = ({
   table,
   onUpdateStatus,
@@ -133,25 +234,7 @@ export const TableTurnoverCard: React.FC<TableTurnoverCardProps> = ({
 
           {/* Timer đếm thời gian chờ dọn nếu bàn đang bẩn */}
           {table.status === 'DIRTY' && (
-            <div
-              className={`mt-2 px-2.5 py-1.5 rounded-xl text-sm font-semibold flex items-center justify-between ${
-                isUrgent
-                  ? 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300 border border-red-200'
-                  : isWarning
-                    ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200'
-                    : 'bg-slate-50 text-slate-700 dark:bg-slate-900 dark:text-slate-300 border border-slate-200'
-              }`}
-            >
-              <div className="flex items-center gap-1.5">
-                {isUrgent ? (
-                  <ShieldAlert size={15} className="text-red-600 animate-bounce" />
-                ) : (
-                  <Clock size={15} className={isWarning ? 'text-amber-600' : 'text-slate-400'} />
-                )}
-                <span>Chờ dọn:</span>
-              </div>
-              <span className="font-mono font-bold text-base">{timerText}</span>
-            </div>
+            <TableDirtyTimer isUrgent={isUrgent} isWarning={isWarning} timerText={timerText} />
           )}
 
           {/* Cảnh báo bàn đang giữ chỗ online */}
@@ -256,46 +339,13 @@ export const TableTurnoverCard: React.FC<TableTurnoverCardProps> = ({
             </div>
           )}
 
-          {table.status === 'DIRTY' ? (
-            <button
-              type="button"
-              disabled={isUpdating}
-              onClick={() => onUpdateStatus(table.id, 'AVAILABLE')}
-              className="w-full py-2 px-3 bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
-            >
-              <BrushCleaning size={15} />
-              <span>Đã dọn sạch</span>
-            </button>
-          ) : table.status === 'OCCUPIED' ? (
-            <button
-              type="button"
-              disabled={isUpdating}
-              onClick={() => setShowConfirmLeave(true)}
-              className="w-full py-2 px-3 bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 dark:text-blue-300 text-sm font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-            >
-              <UserCheck size={15} />
-              <span>Khách rời bàn</span>
-            </button>
-          ) : table.status === 'AVAILABLE' ? (
-            <button
-              type="button"
-              disabled={isUpdating}
-              onClick={() => onUpdateStatus(table.id, 'OCCUPIED')}
-              className="w-full py-2 px-3 bg-slate-50 hover:bg-slate-100 text-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-slate-200 text-sm font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-            >
-              <CheckCircle size={15} className="text-emerald-500" />
-              <span>Xếp khách vào</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled={isUpdating}
-              onClick={() => onUpdateStatus(table.id, 'AVAILABLE')}
-              className="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-xl transition-colors cursor-pointer"
-            >
-              Mở lại bàn
-            </button>
-          )}
+          <TableStatusActionButton
+            status={table.status}
+            tableId={table.id}
+            isUpdating={isUpdating}
+            onUpdateStatus={onUpdateStatus}
+            onRequestLeave={() => setShowConfirmLeave(true)}
+          />
         </div>
       </div>
 
