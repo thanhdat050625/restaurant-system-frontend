@@ -134,11 +134,14 @@ describe('PaymentResult', () => {
     });
 
     expect(mockedVerifySepay).toHaveBeenCalledTimes(3);
+    expect(screen.getByText('Đang chờ xác nhận')).toBeInTheDocument();
+    expect(screen.getByText('Đang Chờ Xác Nhận Thanh Toán')).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Giao dịch chưa được thanh toán thành công hoặc đang chờ xác nhận từ ngân hàng.',
+        'Giao dịch đang chờ xác nhận từ ngân hàng. Vui lòng không thanh toán lại và kiểm tra sau ít phút.',
       ),
     ).toBeInTheDocument();
+    expect(screen.queryByText('Thanh toán thất bại')).not.toBeInTheDocument();
     expect(screen.getByText('TXN-SEPAY-PEND')).toBeInTheDocument();
   });
 });
