@@ -117,7 +117,7 @@ describe('services/api interceptors', () => {
   });
 
   it('refreshes token once on 401 and replays queued concurrent requests', async () => {
-    const { default: apiClient } = await import('./api');
+    const { default: apiClient, API_REQUEST_TIMEOUT_MS } = await import('./api');
 
     let resolveRefresh: (value: unknown) => void = () => {};
     const refreshSpy = vi.spyOn(axios, 'post').mockImplementation(
@@ -148,7 +148,7 @@ describe('services/api interceptors', () => {
     expect(refreshSpy).toHaveBeenCalledWith(
       `${BASE_URL}/auth/refresh`,
       {},
-      { withCredentials: true },
+      { withCredentials: true, timeout: API_REQUEST_TIMEOUT_MS },
     );
 
     resolveRefresh({ data: { success: true } });
@@ -161,7 +161,14 @@ describe('services/api interceptors', () => {
   it('dispatches auth:unauthorized and rejects queued requests when refresh fails', async () => {
     const { default: apiClient } = await import('./api');
 
-    const refreshError = new Error('Refresh expired');
+    const refreshConfig = { headers: new AxiosHeaders() } as InternalAxiosRequestConfig;
+    const refreshError = new AxiosError('Refresh expired', '401', refreshConfig, undefined, {
+      status: 401,
+      statusText: 'Unauthorized',
+      headers: new AxiosHeaders(),
+      config: refreshConfig,
+      data: { message: 'Refresh expired' },
+    });
     let rejectRefresh: (reason?: unknown) => void = () => {};
     let hasRejectRefresh = false;
     vi.spyOn(axios, 'post').mockImplementation(
@@ -192,6 +199,67 @@ describe('services/api interceptors', () => {
     expect(unauthorizedHandler).toHaveBeenCalledTimes(1);
 
     window.removeEventListener('auth:unauthorized', unauthorizedHandler);
+  });
+
+  it('keeps session and rejects with network message when refresh fails due to network error', async () => {
+    const { default: apiClient, API_NETWORK_ERROR_MESSAGE } = await import('./api');
+
+    const refreshConfig = { headers: new AxiosHeaders() } as InternalAxiosRequestConfig;
+    vi.spyOn(axios, 'post').mockRejectedValue(
+      new AxiosError('Network Error', 'ERR_NETWORK', refreshConfig),
+    );
+
+    const unauthorizedHandler = vi.fn();
+    window.addEventListener('auth:unauthorized', unauthorizedHandler);
+
+    apiClient.defaults.adapter = async (config) => {
+      throw make401Error(config);
+    };
+
+    try {
+      await expect(apiClient.get('/users/me')).rejects.toThrow(API_NETWORK_ERROR_MESSAGE);
+      expect(unauthorizedHandler).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('auth:unauthorized', unauthorizedHandler);
+    }
+  });
+
+  it('keeps session and rejects all queued requests when refresh times out', async () => {
+    const { default: apiClient, API_TIMEOUT_ERROR_MESSAGE } = await import('./api');
+
+    const refreshConfig = { headers: new AxiosHeaders() } as InternalAxiosRequestConfig;
+    let rejectRefresh: (reason?: unknown) => void = () => {};
+    let hasRejectRefresh = false;
+    vi.spyOn(axios, 'post').mockImplementation(
+      () =>
+        new Promise((_, reject) => {
+          rejectRefresh = reject;
+          hasRejectRefresh = true;
+        }),
+    );
+
+    const unauthorizedHandler = vi.fn();
+    window.addEventListener('auth:unauthorized', unauthorizedHandler);
+
+    apiClient.defaults.adapter = async (config) => {
+      throw make401Error(config);
+    };
+
+    try {
+      const req1 = apiClient.get('/users/me');
+      const req2 = apiClient.get('/orders');
+
+      await vi.waitFor(() => {
+        expect(hasRejectRefresh).toBe(true);
+      });
+      rejectRefresh(new AxiosError('timeout of 15000ms exceeded', 'ECONNABORTED', refreshConfig));
+
+      await expect(req1).rejects.toThrow(API_TIMEOUT_ERROR_MESSAGE);
+      await expect(req2).rejects.toThrow(API_TIMEOUT_ERROR_MESSAGE);
+      expect(unauthorizedHandler).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('auth:unauthorized', unauthorizedHandler);
+    }
   });
 
   it('configures default request timeout and translates ECONNABORTED into Vietnamese message', async () => {
