@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import {
   CheckCircle2,
   XCircle,
+  Clock,
   Loader2,
   ArrowRight,
   Home,
@@ -15,10 +16,10 @@ import { formatPrice } from '../../utils/helpers';
 import { paymentService } from '../../services/paymentService';
 import { IPaymentTransaction } from '../../types/payment.type';
 
-type VerifyState = 'LOADING' | 'SUCCESS' | 'FAILED';
+type VerifyState = 'LOADING' | 'SUCCESS' | 'PENDING' | 'FAILED';
 
 interface VerificationOutcome {
-  state: 'SUCCESS' | 'FAILED';
+  state: 'SUCCESS' | 'PENDING' | 'FAILED';
   transaction: IPaymentTransaction | null;
   errorMessage: string;
 }
@@ -92,10 +93,18 @@ const pollSepayVerification = async (
   if (data?.status === 'SUCCESS') {
     return { state: 'SUCCESS', transaction: data, errorMessage: '' };
   }
+  if (data?.status === 'PENDING') {
+    return {
+      state: 'PENDING',
+      transaction: data,
+      errorMessage:
+        'Giao dịch đang chờ xác nhận từ ngân hàng. Vui lòng không thanh toán lại và kiểm tra sau ít phút.',
+    };
+  }
   const errorMessage =
     data?.status === 'FAILED' || data?.status === 'EXPIRED'
       ? 'Giao dịch đã bị hủy hoặc quá hạn thanh toán.'
-      : 'Giao dịch chưa được thanh toán thành công hoặc đang chờ xác nhận từ ngân hàng.';
+      : 'Không thể xác nhận trạng thái giao dịch từ ngân hàng.';
   return { state: 'FAILED', transaction: data, errorMessage };
 };
 
@@ -264,6 +273,84 @@ export const PaymentResult = () => {
                   return null;
                 })()}
 
+                <Link
+                  to="/"
+                  className="w-full py-3 bg-light-card hover:bg-gray-100 dark:bg-dark-card dark:hover:bg-dark-border/40 text-text-primary dark:text-white font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-2"
+                >
+                  <Home size={15} />
+                  <span>Quay về trang chủ</span>
+                </Link>
+              </div>
+            </motion.div>
+          )}
+
+          {state === 'PENDING' && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="bg-white dark:bg-dark-surface p-8 sm:p-10 rounded-3xl shadow-card border border-light-border dark:border-dark-border text-center"
+            >
+              <div className="w-20 h-20 bg-amber-500/10 rounded-full flex items-center justify-center mx-auto mb-4 text-amber-500">
+                <Clock size={48} />
+              </div>
+
+              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-3 py-1 rounded-full">
+                Đang chờ xác nhận
+              </span>
+
+              <h1 className="text-2xl font-extrabold text-text-primary dark:text-white mt-3 mb-1">
+                Đang Chờ Xác Nhận Thanh Toán
+              </h1>
+              <p className="text-xs text-text-secondary dark:text-text-light mb-6">
+                {errorMessage}
+              </p>
+
+              {transaction && (
+                <div className="p-4 bg-light-card dark:bg-dark-card rounded-2xl border border-light-border dark:border-dark-border text-xs space-y-2 text-left mb-6">
+                  <div className="flex justify-between items-center">
+                    <span className="text-text-secondary dark:text-text-light">Mã giao dịch</span>
+                    <span className="font-mono text-text-primary dark:text-white font-medium">
+                      {transaction.transactionCode}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-text-secondary dark:text-text-light">Số tiền</span>
+                    <span className="font-bold text-text-primary dark:text-white">
+                      {formatPrice(Number(transaction.amount))}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-3">
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="w-full py-3.5 bg-primary hover:bg-primary-dark text-white font-bold text-xs rounded-xl transition-all shadow-glow flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <RefreshCw size={15} />
+                  <span>Kiểm tra lại trạng thái</span>
+                </button>
+                {transaction?.pickupOrderId && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/order/${transaction.pickupOrderId}`)}
+                    className="w-full py-3 bg-light-card hover:bg-gray-100 dark:bg-dark-card dark:hover:bg-dark-border/40 text-text-primary dark:text-white font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>Xem đơn hàng</span>
+                    <ArrowRight size={15} />
+                  </button>
+                )}
+                {transaction?.reservationId && !transaction.pickupOrderId && (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/profile?tab=reservations')}
+                    className="w-full py-3 bg-light-card hover:bg-gray-100 dark:bg-dark-card dark:hover:bg-dark-border/40 text-text-primary dark:text-white font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>Xem thông tin đặt bàn</span>
+                    <ArrowRight size={15} />
+                  </button>
+                )}
                 <Link
                   to="/"
                   className="w-full py-3 bg-light-card hover:bg-gray-100 dark:bg-dark-card dark:hover:bg-dark-border/40 text-text-primary dark:text-white font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-2"

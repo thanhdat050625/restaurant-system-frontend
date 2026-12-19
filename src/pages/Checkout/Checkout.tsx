@@ -116,6 +116,12 @@ const Checkout: React.FC = () => {
     void fetchBranches();
   }, [cartBranchId]);
 
+  useEffect(() => {
+    if (!createdOrder && items.length === 0) {
+      navigate('/cart', { replace: true });
+    }
+  }, [createdOrder, items.length, navigate]);
+
   const selectedBranch = useMemo(
     () => branches.find((b) => b.id === selectedBranchId) ?? null,
     [branches, selectedBranchId],
@@ -269,7 +275,6 @@ const Checkout: React.FC = () => {
   }
 
   if (items.length === 0) {
-    navigate('/cart');
     return null;
   }
 
