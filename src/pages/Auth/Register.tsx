@@ -53,14 +53,26 @@ const Register: React.FC = () => {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
+  const isValidEmail = (value: string): boolean => {
+    if (value.includes(' ') || value.includes('\t') || value.includes('\n')) {
+      return false;
+    }
+    const atIndex = value.indexOf('@');
+    if (atIndex <= 0 || atIndex !== value.lastIndexOf('@')) {
+      return false;
+    }
+    const domain = value.slice(atIndex + 1);
+    const dotIndex = domain.indexOf('.');
+    return dotIndex > 0 && dotIndex < domain.length - 1;
+  };
+
   const handleRequestOtp = async () => {
     const email = form.email.trim();
     if (!email) {
       setError('Vui lòng nhập email');
       return;
     }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    if (!isValidEmail(email)) {
       setError('Email không hợp lệ');
       return;
     }
@@ -92,7 +104,7 @@ const Register: React.FC = () => {
     if (!/^[0-9]{10,11}$/.test(form.phone)) {
       return 'Số điện thoại phải gồm 10-11 chữ số';
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+    if (!isValidEmail(form.email.trim())) {
       return 'Email không hợp lệ';
     }
     if (form.password.length < 6) {
