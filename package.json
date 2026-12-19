@@ -8,6 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "lint:report": "eslint . -f html -o reports/eslint.html",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
     "dup": "jscpd src",
     "preview": "vite preview",
     "test": "vitest run",

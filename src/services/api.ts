@@ -79,52 +79,57 @@ const classifyNetworkError = (error: AxiosError): AxiosError => {
   return error;
 };
 
+type RetryableRequestConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+
+const refreshTokenAndRetry = async (originalRequest: RetryableRequestConfig) => {
+  if (isRefreshing) {
+    // Đưa vào hàng đợi nếu đang có request refresh khác chạy
+    return new Promise((resolve, reject) => {
+      failedQueue.push({ resolve, reject });
+    }).then(() => apiClient(originalRequest));
+  }
+
+  originalRequest._retry = true;
+  isRefreshing = true;
+
+  try {
+    await axios.post(
+      `${API_BASE_URL}/auth/refresh`,
+      {},
+      { withCredentials: true, timeout: API_REQUEST_TIMEOUT_MS },
+    );
+
+    isRefreshing = false;
+    processQueue(null, 'refreshed');
+
+    return apiClient(originalRequest);
+  } catch (err) {
+    const refreshError = axios.isAxiosError(err) ? classifyNetworkError(err) : err;
+    isRefreshing = false;
+    processQueue(refreshError, null);
+
+    // Chỉ hủy phiên khi máy chủ từ chối refresh token, không hủy khi rớt mạng
+    const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+    if (status === 401 || status === 403) {
+      window.dispatchEvent(new Event('auth:unauthorized'));
+    }
+    return Promise.reject(refreshError);
+  }
+};
+
 apiClient.interceptors.response.use(
   (response: AxiosResponse) => {
     // Interceptor chặn lại và trả về data
     return response.data;
   },
   async (error: AxiosError) => {
-    const originalRequest = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+    const originalRequest = error.config as RetryableRequestConfig | undefined;
 
-    // Nếu lỗi 401 và chưa từng retry
     if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
-      // Bỏ qua nếu lỗi xuất phát từ chính API login hoặc refresh
       if (originalRequest.url?.includes('/auth/login') || originalRequest.url?.includes('/auth/refresh')) {
         return Promise.reject(error);
       }
-
-      if (isRefreshing) {
-        // Đưa vào hàng đợi nếu đang có request refresh khác chạy
-        return new Promise(function (resolve, reject) {
-          failedQueue.push({ resolve, reject });
-        }).then(() => {
-          return apiClient(originalRequest);
-        }).catch(err => {
-          return Promise.reject(err);
-        });
-      }
-
-      originalRequest._retry = true;
-      isRefreshing = true;
-
-      try {
-        // Gọi API refresh
-        await axios.post(`${API_BASE_URL}/auth/refresh`, {}, { withCredentials: true });
-
-        isRefreshing = false;
-        processQueue(null, 'refreshed');
-
-        // Gọi lại request ban đầu bị lỗi
-        return apiClient(originalRequest);
-      } catch (err) {
-        isRefreshing = false;
-        processQueue(err, null);
-
-        // Refresh token cũng hết hạn -> Hủy phiên
-        window.dispatchEvent(new Event('auth:unauthorized'));
-        return Promise.reject(err);
-      }
+      return refreshTokenAndRetry(originalRequest);
     }
 
     return Promise.reject(classifyNetworkError(error));
