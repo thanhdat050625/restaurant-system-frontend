@@ -28,8 +28,8 @@ describe('services/admin/tableService', () => {
     await tableService.searchAvailableTables({
       branchId: 'b1',
       date: '2026-12-20',
-      startTime: '18:00',
-      guestCount: 4,
+      time: '18:00',
+      partySize: 4,
     });
 
     expect(apiClient.get).toHaveBeenCalledWith('/tables', { params: { branchId: 'b1' } });
@@ -37,14 +37,14 @@ describe('services/admin/tableService', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/tables/branch/b1/turnover');
     expect(apiClient.get).toHaveBeenCalledWith('/tables/t1');
     expect(apiClient.get).toHaveBeenCalledWith('/tables/search-available', {
-      params: { branchId: 'b1', date: '2026-12-20', startTime: '18:00', guestCount: 4 },
+      params: { branchId: 'b1', date: '2026-12-20', time: '18:00', partySize: 4 },
     });
   });
 
   it('calls write endpoints for status update, bulk clean, create, bulk create, update, and delete', async () => {
     await tableService.updateTableStatus('t1', 'AVAILABLE', 'Cleaned');
     await tableService.bulkCleanTables('b1', ['t1', 't2'], 'Shift start');
-    await tableService.createTable({ name: 'T01' });
+    await tableService.createTable({ tableNumber: 'T01' });
     await tableService.bulkCreateTables({
       branchId: 'b1',
       tableTypeId: 'tt1',
@@ -54,7 +54,7 @@ describe('services/admin/tableService', () => {
       floor: 1,
       status: 'AVAILABLE',
     });
-    await tableService.updateTable('t1', { name: 'T01-VIP' });
+    await tableService.updateTable('t1', { tableNumber: 'T01-VIP' });
     await tableService.deleteTable('t1');
 
     expect(apiClient.patch).toHaveBeenCalledWith('/tables/t1/status', {
@@ -65,12 +65,12 @@ describe('services/admin/tableService', () => {
       tableIds: ['t1', 't2'],
       note: 'Shift start',
     });
-    expect(apiClient.post).toHaveBeenCalledWith('/tables', { name: 'T01' });
+    expect(apiClient.post).toHaveBeenCalledWith('/tables', { tableNumber: 'T01' });
     expect(apiClient.post).toHaveBeenCalledWith(
       '/tables/bulk',
       expect.objectContaining({ branchId: 'b1', quantity: 5 }),
     );
-    expect(apiClient.patch).toHaveBeenCalledWith('/tables/t1', { name: 'T01-VIP' });
+    expect(apiClient.patch).toHaveBeenCalledWith('/tables/t1', { tableNumber: 'T01-VIP' });
     expect(apiClient.delete).toHaveBeenCalledWith('/tables/t1');
   });
 });
