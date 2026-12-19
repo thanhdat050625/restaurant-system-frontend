@@ -80,10 +80,11 @@ npm run preview
 |---|---|
 | Kiểm tra quy tắc mã nguồn và phân tích tĩnh (ESLint + `eslint-plugin-sonarjs`) | `npm run lint` |
 | Xuất báo cáo HTML phân tích tĩnh ESLint (`reports/eslint.html`) | `npm run lint:report` |
+| Kiểm tra kiểu TypeScript (`tsc --noEmit`) | `npm run typecheck` |
 | Kiểm tra tỷ lệ trùng lặp mã nguồn (`jscpd`, ngưỡng ≤ 3%) | `npm run dup` |
 | Chạy Unit & Component Test (Vitest) | `npx vitest run` (hoặc `npm test`) |
 | Chạy test kèm báo cáo độ phủ `coverage/lcov.info` | `npm run test:cov` |
-| Build kiểm tra TypeScript & bundle Vite | `npm run build` |
+| Build bundle Vite | `npm run build` |
 | Chạy kiểm thử E2E Playwright (Chromium Desktop & Mobile) | `npx playwright test` (hoặc `npm run test:e2e`) |
 | Xem báo cáo HTML của Playwright | `npm run test:e2e:report` |
 | Kiểm tra lỗ hổng thư viện production | `npm audit --omit=dev` |
@@ -93,7 +94,7 @@ npm run preview
 ## 6. CI/CD và Triển khai
 
 1. **GitHub Actions (`.github/workflows/frontend-ci.yml`)** chạy tự động trên mọi Pull Request vào `ui`/`main` và khi push lên `main`:
-   - **Lint:** chạy `npm run lint` (ESLint + `eslint-plugin-sonarjs`, toàn bộ luật ở mức `error` tương ứng Blocker/Critical) + `npm run dup` (`jscpd` ≤ 3%); luôn xuất báo cáo HTML (`reports/eslint.html`, `reports/jscpd/`) và tải artifact `frontend-static-analysis-report` (lưu 14 ngày).
+   - **Lint:** chạy `npm run lint` (ESLint + `eslint-plugin-sonarjs`, toàn bộ luật ở mức `error` tương ứng Blocker/Critical) + `npm run typecheck` (`tsc --noEmit`) + `npm run dup` (`jscpd` ≤ 3%); luôn xuất báo cáo HTML (`reports/eslint.html`, `reports/jscpd/`) và tải artifact `frontend-static-analysis-report` (lưu 14 ngày).
    - **Test & Coverage:** `npm run test:cov` và tải artifact `frontend-coverage-report`.
    - **Security & Secret Scan:** quét lộ khóa bí mật bằng Gitleaks + `npm audit --omit=dev --audit-level=critical`.
    - **Build:** biên dịch sản phẩm `dist/` bằng Vite.

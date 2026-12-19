@@ -63,6 +63,7 @@ Chạy đầy đủ các lệnh sau tại thư mục gốc Frontend và đảm b
 
 ```bash
 npm run lint
+npm run typecheck
 npx vitest run
 npm run dup
 npm run build
@@ -70,7 +71,7 @@ npx playwright test
 git diff
 ```
 
-- Không còn lỗi hoặc cảnh báo từ ESLint + `eslint-plugin-sonarjs`.
+- Không còn lỗi hoặc cảnh báo từ ESLint + `eslint-plugin-sonarjs`, và `npm run typecheck` không báo lỗi TypeScript.
 - 100% unit/component test (Vitest) và E2E test (Playwright) pass.
 - Tỷ lệ trùng lặp `npm run dup` đạt **≤ 3%**.
 - Tự rà soát toàn bộ thay đổi qua `git diff` trước khi gửi review.

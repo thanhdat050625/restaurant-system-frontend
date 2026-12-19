@@ -113,20 +113,19 @@ const Home: React.FC = () => {
     setMenuState({ status: 'loading', items: [], error: null });
     try {
       const data = await publicMenuService.getMenuItems({ limit: 100 });
-      const activeItems: HomeMenuItem[] = data
-        .filter((item) => item && item.isActive !== false)
-        .map((item) => {
-          const price = parseOptionalPrice(item.price);
-          const originalPrice = parseOptionalPrice(item.originalPrice);
-          return {
-            ...item,
-            numericPrice: price !== null ? price : 0,
-            numericOriginalPrice:
-              originalPrice !== null && price !== null && originalPrice > price
-                ? originalPrice
-                : null,
-          };
-        });
+      const activeItems: HomeMenuItem[] = data.flatMap((item) => {
+        if (!item || item.isActive === false) return [];
+        const price = parseOptionalPrice(item.price);
+        // Món chưa có giá hợp lệ thì không được bán trên trang chủ
+        if (price === null) return [];
+
+        const originalPrice = parseOptionalPrice(item.originalPrice);
+        return [{
+          ...item,
+          numericPrice: price,
+          numericOriginalPrice: originalPrice !== null && originalPrice > price ? originalPrice : null,
+        }];
+      });
 
       setMenuState({ status: 'success', items: activeItems, error: null });
     } catch (err: unknown) {

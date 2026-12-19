@@ -31,6 +31,7 @@ describe('features/auth/services/auth.service', () => {
       email: 'a@test.vn',
       phone: '0901234567',
       password: 'secret',
+      confirmPassword: 'secret',
       otp: '123456',
     });
     expect(apiClient.post).toHaveBeenCalledWith(
