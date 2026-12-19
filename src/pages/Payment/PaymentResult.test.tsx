@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PaymentResult } from './PaymentResult';
@@ -113,7 +113,7 @@ describe('PaymentResult', () => {
   });
 
   it('polls SePay verification up to 3 times and shows pending confirmation message when still pending', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.useFakeTimers();
     mockedVerifySepay.mockResolvedValue({
       success: true,
       message: 'ok',
@@ -127,14 +127,15 @@ describe('PaymentResult', () => {
 
     renderResult('?provider=SEPAY&order_invoice_number=TXN-SEPAY-PEND');
 
-    await waitFor(
-      () => {
-        expect(mockedVerifySepay).toHaveBeenCalledTimes(3);
-      },
-      { timeout: 6000 },
-    );
+    await act(async () => {
+      await Promise.resolve();
+      await vi.advanceTimersByTimeAsync(1500);
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+
+    expect(mockedVerifySepay).toHaveBeenCalledTimes(3);
     expect(
-      await screen.findByText(
+      screen.getByText(
         'Giao dịch chưa được thanh toán thành công hoặc đang chờ xác nhận từ ngân hàng.',
       ),
     ).toBeInTheDocument();
