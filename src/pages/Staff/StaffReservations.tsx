@@ -17,9 +17,12 @@ import {
   AlertTriangle,
   QrCode,
   ReceiptText,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../features/auth/AuthContext';
+import { useSocketConnectionStatus } from '../../hooks/useSocketConnectionStatus';
 import { extractEntityByKey } from '../../features/notifications/notificationVisuals';
 import { reservationService } from '../../services/reservationService';
 import { socketService } from '../../services/socketService';
@@ -95,9 +98,11 @@ export const StaffReservations: React.FC = () => {
 
   const [reservations, setReservations] = useState<IReservation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [dateFilter, setDateFilter] = useState<string>(() => new Date().toISOString().split('T')[0]);
   const [searchTerm, setSearchTerm] = useState('');
+  const socketStatus = useSocketConnectionStatus();
 
   // Modals
   const [detailTarget, setDetailTarget] = useState<IReservation | null>(null);
@@ -122,6 +127,7 @@ export const StaffReservations: React.FC = () => {
     async (showLoading = false) => {
       if (!branchId) return;
       if (showLoading) setLoading(true);
+      setLoadError(null);
       try {
         const res: any = await reservationService.getReservations({
           branchId,
@@ -131,7 +137,12 @@ export const StaffReservations: React.FC = () => {
         });
         const items = res?.data?.items || res?.items || res?.data || [];
         setReservations(Array.isArray(items) ? items : []);
-      } catch {
+      } catch (err: unknown) {
+        const message =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Không thể tải danh sách đặt bàn. Vui lòng thử lại.';
+        setLoadError(message);
         setReservations([]);
       } finally {
         if (showLoading) setLoading(false);
@@ -409,10 +420,32 @@ export const StaffReservations: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
-            <CalendarCheck className="text-primary" size={22} />
-            Quản lý đặt bàn
-          </h1>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-xl font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
+              <CalendarCheck className="text-primary" size={22} />
+              Quản lý đặt bàn
+            </h1>
+            <span
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${
+                socketStatus === 'connected'
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900/60'
+                  : socketStatus === 'connecting'
+                    ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900/60'
+                    : 'bg-red-50 text-red-600 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-900/60'
+              }`}
+            >
+              {socketStatus === 'connected' ? (
+                <Wifi size={12} aria-hidden="true" />
+              ) : (
+                <WifiOff size={12} aria-hidden="true" />
+              )}
+              {socketStatus === 'connected'
+                ? 'Realtime Live'
+                : socketStatus === 'connecting'
+                  ? 'Đang kết nối...'
+                  : 'Mất kết nối realtime'}
+            </span>
+          </div>
           <p className="text-sm text-gray-500 mt-1">
             Tiếp nhận, xếp bàn và theo dõi trạng thái dùng bữa của khách theo thời gian thực.
           </p>
@@ -534,6 +567,22 @@ export const StaffReservations: React.FC = () => {
         <div className="py-20 flex flex-col items-center justify-center gap-2 text-gray-500 dark:text-gray-400">
           <RefreshCw size={28} className="animate-spin text-primary" />
           <p className="text-sm">Đang tải danh sách đặt bàn...</p>
+        </div>
+      ) : loadError ? (
+        <div
+          role="alert"
+          className="p-8 text-center bg-red-50 dark:bg-red-950/30 rounded-2xl border border-red-200 dark:border-red-900 space-y-3"
+        >
+          <AlertTriangle size={36} className="mx-auto text-red-500" aria-hidden="true" />
+          <p className="text-sm font-semibold text-red-700 dark:text-red-300">{loadError}</p>
+          <button
+            type="button"
+            onClick={() => fetchReservations(true)}
+            className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+            <span>Thử lại</span>
+          </button>
         </div>
       ) : filteredReservations.length === 0 ? (
         <div className="p-12 text-center bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700 space-y-2">
