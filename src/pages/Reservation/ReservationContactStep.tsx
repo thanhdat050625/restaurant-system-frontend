@@ -69,6 +69,13 @@ export const ReservationContactStep: React.FC<ReservationContactStepProps> = ({
   const normalizedPhone = phone.replace(/[\s.-]/g, '');
   const phoneInvalid = phone.trim() !== '' && !PHONE_PATTERN.test(normalizedPhone);
 
+  let nextLabel = 'Xác nhận đặt bàn';
+  if (isSubmitting) {
+    nextLabel = 'Đang ghi nhận đặt bàn...';
+  } else if (hasPreOrders && paymentProvider !== 'COD') {
+    nextLabel = `Thanh toán cọc ${formatPrice(preOrdersTotal)}`;
+  }
+
   return (
     <div className="space-y-5">
       <div className={`${ui.card} p-5 sm:p-6`}>
@@ -235,13 +242,7 @@ export const ReservationContactStep: React.FC<ReservationContactStepProps> = ({
         onBack={onBack}
         onNext={onSubmit}
         nextIcon={CheckCircle2}
-        nextLabel={
-          isSubmitting
-            ? 'Đang ghi nhận đặt bàn...'
-            : hasPreOrders && paymentProvider !== 'COD'
-              ? `Thanh toán cọc ${formatPrice(preOrdersTotal)}`
-              : 'Xác nhận đặt bàn'
-        }
+        nextLabel={nextLabel}
         nextDisabled={!name.trim() || !phone.trim() || phoneInvalid}
         isLoading={isSubmitting}
       />

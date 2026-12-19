@@ -25,6 +25,8 @@ import { toMenuSlug } from '../pages/Menu/menuHelpers';
 import NotificationBell from '../components/common/NotificationBell';
 import SafeImage from '../components/common/SafeImage';
 
+type CategoriesLoadStatus = 'loading' | 'success' | 'error';
+
 interface HeaderCategoryItem {
   id: string;
   name: string;
@@ -40,6 +42,418 @@ const getCategoryLoadErrorMessage = (error: unknown): string => {
   return 'Không thể tải danh mục thực đơn. Vui lòng thử lại.';
 };
 
+const getNavLinkColorClass = (isActive: boolean, isSolidHeader: boolean): string => {
+  if (isActive) return 'text-primary';
+  if (isSolidHeader) return 'text-text-primary dark:text-white hover:text-primary';
+  return 'text-white/90 hover:text-white';
+};
+
+interface MenuCategoryDropdownContentProps {
+  categoriesStatus: CategoriesLoadStatus;
+  categoriesError: string | null;
+  categoriesList: HeaderCategoryItem[];
+  hoveredCat: HeaderCategoryItem | null;
+  isSolidHeader: boolean;
+  onHoverCategory: (cat: HeaderCategoryItem) => void;
+  onRetry: () => void;
+}
+
+const MenuCategoryDropdownContent: React.FC<MenuCategoryDropdownContentProps> = ({
+  categoriesStatus,
+  categoriesError,
+  categoriesList,
+  hoveredCat,
+  isSolidHeader,
+  onHoverCategory,
+  onRetry,
+}) => {
+  if (categoriesStatus === 'loading') {
+    return (
+      <div className="px-5 py-8 text-center">
+        <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+        <p className={`text-xs ${isSolidHeader ? 'text-text-secondary dark:text-white/60' : 'text-white/70'}`}>
+          Đang tải danh mục...
+        </p>
+      </div>
+    );
+  }
+
+  if (categoriesStatus === 'error') {
+    return (
+      <div role="alert" className="px-5 py-6 text-center space-y-3">
+        <AlertCircle size={22} aria-hidden="true" className="mx-auto text-error" />
+        <p className={`text-xs leading-relaxed ${isSolidHeader ? 'text-text-primary dark:text-white/80' : 'text-white/85'}`}>
+          {categoriesError}
+        </p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary hover:bg-primary-dark text-white text-xs font-semibold transition-colors cursor-pointer"
+        >
+          <RefreshCw size={12} aria-hidden="true" />
+          Thử lại
+        </button>
+      </div>
+    );
+  }
+
+  if (categoriesList.length === 0) {
+    return (
+      <div className="px-5 py-6 text-center space-y-2">
+        <p className={`text-xs ${isSolidHeader ? 'text-text-secondary dark:text-white/60' : 'text-white/70'}`}>
+          Chưa có danh mục món ăn nào.
+        </p>
+        <Link
+          to="/menu"
+          className="inline-block text-xs font-semibold text-primary hover:underline"
+        >
+          Xem toàn bộ thực đơn →
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex">
+      <div className="flex-1 py-2 max-h-80 overflow-y-auto">
+        {categoriesList.map((cat) => (
+          <Link
+            key={cat.id}
+            to={`/menu/${cat.slug}`}
+            onMouseEnter={() => onHoverCategory(cat)}
+            className={`group/item flex items-center justify-between px-5 py-2.5 transition-all duration-200 ${
+              isSolidHeader
+                ? 'hover:bg-primary/5 dark:hover:bg-primary/10'
+                : 'hover:bg-white/8'
+            }`}
+          >
+            <div className="min-w-0 pr-2">
+              <p
+                className={`text-sm font-medium truncate transition-colors duration-200 ${
+                  isSolidHeader
+                    ? 'text-text-primary dark:text-white/80 group-hover/item:text-primary'
+                    : 'text-white/80 group-hover/item:text-white'
+                }`}
+              >
+                {cat.name}
+              </p>
+              {cat.description && (
+                <p className="text-xs text-text-light dark:text-white/40 mt-0.5 truncate">
+                  {cat.description}
+                </p>
+              )}
+            </div>
+            <span
+              className={`text-xs opacity-0 -translate-x-2 group-hover/item:opacity-100 group-hover/item:translate-x-0 transition-all duration-200 ${
+                isSolidHeader ? 'text-primary' : 'text-white/60'
+              }`}
+            >
+              →
+            </span>
+          </Link>
+        ))}
+      </div>
+
+      {hoveredCat && (
+        <div
+          className={`w-44 shrink-0 border-l ${
+            isSolidHeader ? 'border-black/5 dark:border-white/5' : 'border-white/10'
+          }`}
+        >
+          <div className="relative h-full min-h-[240px] overflow-hidden">
+            <AnimatePresence mode="wait">
+              <Motion.div
+                key={hoveredCat.id}
+                initial={{ opacity: 0, scale: 1.05 }}
+                animate={{ opacity: 0.85, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.98 }}
+                transition={{ duration: 0.25, ease: 'easeOut' }}
+                className="absolute inset-0 w-full h-full"
+              >
+                <SafeImage
+                  src={hoveredCat.imageUrl}
+                  alt={hoveredCat.name}
+                  fallbackType="category"
+                  className="w-full h-full object-cover"
+                />
+              </Motion.div>
+            </AnimatePresence>
+            <div className="absolute inset-0 bg-gradient-to-t from-dark/85 via-dark/20 to-transparent" />
+            <div className="absolute bottom-4 left-3 right-3">
+              <AnimatePresence mode="wait">
+                <Motion.div
+                  key={`${hoveredCat.id}-text`}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <p className="text-white text-xs font-semibold">{hoveredCat.name}</p>
+                </Motion.div>
+              </AnimatePresence>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+interface DesktopMenuNavItemProps {
+  label: string;
+  isSolidHeader: boolean;
+  categoriesStatus: CategoriesLoadStatus;
+  categoriesError: string | null;
+  categoriesList: HeaderCategoryItem[];
+  hoveredCat: HeaderCategoryItem | null;
+  onHoverCategory: (cat: HeaderCategoryItem) => void;
+  onRetry: () => void;
+}
+
+const DesktopMenuNavItem: React.FC<DesktopMenuNavItemProps> = ({
+  label,
+  isSolidHeader,
+  categoriesStatus,
+  categoriesError,
+  categoriesList,
+  hoveredCat,
+  onHoverCategory,
+  onRetry,
+}) => (
+  <div className="relative group py-2">
+    <NavLink
+      to="/menu"
+      className={({ isActive }) =>
+        `relative flex items-center gap-1 text-sm font-medium transition-colors duration-300 ${getNavLinkColorClass(isActive, isSolidHeader)}`
+      }
+    >
+      {({ isActive }) => (
+        <>
+          {label}
+          <ChevronDown size={14} className="opacity-70 group-hover:rotate-180 transition-transform" />
+          {isActive && (
+            <Motion.div
+              layoutId="activeNav"
+              className="absolute -bottom-2 left-0 right-0 h-0.5 bg-primary rounded-full"
+            />
+          )}
+        </>
+      )}
+    </NavLink>
+
+    <div className="absolute top-full left-1/2 -translate-x-1/2 pt-5 w-[480px] opacity-0 invisible translate-y-3 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 transition-all duration-300 ease-out origin-top z-50">
+      <div
+        className={`rounded-2xl overflow-hidden shadow-[0_24px_48px_-8px_rgba(0,0,0,0.2)] dark:shadow-[0_24px_48px_-8px_rgba(0,0,0,0.5)] ${
+          isSolidHeader
+            ? 'bg-white/95 dark:bg-[#16213E]/95 backdrop-blur-xl border border-black/5 dark:border-white/5'
+            : 'bg-dark/90 backdrop-blur-xl border border-white/10'
+        }`}
+      >
+        <div
+          className={`px-5 py-3 border-b text-[10px] font-bold uppercase tracking-widest ${
+            isSolidHeader
+              ? 'border-black/5 dark:border-white/5 text-text-light dark:text-white/30'
+              : 'border-white/10 text-white/30'
+          }`}
+        >
+          Danh mục
+        </div>
+
+        <MenuCategoryDropdownContent
+          categoriesStatus={categoriesStatus}
+          categoriesError={categoriesError}
+          categoriesList={categoriesList}
+          hoveredCat={hoveredCat}
+          isSolidHeader={isSolidHeader}
+          onHoverCategory={onHoverCategory}
+          onRetry={onRetry}
+        />
+      </div>
+    </div>
+  </div>
+);
+
+interface HeaderMobileMenuProps {
+  navLinks: Array<{ to: string; label: string }>;
+  isAuthenticated: boolean;
+  userRole?: string;
+  hasKitchenAccess: boolean;
+  onLogout: () => void;
+}
+
+const HeaderMobileMenu: React.FC<HeaderMobileMenuProps> = ({
+  navLinks,
+  isAuthenticated,
+  userRole,
+  hasKitchenAccess,
+  onLogout,
+}) => (
+  <Motion.div
+    initial={{ opacity: 0, height: 0 }}
+    animate={{ opacity: 1, height: 'auto' }}
+    exit={{ opacity: 0, height: 0 }}
+    className="lg:hidden bg-white dark:bg-dark-surface rounded-2xl mt-2 mb-4 shadow-xl border border-light-border dark:border-dark-border overflow-hidden"
+  >
+    <div className="py-4 px-4 space-y-1">
+      {navLinks.map((link) => (
+        <NavLink
+          key={link.to}
+          to={link.to}
+          className={({ isActive }) =>
+            `block px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
+              isActive
+                ? 'bg-primary/10 text-primary'
+                : 'text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card'
+            }`
+          }
+        >
+          {link.label}
+        </NavLink>
+      ))}
+      <hr className="my-3 border-light-border dark:border-dark-border" />
+      {isAuthenticated ? (
+        <>
+          <Link to="/profile" className="block px-4 py-3 rounded-xl text-sm font-medium text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
+            Tài khoản
+          </Link>
+          <Link to="/profile?tab=reservations" className="block px-4 py-3 rounded-xl text-sm font-medium text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
+            Lịch sử đặt bàn
+          </Link>
+          {userRole === 'ADMIN' && (
+            <Link to="/admin" className="block px-4 py-3 rounded-xl text-sm font-medium text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
+              Trang quản trị
+            </Link>
+          )}
+          {userRole === 'STAFF' && (
+            <Link to="/staff" className="block px-4 py-3 rounded-xl text-sm font-medium text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
+              Cổng nhân viên
+            </Link>
+          )}
+          {hasKitchenAccess && (
+            <Link to="/kitchen" className="block px-4 py-3 rounded-xl text-sm font-medium text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
+              Màn hình Bếp
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={onLogout}
+            className="w-full text-left px-4 py-3 rounded-xl text-sm font-medium text-error hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+          >
+            Đăng xuất
+          </button>
+        </>
+      ) : (
+        <Link
+          to="/login"
+          className="block text-center px-4 py-3 bg-primary hover:bg-primary-dark text-white text-sm font-semibold rounded-xl transition-colors"
+        >
+          Đăng nhập
+        </Link>
+      )}
+    </div>
+  </Motion.div>
+);
+
+interface HeaderDesktopAuthMenuProps {
+  isAuthenticated: boolean;
+  isSolidHeader: boolean;
+  isUserMenuOpen: boolean;
+  headerUserName: string;
+  headerUserAvatar?: string | null;
+  fallbackHeaderAvatar: string;
+  userRole?: string;
+  hasKitchenAccess: boolean;
+  onToggleUserMenu: () => void;
+  onLogout: () => void;
+}
+
+const HeaderDesktopAuthMenu: React.FC<HeaderDesktopAuthMenuProps> = ({
+  isAuthenticated,
+  isSolidHeader,
+  isUserMenuOpen,
+  headerUserName,
+  headerUserAvatar,
+  fallbackHeaderAvatar,
+  userRole,
+  hasKitchenAccess,
+  onToggleUserMenu,
+  onLogout,
+}) => {
+  if (!isAuthenticated) {
+    return (
+      <Link
+        to="/login"
+        className="hidden lg:flex items-center gap-2 px-5 py-2 bg-primary hover:bg-primary-dark text-white text-sm font-semibold rounded-full transition-all duration-300 hover:scale-105 hover:shadow-glow"
+      >
+        <User size={16} /> Đăng nhập
+      </Link>
+    );
+  }
+
+  return (
+    <div className="relative hidden lg:block">
+      <button
+        type="button"
+        onClick={onToggleUserMenu}
+        className={`flex items-center gap-2 p-1.5 rounded-full transition-all duration-300 ${
+          isSolidHeader
+            ? 'hover:bg-light-card dark:hover:bg-dark-card'
+            : 'hover:bg-white/10'
+        }`}
+      >
+        <SafeImage
+          src={headerUserAvatar}
+          fallbackSrc={fallbackHeaderAvatar}
+          fallbackType="avatar"
+          alt={headerUserName}
+          className="w-8 h-8 rounded-full object-cover ring-2 ring-primary/50"
+        />
+        <ChevronDown size={16} className={isSolidHeader ? 'text-text-primary dark:text-white' : 'text-white'} />
+      </button>
+
+      <AnimatePresence>
+        {isUserMenuOpen && (
+          <Motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            className="absolute right-0 mt-2 w-52 bg-white dark:bg-dark-surface rounded-xl shadow-xl border border-light-border dark:border-dark-border overflow-hidden"
+          >
+            <Link to="/profile" className="flex items-center gap-2 px-4 py-3 text-sm text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
+              <User size={16} /> Tài khoản
+            </Link>
+            <Link to="/profile?tab=reservations" className="flex items-center gap-2 px-4 py-3 text-sm text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
+              <Calendar size={16} /> Lịch sử đặt bàn
+            </Link>
+            {userRole === 'ADMIN' && (
+              <Link to="/admin" className="flex items-center gap-2 px-4 py-3 text-sm text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
+                <Shield size={16} /> Trang quản trị
+              </Link>
+            )}
+            {userRole === 'STAFF' && (
+              <Link to="/staff" className="flex items-center gap-2 px-4 py-3 text-sm text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
+                <Shield size={16} /> Cổng nhân viên
+              </Link>
+            )}
+            {hasKitchenAccess && (
+              <Link to="/kitchen" className="flex items-center gap-2 px-4 py-3 text-sm text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
+                <ChefHat size={16} /> Màn hình Bếp
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={onLogout}
+              className="flex items-center gap-2 w-full px-4 py-3 text-sm text-error hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+            >
+              <LogOut size={16} /> Đăng xuất
+            </button>
+          </Motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
 const Header: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -49,7 +463,7 @@ const Header: React.FC = () => {
   const [mobileMenuPath, setMobileMenuPath] = useState<string | null>(null);
   const [userMenuPath, setUserMenuPath] = useState<string | null>(null);
   const [categoriesList, setCategoriesList] = useState<HeaderCategoryItem[]>([]);
-  const [categoriesStatus, setCategoriesStatus] = useState<'loading' | 'success' | 'error'>('loading');
+  const [categoriesStatus, setCategoriesStatus] = useState<CategoriesLoadStatus>('loading');
   const [categoriesError, setCategoriesError] = useState<string | null>(null);
   const [hoveredCat, setHoveredCat] = useState<HeaderCategoryItem | null>(null);
 
@@ -156,172 +570,17 @@ const Header: React.FC = () => {
             {navLinks.map((link) => {
               if (link.to === '/menu') {
                 return (
-                  <div key={link.to} className="relative group py-2">
-                    <NavLink
-                      to={link.to}
-                      className={({ isActive }) =>
-                        `relative flex items-center gap-1 text-sm font-medium transition-colors duration-300 ${
-                          isActive
-                            ? 'text-primary'
-                            : isSolidHeader
-                              ? 'text-text-primary dark:text-white hover:text-primary'
-                              : 'text-white/90 hover:text-white'
-                        }`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          {link.label}
-                          <ChevronDown size={14} className="opacity-70 group-hover:rotate-180 transition-transform" />
-                          {isActive && (
-                            <Motion.div
-                              layoutId="activeNav"
-                              className="absolute -bottom-2 left-0 right-0 h-0.5 bg-primary rounded-full"
-                            />
-                          )}
-                        </>
-                      )}
-                    </NavLink>
-
-                    <div className="absolute top-full left-1/2 -translate-x-1/2 pt-5 w-[480px] opacity-0 invisible translate-y-3 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 transition-all duration-300 ease-out origin-top z-50">
-                      <div
-                        className={`rounded-2xl overflow-hidden shadow-[0_24px_48px_-8px_rgba(0,0,0,0.2)] dark:shadow-[0_24px_48px_-8px_rgba(0,0,0,0.5)] ${
-                          isSolidHeader
-                            ? 'bg-white/95 dark:bg-[#16213E]/95 backdrop-blur-xl border border-black/5 dark:border-white/5'
-                            : 'bg-dark/90 backdrop-blur-xl border border-white/10'
-                        }`}
-                      >
-                        <div
-                          className={`px-5 py-3 border-b text-[10px] font-bold uppercase tracking-widest ${
-                            isSolidHeader
-                              ? 'border-black/5 dark:border-white/5 text-text-light dark:text-white/30'
-                              : 'border-white/10 text-white/30'
-                          }`}
-                        >
-                          Danh mục
-                        </div>
-
-                        {categoriesStatus === 'loading' ? (
-                          <div className="px-5 py-8 text-center">
-                            <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-                            <p className={`text-xs ${isSolidHeader ? 'text-text-secondary dark:text-white/60' : 'text-white/70'}`}>
-                              Đang tải danh mục...
-                            </p>
-                          </div>
-                        ) : categoriesStatus === 'error' ? (
-                          <div role="alert" className="px-5 py-6 text-center space-y-3">
-                            <AlertCircle size={22} aria-hidden="true" className="mx-auto text-error" />
-                            <p className={`text-xs leading-relaxed ${isSolidHeader ? 'text-text-primary dark:text-white/80' : 'text-white/85'}`}>
-                              {categoriesError}
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => void fetchCategories()}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary hover:bg-primary-dark text-white text-xs font-semibold transition-colors cursor-pointer"
-                            >
-                              <RefreshCw size={12} aria-hidden="true" />
-                              Thử lại
-                            </button>
-                          </div>
-                        ) : categoriesList.length === 0 ? (
-                          <div className="px-5 py-6 text-center space-y-2">
-                            <p className={`text-xs ${isSolidHeader ? 'text-text-secondary dark:text-white/60' : 'text-white/70'}`}>
-                              Chưa có danh mục món ăn nào.
-                            </p>
-                            <Link
-                              to="/menu"
-                              className="inline-block text-xs font-semibold text-primary hover:underline"
-                            >
-                              Xem toàn bộ thực đơn →
-                            </Link>
-                          </div>
-                        ) : (
-                          <div className="flex">
-                            <div className="flex-1 py-2 max-h-80 overflow-y-auto">
-                              {categoriesList.map((cat) => (
-                                <Link
-                                  key={cat.id}
-                                  to={`/menu/${cat.slug}`}
-                                  onMouseEnter={() => setHoveredCat(cat)}
-                                  className={`group/item flex items-center justify-between px-5 py-2.5 transition-all duration-200 ${
-                                    isSolidHeader
-                                      ? 'hover:bg-primary/5 dark:hover:bg-primary/10'
-                                      : 'hover:bg-white/8'
-                                  }`}
-                                >
-                                  <div className="min-w-0 pr-2">
-                                    <p
-                                      className={`text-sm font-medium truncate transition-colors duration-200 ${
-                                        isSolidHeader
-                                          ? 'text-text-primary dark:text-white/80 group-hover/item:text-primary'
-                                          : 'text-white/80 group-hover/item:text-white'
-                                      }`}
-                                    >
-                                      {cat.name}
-                                    </p>
-                                    {cat.description && (
-                                      <p className="text-xs text-text-light dark:text-white/40 mt-0.5 truncate">
-                                        {cat.description}
-                                      </p>
-                                    )}
-                                  </div>
-                                  <span
-                                    className={`text-xs opacity-0 -translate-x-2 group-hover/item:opacity-100 group-hover/item:translate-x-0 transition-all duration-200 ${
-                                      isSolidHeader ? 'text-primary' : 'text-white/60'
-                                    }`}
-                                  >
-                                    →
-                                  </span>
-                                </Link>
-                              ))}
-                            </div>
-
-                            {hoveredCat && (
-                              <div
-                                className={`w-44 shrink-0 border-l ${
-                                  isSolidHeader ? 'border-black/5 dark:border-white/5' : 'border-white/10'
-                                }`}
-                              >
-                                <div className="relative h-full min-h-[240px] overflow-hidden">
-                                  <AnimatePresence mode="wait">
-                                    <Motion.div
-                                      key={hoveredCat.id}
-                                      initial={{ opacity: 0, scale: 1.05 }}
-                                      animate={{ opacity: 0.85, scale: 1 }}
-                                      exit={{ opacity: 0, scale: 0.98 }}
-                                      transition={{ duration: 0.25, ease: 'easeOut' }}
-                                      className="absolute inset-0 w-full h-full"
-                                    >
-                                      <SafeImage
-                                        src={hoveredCat.imageUrl}
-                                        alt={hoveredCat.name}
-                                        fallbackType="category"
-                                        className="w-full h-full object-cover"
-                                      />
-                                    </Motion.div>
-                                  </AnimatePresence>
-                                  <div className="absolute inset-0 bg-gradient-to-t from-dark/85 via-dark/20 to-transparent" />
-                                  <div className="absolute bottom-4 left-3 right-3">
-                                    <AnimatePresence mode="wait">
-                                      <Motion.div
-                                        key={`${hoveredCat.id}-text`}
-                                        initial={{ opacity: 0, y: 4 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: -4 }}
-                                        transition={{ duration: 0.2 }}
-                                      >
-                                        <p className="text-white text-xs font-semibold">{hoveredCat.name}</p>
-                                      </Motion.div>
-                                    </AnimatePresence>
-                                  </div>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+                  <DesktopMenuNavItem
+                    key={link.to}
+                    label={link.label}
+                    isSolidHeader={isSolidHeader}
+                    categoriesStatus={categoriesStatus}
+                    categoriesError={categoriesError}
+                    categoriesList={categoriesList}
+                    hoveredCat={hoveredCat}
+                    onHoverCategory={setHoveredCat}
+                    onRetry={() => void fetchCategories()}
+                  />
                 );
               }
 
@@ -330,13 +589,7 @@ const Header: React.FC = () => {
                   key={link.to}
                   to={link.to}
                   className={({ isActive }) =>
-                    `relative text-sm font-medium transition-colors duration-300 py-2 ${
-                      isActive
-                        ? 'text-primary'
-                        : isSolidHeader
-                          ? 'text-text-primary dark:text-white hover:text-primary'
-                          : 'text-white/90 hover:text-white'
-                    }`
+                    `relative text-sm font-medium transition-colors duration-300 py-2 ${getNavLinkColorClass(isActive, isSolidHeader)}`
                   }
                 >
                   {({ isActive }) => (
@@ -393,75 +646,18 @@ const Header: React.FC = () => {
 
             {isAuthenticated && <NotificationBell variant="customer" isSolidHeader={isSolidHeader} />}
 
-            {isAuthenticated ? (
-              <div className="relative hidden lg:block">
-                <button
-                  type="button"
-                  onClick={() => setUserMenuPath(isUserMenuOpen ? null : currentRouteKey)}
-                  className={`flex items-center gap-2 p-1.5 rounded-full transition-all duration-300 ${
-                    isSolidHeader
-                      ? 'hover:bg-light-card dark:hover:bg-dark-card'
-                      : 'hover:bg-white/10'
-                  }`}
-                >
-                  <SafeImage
-                    src={headerUserAvatar}
-                    fallbackSrc={fallbackHeaderAvatar}
-                    fallbackType="avatar"
-                    alt={headerUserName}
-                    className="w-8 h-8 rounded-full object-cover ring-2 ring-primary/50"
-                  />
-                  <ChevronDown size={16} className={isSolidHeader ? 'text-text-primary dark:text-white' : 'text-white'} />
-                </button>
-
-                <AnimatePresence>
-                  {isUserMenuOpen && (
-                    <Motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 10 }}
-                      className="absolute right-0 mt-2 w-52 bg-white dark:bg-dark-surface rounded-xl shadow-xl border border-light-border dark:border-dark-border overflow-hidden"
-                    >
-                      <Link to="/profile" className="flex items-center gap-2 px-4 py-3 text-sm text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
-                        <User size={16} /> Tài khoản
-                      </Link>
-                      <Link to="/profile?tab=reservations" className="flex items-center gap-2 px-4 py-3 text-sm text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
-                        <Calendar size={16} /> Lịch sử đặt bàn
-                      </Link>
-                      {user?.role === 'ADMIN' && (
-                        <Link to="/admin" className="flex items-center gap-2 px-4 py-3 text-sm text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
-                          <Shield size={16} /> Trang quản trị
-                        </Link>
-                      )}
-                      {user?.role === 'STAFF' && (
-                        <Link to="/staff" className="flex items-center gap-2 px-4 py-3 text-sm text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
-                          <Shield size={16} /> Cổng nhân viên
-                        </Link>
-                      )}
-                      {hasKitchenAccess && (
-                        <Link to="/kitchen" className="flex items-center gap-2 px-4 py-3 text-sm text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
-                          <ChefHat size={16} /> Màn hình Bếp
-                        </Link>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => void logout()}
-                        className="flex items-center gap-2 w-full px-4 py-3 text-sm text-error hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                      >
-                        <LogOut size={16} /> Đăng xuất
-                      </button>
-                    </Motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            ) : (
-              <Link
-                to="/login"
-                className="hidden lg:flex items-center gap-2 px-5 py-2 bg-primary hover:bg-primary-dark text-white text-sm font-semibold rounded-full transition-all duration-300 hover:scale-105 hover:shadow-glow"
-              >
-                <User size={16} /> Đăng nhập
-              </Link>
-            )}
+            <HeaderDesktopAuthMenu
+              isAuthenticated={isAuthenticated}
+              isSolidHeader={isSolidHeader}
+              isUserMenuOpen={isUserMenuOpen}
+              headerUserName={headerUserName}
+              headerUserAvatar={headerUserAvatar}
+              fallbackHeaderAvatar={fallbackHeaderAvatar}
+              userRole={user?.role}
+              hasKitchenAccess={hasKitchenAccess}
+              onToggleUserMenu={() => setUserMenuPath(isUserMenuOpen ? null : currentRouteKey)}
+              onLogout={() => void logout()}
+            />
 
             <button
               type="button"
@@ -479,70 +675,13 @@ const Header: React.FC = () => {
 
         <AnimatePresence>
           {isMobileMenuOpen && (
-            <Motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="lg:hidden bg-white dark:bg-dark-surface rounded-2xl mt-2 mb-4 shadow-xl border border-light-border dark:border-dark-border overflow-hidden"
-            >
-              <div className="py-4 px-4 space-y-1">
-                {navLinks.map((link) => (
-                  <NavLink
-                    key={link.to}
-                    to={link.to}
-                    className={({ isActive }) =>
-                      `block px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
-                        isActive
-                          ? 'bg-primary/10 text-primary'
-                          : 'text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card'
-                      }`
-                    }
-                  >
-                    {link.label}
-                  </NavLink>
-                ))}
-                <hr className="my-3 border-light-border dark:border-dark-border" />
-                {isAuthenticated ? (
-                  <>
-                    <Link to="/profile" className="block px-4 py-3 rounded-xl text-sm font-medium text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
-                      Tài khoản
-                    </Link>
-                    <Link to="/profile?tab=reservations" className="block px-4 py-3 rounded-xl text-sm font-medium text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
-                      Lịch sử đặt bàn
-                    </Link>
-                    {user?.role === 'ADMIN' && (
-                      <Link to="/admin" className="block px-4 py-3 rounded-xl text-sm font-medium text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
-                        Trang quản trị
-                      </Link>
-                    )}
-                    {user?.role === 'STAFF' && (
-                      <Link to="/staff" className="block px-4 py-3 rounded-xl text-sm font-medium text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
-                        Cổng nhân viên
-                      </Link>
-                    )}
-                    {hasKitchenAccess && (
-                      <Link to="/kitchen" className="block px-4 py-3 rounded-xl text-sm font-medium text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card transition-colors">
-                        Màn hình Bếp
-                      </Link>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => void logout()}
-                      className="w-full text-left px-4 py-3 rounded-xl text-sm font-medium text-error hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                    >
-                      Đăng xuất
-                    </button>
-                  </>
-                ) : (
-                  <Link
-                    to="/login"
-                    className="block text-center px-4 py-3 bg-primary hover:bg-primary-dark text-white text-sm font-semibold rounded-xl transition-colors"
-                  >
-                    Đăng nhập
-                  </Link>
-                )}
-              </div>
-            </Motion.div>
+            <HeaderMobileMenu
+              navLinks={navLinks}
+              isAuthenticated={isAuthenticated}
+              userRole={user?.role}
+              hasKitchenAccess={hasKitchenAccess}
+              onLogout={() => void logout()}
+            />
           )}
         </AnimatePresence>
       </nav>

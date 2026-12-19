@@ -38,6 +38,60 @@ const extractItemsArray = <T,>(res: unknown): T[] => {
   return [];
 };
 
+interface ParsedBranchMenuPayload {
+  items: IBranchMenuItem[];
+  stats?: IBranchMenuStats;
+  branch?: IBranchInfo;
+  meta: PaginationMeta | null;
+}
+
+const parseBranchMenuResponse = (res: unknown): ParsedBranchMenuPayload => {
+  const resRecord = res && typeof res === 'object' ? (res as { data?: unknown; meta?: PaginationMeta }) : null;
+  const rawData = resRecord && 'data' in resRecord ? resRecord.data : res;
+
+  let items: IBranchMenuItem[] = [];
+  let stats: IBranchMenuStats | undefined;
+  let branch: IBranchInfo | undefined;
+  let nestedMeta: PaginationMeta | null = null;
+
+  if (Array.isArray(rawData)) {
+    items = rawData as IBranchMenuItem[];
+  } else if (rawData && typeof rawData === 'object') {
+    const payload = rawData as {
+      items?: IBranchMenuItem[];
+      stats?: IBranchMenuStats;
+      branch?: IBranchInfo;
+      meta?: PaginationMeta;
+    };
+    if (Array.isArray(payload.items)) items = payload.items;
+    stats = payload.stats;
+    branch = payload.branch;
+    if (payload.meta) nestedMeta = payload.meta;
+  }
+
+  const meta = resRecord?.meta ? resRecord.meta : nestedMeta;
+  return { items, stats, branch, meta };
+};
+
+const buildBranchMenuParams = (filters: {
+  page: number;
+  limit: number;
+  search: string;
+  categoryFilter: string;
+  availabilityFilter: string;
+  activeFilter: string;
+}) => {
+  const trimmedSearch = filters.search.trim();
+  return {
+    page: filters.page,
+    limit: filters.limit,
+    ...(trimmedSearch && { search: trimmedSearch }),
+    ...(filters.categoryFilter !== 'ALL' && { categoryId: filters.categoryFilter }),
+    ...(filters.availabilityFilter !== 'ALL' && { isAvailable: filters.availabilityFilter === 'IN_STOCK' }),
+    ...(filters.activeFilter !== 'ALL' && { isActive: filters.activeFilter === 'ACTIVE' }),
+  };
+};
+
 const BranchMenu: React.FC = () => {
   const { user } = useAuth();
   const isStaff = user?.role === 'STAFF';
@@ -120,39 +174,22 @@ const BranchMenu: React.FC = () => {
     try {
       if (showSpinner) setLoading(true);
 
-      const params = {
+      const params = buildBranchMenuParams({
         page,
         limit,
-        ...(search.trim() && { search: search.trim() }),
-        ...(categoryFilter !== 'ALL' && { categoryId: categoryFilter }),
-        ...(availabilityFilter !== 'ALL' && { isAvailable: availabilityFilter === 'IN_STOCK' }),
-        ...(activeFilter !== 'ALL' && { isActive: activeFilter === 'ACTIVE' }),
-      };
+        search,
+        categoryFilter,
+        availabilityFilter,
+        activeFilter,
+      });
 
       const res = await branchMenuService.getBranchMenu(selectedBranchId, params);
-      const rawData = res && typeof res === 'object' && 'data' in res ? res.data : res;
+      const parsed = parseBranchMenuResponse(res);
 
-      let itemList: IBranchMenuItem[] = [];
-      let nestedMeta: PaginationMeta | null = null;
-      if (Array.isArray(rawData)) {
-        itemList = rawData;
-      } else if (rawData && typeof rawData === 'object') {
-        const payload = rawData as {
-          items?: IBranchMenuItem[];
-          stats?: IBranchMenuStats;
-          branch?: IBranchInfo;
-          meta?: PaginationMeta;
-        };
-        if (Array.isArray(payload.items)) itemList = payload.items;
-        if (payload.stats) setStats(payload.stats);
-        if (payload.branch) setCurrentBranchInfo(payload.branch);
-        if (payload.meta) nestedMeta = payload.meta;
-      }
-
-      setItems(itemList);
-
-      const paginationMeta = res?.meta ?? nestedMeta;
-      if (paginationMeta) setMeta(paginationMeta);
+      setItems(parsed.items);
+      if (parsed.stats) setStats(parsed.stats);
+      if (parsed.branch) setCurrentBranchInfo(parsed.branch);
+      if (parsed.meta) setMeta(parsed.meta);
     } catch (error: unknown) {
       toast.error(getBranchMenuError(error, 'Lỗi khi tải thực đơn chi nhánh'));
     } finally {

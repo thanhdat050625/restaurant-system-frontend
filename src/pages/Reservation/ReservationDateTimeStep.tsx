@@ -49,6 +49,16 @@ const toMinutes = (t: string) => {
   return h * 60 + (m || 0);
 };
 
+const getSlotButtonClass = (isAvailable: boolean, isSelected: boolean): string => {
+  if (!isAvailable) {
+    return 'border-transparent bg-light-card dark:bg-dark-card text-text-light line-through cursor-not-allowed opacity-60';
+  }
+  if (isSelected) {
+    return 'border-primary bg-primary text-white shadow-glow';
+  }
+  return 'border-light-border dark:border-dark-border text-text-primary dark:text-gray-200 hover:border-primary hover:text-primary';
+};
+
 export const ReservationDateTimeStep: React.FC<ReservationDateTimeStepProps> = ({
   branches,
   selectedBranchId,
@@ -96,6 +106,58 @@ export const ReservationDateTimeStep: React.FC<ReservationDateTimeStepProps> = (
   const quickSlots = useMemo(() => {
     return [1, 2, 3, 4, 6].filter((s) => s <= maxSlots);
   }, [maxSlots]);
+
+  const renderSlotsContent = () => {
+    if (isLoadingSlots) {
+      return (
+        <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <div key={i} className="h-11 rounded-xl bg-light-card dark:bg-dark-card animate-pulse" />
+          ))}
+        </div>
+      );
+    }
+
+    if (availableSlots.length === 0 || !hasAvailable) {
+      return (
+        <div className="p-4 rounded-xl bg-warning/10 text-amber-700 dark:text-amber-300 text-sm flex items-start gap-2.5">
+          <AlertCircle size={18} className="shrink-0 mt-px" />
+          <span>
+            {availableSlots.length === 0
+              ? slotsMessage || 'Chi nhánh đóng cửa hoặc không còn khung giờ phục vụ vào ngày này.'
+              : `Đã kín bàn phù hợp cho ${guests} khách trong ${slotCount * slotDurationMinutes} phút. Vui lòng chọn ngày khác hoặc giảm số slot.`}
+          </span>
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-5">
+        {slotGroups.map((group) => (
+          <div key={group.label}>
+            <p className={`text-xs font-semibold mb-2.5 flex items-center gap-1.5 ${ui.muted}`}>
+              <group.icon size={14} className="text-primary" />
+              {group.label}
+            </p>
+            <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+              {group.slots.map((s) => (
+                <button
+                  key={s.time}
+                  type="button"
+                  disabled={!s.isAvailable}
+                  onClick={() => onSelectTime(s.time)}
+                  title={s.isAvailable ? `Còn ${s.remainingTables} bàn phù hợp` : 'Đã hết bàn phù hợp'}
+                  className={`h-11 rounded-xl text-sm font-semibold border transition-all ${getSlotButtonClass(s.isAvailable, time === s.time)}`}
+                >
+                  {s.time}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-5">
@@ -288,53 +350,7 @@ export const ReservationDateTimeStep: React.FC<ReservationDateTimeStepProps> = (
           </div>
         )}
 
-        {isLoadingSlots ? (
-          <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-            {Array.from({ length: 12 }).map((_, i) => (
-              <div key={i} className="h-11 rounded-xl bg-light-card dark:bg-dark-card animate-pulse" />
-            ))}
-          </div>
-        ) : availableSlots.length === 0 || !hasAvailable ? (
-          <div className="p-4 rounded-xl bg-warning/10 text-amber-700 dark:text-amber-300 text-sm flex items-start gap-2.5">
-            <AlertCircle size={18} className="shrink-0 mt-px" />
-            <span>
-              {availableSlots.length === 0
-                ? slotsMessage || 'Chi nhánh đóng cửa hoặc không còn khung giờ phục vụ vào ngày này.'
-                : `Đã kín bàn phù hợp cho ${guests} khách trong ${slotCount * slotDurationMinutes} phút. Vui lòng chọn ngày khác hoặc giảm số slot.`}
-            </span>
-          </div>
-        ) : (
-          <div className="space-y-5">
-            {slotGroups.map((group) => (
-              <div key={group.label}>
-                <p className={`text-xs font-semibold mb-2.5 flex items-center gap-1.5 ${ui.muted}`}>
-                  <group.icon size={14} className="text-primary" />
-                  {group.label}
-                </p>
-                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                  {group.slots.map((s) => (
-                    <button
-                      key={s.time}
-                      type="button"
-                      disabled={!s.isAvailable}
-                      onClick={() => onSelectTime(s.time)}
-                      title={s.isAvailable ? `Còn ${s.remainingTables} bàn phù hợp` : 'Đã hết bàn phù hợp'}
-                      className={`h-11 rounded-xl text-sm font-semibold border transition-all ${
-                        !s.isAvailable
-                          ? 'border-transparent bg-light-card dark:bg-dark-card text-text-light line-through cursor-not-allowed opacity-60'
-                          : time === s.time
-                            ? 'border-primary bg-primary text-white shadow-glow'
-                            : 'border-light-border dark:border-dark-border text-text-primary dark:text-gray-200 hover:border-primary hover:text-primary'
-                      }`}
-                    >
-                      {s.time}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        {renderSlotsContent()}
       </div>
 
       <StepActions

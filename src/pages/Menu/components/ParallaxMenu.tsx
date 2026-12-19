@@ -644,11 +644,15 @@ const ParallaxMenu: React.FC = () => {
       {!isLoading && !hasMenuError && showcaseItems.length === 0 && (
         <div className="absolute inset-0 flex flex-col items-center justify-center text-white/70 p-6 text-center z-20">
           <p className="text-xl font-bold mb-2 text-white">
-            {activeBranches.length === 0
-              ? 'Chưa có chi nhánh đang hoạt động'
-              : categoryParam !== 'all'
-                ? 'Chưa có món ăn trong danh mục này tại chi nhánh'
-                : 'Chi nhánh hiện chưa có món trong thực đơn'}
+            {(() => {
+              if (activeBranches.length === 0) {
+                return 'Chưa có chi nhánh đang hoạt động';
+              }
+              if (categoryParam !== 'all') {
+                return 'Chưa có món ăn trong danh mục này tại chi nhánh';
+              }
+              return 'Chi nhánh hiện chưa có món trong thực đơn';
+            })()}
           </p>
           <p className="text-sm text-white/45 max-w-sm mb-5">
             {categoryParam !== 'all'

@@ -84,6 +84,38 @@ const statusBadgeMap: Record<
   },
 };
 
+const getPaymentProviderLabel = (provider: string): string => {
+  switch (provider) {
+    case 'CASH':
+      return 'Tiền mặt';
+    case 'MOMO':
+      return 'Ví MoMo';
+    case 'SEPAY':
+      return 'Cổng SePay';
+    default:
+      return provider;
+  }
+};
+
+const getPaymentStatusBadge = (status: string): { className: string; label: string } => {
+  if (status === 'SUCCESS') {
+    return {
+      className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400',
+      label: 'Thành công',
+    };
+  }
+  if (status === 'REFUNDED') {
+    return {
+      className: 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400',
+      label: 'Đã hoàn tiền',
+    };
+  }
+  return {
+    className: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400',
+    label: 'Đang xử lý',
+  };
+};
+
 export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
   isOpen,
   onClose,
@@ -107,6 +139,96 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
   const foodInfo = getReservationDisplayFoodInfo(reservation);
   const isSeatedWithTable =
     reservation.status === 'SEATED' && Boolean(reservation.table?.id);
+
+  const renderFoodItemsSection = () => {
+    if (foodInfo.itemCount === 0) {
+      return (
+        <p className="text-xs text-gray-400 italic py-2 text-center bg-gray-50 dark:bg-slate-800/40 rounded-xl">
+          Chưa có món ăn nào được gọi cho bàn này.
+        </p>
+      );
+    }
+
+    if (foodInfo.isDineInInvoice && foodInfo.invoice?.batches?.length) {
+      return (
+        <div className="space-y-2.5 max-h-56 overflow-y-auto custom-scrollbar">
+          {foodInfo.invoice.batches.map((batch) => (
+            <div
+              key={batch.id}
+              className="p-2.5 bg-gray-50 dark:bg-slate-800 rounded-xl border border-gray-100 dark:border-slate-700/60 space-y-2"
+            >
+              <div className="flex items-center justify-between text-[11px] font-bold text-primary">
+                <span>Đợt #{batch.batchNumber}</span>
+                {batch.note && (
+                  <span className="text-gray-400 font-normal italic truncate max-w-[180px]">
+                    {batch.note}
+                  </span>
+                )}
+              </div>
+              {(batch.items || []).map((it) => {
+                const itemPrice = Number(it.unitPrice || 0);
+                const subtotal = Number(it.subtotal || itemPrice * it.quantity);
+                return (
+                  <div key={it.id} className="flex items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-semibold text-gray-800 dark:text-gray-100 truncate">
+                        {it.menuItem?.name || 'Món ăn'}
+                      </span>
+                      <span className="text-gray-400 shrink-0">× {it.quantity}</span>
+                    </div>
+                    <span className="font-bold font-mono text-gray-800 dark:text-gray-200 shrink-0">
+                      {formatPrice(subtotal)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-2 max-h-48 overflow-y-auto custom-scrollbar">
+        {orders.map((o) => {
+          const itemPrice = Number(o.unitPrice || 0);
+          const subtotal = itemPrice * o.quantity;
+          return (
+            <div
+              key={o.id}
+              className="flex items-center justify-between gap-3 p-2.5 bg-gray-50 dark:bg-slate-800 rounded-xl border border-gray-100 dark:border-slate-700/60 text-xs"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <SafeImage
+                  src={o.menuItem?.imageUrl}
+                  alt={o.menuItem?.name || 'Món ăn'}
+                  fallbackType="dish"
+                  className="w-10 h-10 rounded-lg object-cover border border-gray-200 dark:border-slate-700 shrink-0"
+                  fallbackNode={
+                    <div className="w-10 h-10 rounded-lg bg-gray-200 dark:bg-slate-700 flex items-center justify-center text-gray-400 shrink-0">
+                      <UtensilsCrossed size={16} />
+                    </div>
+                  }
+                />
+                <div className="min-w-0">
+                  <p className="font-bold text-gray-800 dark:text-gray-100 truncate">
+                    {o.menuItem?.name || 'Món ăn'}
+                  </p>
+                  <p className="text-[11px] text-gray-400">
+                    {formatPrice(itemPrice)} × {o.quantity}
+                  </p>
+                  {o.note && <p className="text-[10px] text-amber-600 italic truncate">"{o.note}"</p>}
+                </div>
+              </div>
+              <span className="font-bold font-mono text-gray-800 dark:text-gray-200 shrink-0">
+                {formatPrice(subtotal)}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`Chi tiết đặt bàn #${reservation.reservationCode}`}>
@@ -278,85 +400,7 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
             </div>
           </div>
 
-          {foodInfo.itemCount === 0 ? (
-            <p className="text-xs text-gray-400 italic py-2 text-center bg-gray-50 dark:bg-slate-800/40 rounded-xl">
-              Chưa có món ăn nào được gọi cho bàn này.
-            </p>
-          ) : foodInfo.isDineInInvoice && foodInfo.invoice?.batches?.length ? (
-            <div className="space-y-2.5 max-h-56 overflow-y-auto custom-scrollbar">
-              {foodInfo.invoice.batches.map((batch) => (
-                <div
-                  key={batch.id}
-                  className="p-2.5 bg-gray-50 dark:bg-slate-800 rounded-xl border border-gray-100 dark:border-slate-700/60 space-y-2"
-                >
-                  <div className="flex items-center justify-between text-[11px] font-bold text-primary">
-                    <span>Đợt #{batch.batchNumber}</span>
-                    {batch.note && (
-                      <span className="text-gray-400 font-normal italic truncate max-w-[180px]">
-                        {batch.note}
-                      </span>
-                    )}
-                  </div>
-                  {(batch.items || []).map((it) => {
-                    const itemPrice = Number(it.unitPrice || 0);
-                    const subtotal = Number(it.subtotal || itemPrice * it.quantity);
-                    return (
-                      <div key={it.id} className="flex items-center justify-between gap-3 text-xs">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="font-semibold text-gray-800 dark:text-gray-100 truncate">
-                            {it.menuItem?.name || 'Món ăn'}
-                          </span>
-                          <span className="text-gray-400 shrink-0">× {it.quantity}</span>
-                        </div>
-                        <span className="font-bold font-mono text-gray-800 dark:text-gray-200 shrink-0">
-                          {formatPrice(subtotal)}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="space-y-2 max-h-48 overflow-y-auto custom-scrollbar">
-              {orders.map((o) => {
-                const itemPrice = Number(o.unitPrice || 0);
-                const subtotal = itemPrice * o.quantity;
-                return (
-                  <div
-                    key={o.id}
-                    className="flex items-center justify-between gap-3 p-2.5 bg-gray-50 dark:bg-slate-800 rounded-xl border border-gray-100 dark:border-slate-700/60 text-xs"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <SafeImage
-                        src={o.menuItem?.imageUrl}
-                        alt={o.menuItem?.name || 'Món ăn'}
-                        fallbackType="dish"
-                        className="w-10 h-10 rounded-lg object-cover border border-gray-200 dark:border-slate-700 shrink-0"
-                        fallbackNode={
-                          <div className="w-10 h-10 rounded-lg bg-gray-200 dark:bg-slate-700 flex items-center justify-center text-gray-400 shrink-0">
-                            <UtensilsCrossed size={16} />
-                          </div>
-                        }
-                      />
-                      <div className="min-w-0">
-                        <p className="font-bold text-gray-800 dark:text-gray-100 truncate">
-                          {o.menuItem?.name || 'Món ăn'}
-                        </p>
-                        <p className="text-[11px] text-gray-400">
-                          {formatPrice(itemPrice)} × {o.quantity}
-                        </p>
-                        {o.note && <p className="text-[10px] text-amber-600 italic truncate">"{o.note}"</p>}
-                      </div>
-                    </div>
-                    <span className="font-bold font-mono text-gray-800 dark:text-gray-200 shrink-0">
-                      {formatPrice(subtotal)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          {renderFoodItemsSection()}
         </div>
 
         {/* Payment & Deposit Transactions */}
@@ -367,53 +411,38 @@ export const ReservationDetailModal: React.FC<ReservationDetailModalProps> = ({
               Lịch sử giao dịch tiền cọc
             </h4>
             <div className="space-y-2">
-              {reservation.payments.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between p-2.5 rounded-lg bg-gray-50 dark:bg-slate-700/50 text-xs"
-                >
-                  <div>
-                    <p className="font-semibold text-gray-800 dark:text-gray-100 flex items-center gap-2">
-                      <span>
-                        {p.provider === 'CASH'
-                          ? 'Tiền mặt'
-                          : p.provider === 'MOMO'
-                            ? 'Ví MoMo'
-                            : p.provider === 'SEPAY'
-                              ? 'Cổng SePay'
-                              : p.provider}
+              {reservation.payments.map((p) => {
+                const statusBadge = getPaymentStatusBadge(p.status);
+                return (
+                  <div
+                    key={p.id}
+                    className="flex items-center justify-between p-2.5 rounded-lg bg-gray-50 dark:bg-slate-700/50 text-xs"
+                  >
+                    <div>
+                      <p className="font-semibold text-gray-800 dark:text-gray-100 flex items-center gap-2">
+                        <span>{getPaymentProviderLabel(p.provider)}</span>
+                        <span className="text-[10px] text-primary font-bold">
+                          {p.purpose === 'RESERVATION_DEPOSIT' ? '· Tiền cọc' : '· Quyết toán'}
+                        </span>
+                        <span className="font-mono text-gray-400 text-[11px]">#{p.transactionCode}</span>
+                      </p>
+                      <p className="text-[11px] text-gray-400">
+                        {p.paidAt
+                          ? `Thanh toán lúc ${new Date(p.paidAt).toLocaleTimeString('vi-VN')} ${new Date(p.paidAt).toLocaleDateString('vi-VN')}`
+                          : 'Chờ giao dịch'}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-bold font-mono text-primary">{formatPrice(Number(p.amount))}</p>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${statusBadge.className}`}
+                      >
+                        {statusBadge.label}
                       </span>
-                      <span className="text-[10px] text-primary font-bold">
-                        {p.purpose === 'RESERVATION_DEPOSIT' ? '· Tiền cọc' : '· Quyết toán'}
-                      </span>
-                      <span className="font-mono text-gray-400 text-[11px]">#{p.transactionCode}</span>
-                    </p>
-                    <p className="text-[11px] text-gray-400">
-                      {p.paidAt
-                        ? `Thanh toán lúc ${new Date(p.paidAt).toLocaleTimeString('vi-VN')} ${new Date(p.paidAt).toLocaleDateString('vi-VN')}`
-                        : 'Chờ giao dịch'}
-                    </p>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <p className="font-bold font-mono text-primary">{formatPrice(Number(p.amount))}</p>
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        p.status === 'SUCCESS'
-                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400'
-                          : p.status === 'REFUNDED'
-                            ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400'
-                            : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400'
-                      }`}
-                    >
-                      {p.status === 'SUCCESS'
-                        ? 'Thành công'
-                        : p.status === 'REFUNDED'
-                          ? 'Đã hoàn tiền'
-                          : 'Đang xử lý'}
-                    </span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

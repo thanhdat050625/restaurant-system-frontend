@@ -66,30 +66,35 @@ const EMPTY_CART: CartState = {
 
 const getCartStorageKey = (userId: string): string => `${CART_STORAGE_PREFIX}${userId}`;
 
+const parseStoredCart = (parsed: unknown): CartState => {
+  if (!parsed || typeof parsed !== 'object') return EMPTY_CART;
+  const record = parsed as Partial<CartState>;
+  if (!Array.isArray(record.items)) return EMPTY_CART;
+
+  const deliveryType: CartDeliveryType =
+    record.deliveryType === 'pickup' || record.deliveryType === 'dine_in'
+      ? record.deliveryType
+      : 'dine_in';
+
+  return {
+    items: record.items as CartItemData[],
+    deliveryType,
+    coupon: record.coupon ? record.coupon : null,
+    branchId: typeof record.branchId === 'string' && record.branchId ? record.branchId : null,
+    branchName: typeof record.branchName === 'string' && record.branchName ? record.branchName : null,
+  };
+};
+
 const readUserCartFromStorage = (userId: string): CartState => {
   if (!userId) return EMPTY_CART;
   try {
     const saved = localStorage.getItem(getCartStorageKey(userId));
-    if (saved) {
-      const parsed: unknown = JSON.parse(saved);
-      if (parsed && typeof parsed === 'object' && Array.isArray((parsed as { items?: unknown }).items)) {
-        const record = parsed as Partial<CartState>;
-        return {
-          items: record.items as CartItemData[],
-          deliveryType:
-            record.deliveryType === 'pickup' || record.deliveryType === 'dine_in'
-              ? record.deliveryType
-              : 'dine_in',
-          coupon: record.coupon ? record.coupon : null,
-          branchId: typeof record.branchId === 'string' && record.branchId ? record.branchId : null,
-          branchName: typeof record.branchName === 'string' && record.branchName ? record.branchName : null,
-        };
-      }
-    }
+    if (!saved) return EMPTY_CART;
+    return parseStoredCart(JSON.parse(saved));
   } catch (err) {
     console.warn('Failed to read user cart from storage:', err);
+    return EMPTY_CART;
   }
-  return EMPTY_CART;
 };
 
 const getBaseCart = (state: CartsByUser, userId: string): CartState =>
@@ -97,51 +102,70 @@ const getBaseCart = (state: CartsByUser, userId: string): CartState =>
     ? state[userId]
     : readUserCartFromStorage(userId);
 
+const resolveBranchField = (
+  isFirstItem: boolean,
+  currentValue: string | null,
+  incomingValue?: string | null,
+): string | null => {
+  if (isFirstItem) {
+    return incomingValue ? incomingValue : null;
+  }
+  if (currentValue) return currentValue;
+  return incomingValue ? incomingValue : null;
+};
+
+const addItemToCart = (baseCart: CartState, payload: CartItemInput): CartState => {
+  const addedQty = typeof payload.quantity === 'number' ? payload.quantity : 1;
+  const isFirstItem = baseCart.items.length === 0;
+  const nextBranchId = resolveBranchField(isFirstItem, baseCart.branchId, payload.branchId);
+  const nextBranchName = resolveBranchField(isFirstItem, baseCart.branchName, payload.branchName);
+
+  const existingIndex = baseCart.items.findIndex(
+    (item) => item.id === payload.id && item.selectedOption === payload.selectedOption,
+  );
+
+  let nextItems: CartItemData[];
+  if (existingIndex >= 0) {
+    nextItems = baseCart.items.map((item, idx) =>
+      idx === existingIndex
+        ? { ...item, ...payload, quantity: item.quantity + addedQty }
+        : item,
+    );
+  } else {
+    nextItems = [...baseCart.items, { ...payload, quantity: addedQty }];
+  }
+
+  return {
+    ...baseCart,
+    branchId: nextBranchId,
+    branchName: nextBranchName,
+    items: nextItems,
+  };
+};
+
+const updateCartItemQuantity = (
+  baseCart: CartState,
+  index: number,
+  quantity: number,
+): CartState | null => {
+  if (index < 0 || index >= baseCart.items.length) return null;
+  const nextQty = Math.max(1, quantity);
+  const newItems = baseCart.items.map((item, idx) =>
+    idx === index ? { ...item, quantity: nextQty } : item,
+  );
+  return { ...baseCart, items: newItems };
+};
+
 const cartReducer = (state: CartsByUser, action: CartAction): CartsByUser => {
   if (!action.userId) return state;
   const baseCart = getBaseCart(state, action.userId);
 
   switch (action.type) {
-    case 'ADD_ITEM': {
-      const addedQty = typeof action.payload.quantity === 'number' ? action.payload.quantity : 1;
-      const nextBranchId =
-        baseCart.items.length === 0
-          ? (action.payload.branchId || null)
-          : (baseCart.branchId || action.payload.branchId || null);
-      const nextBranchName =
-        baseCart.items.length === 0
-          ? (action.payload.branchName || null)
-          : (baseCart.branchName || action.payload.branchName || null);
-
-      const existingIndex = baseCart.items.findIndex(
-        (item) => item.id === action.payload.id && item.selectedOption === action.payload.selectedOption,
-      );
-      if (existingIndex >= 0) {
-        const newItems = baseCart.items.map((item, idx) =>
-          idx === existingIndex
-            ? { ...item, ...action.payload, quantity: item.quantity + addedQty }
-            : item,
-        );
-        return {
-          ...state,
-          [action.userId]: {
-            ...baseCart,
-            branchId: nextBranchId,
-            branchName: nextBranchName,
-            items: newItems,
-          },
-        };
-      }
+    case 'ADD_ITEM':
       return {
         ...state,
-        [action.userId]: {
-          ...baseCart,
-          branchId: nextBranchId,
-          branchName: nextBranchName,
-          items: [...baseCart.items, { ...action.payload, quantity: addedQty }],
-        },
+        [action.userId]: addItemToCart(baseCart, action.payload),
       };
-    }
     case 'REPLACE_WITH_ITEM': {
       const addedQty = typeof action.payload.quantity === 'number' ? action.payload.quantity : 1;
       return {
@@ -149,34 +173,35 @@ const cartReducer = (state: CartsByUser, action: CartAction): CartsByUser => {
         [action.userId]: {
           ...EMPTY_CART,
           deliveryType: baseCart.deliveryType,
-          branchId: action.payload.branchId || null,
-          branchName: action.payload.branchName || null,
+          branchId: action.payload.branchId ? action.payload.branchId : null,
+          branchName: action.payload.branchName ? action.payload.branchName : null,
           items: [{ ...action.payload, quantity: addedQty }],
         },
       };
     }
     case 'REMOVE_ITEM': {
       const remainingItems = baseCart.items.filter((_, index) => index !== action.payload);
+      const hasRemaining = remainingItems.length > 0;
       return {
         ...state,
         [action.userId]: {
           ...baseCart,
           items: remainingItems,
-          branchId: remainingItems.length > 0 ? baseCart.branchId : null,
-          branchName: remainingItems.length > 0 ? baseCart.branchName : null,
+          branchId: hasRemaining ? baseCart.branchId : null,
+          branchName: hasRemaining ? baseCart.branchName : null,
         },
       };
     }
     case 'UPDATE_QUANTITY': {
-      const { index, quantity } = action.payload;
-      if (index < 0 || index >= baseCart.items.length) return state;
-      const nextQty = Math.max(1, quantity);
-      const newItems = baseCart.items.map((item, idx) =>
-        idx === index ? { ...item, quantity: nextQty } : item,
+      const updatedCart = updateCartItemQuantity(
+        baseCart,
+        action.payload.index,
+        action.payload.quantity,
       );
+      if (!updatedCart) return state;
       return {
         ...state,
-        [action.userId]: { ...baseCart, items: newItems },
+        [action.userId]: updatedCart,
       };
     }
     case 'CLEAR_CART':

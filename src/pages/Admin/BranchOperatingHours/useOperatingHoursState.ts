@@ -23,6 +23,24 @@ const unwrapData = <T,>(res: T | { data?: T }): T | undefined => {
   return res as T;
 };
 
+const validateOperatingHours = (
+  opTime: string,
+  clTime: string,
+  dailyHours: IDailyOperatingHour[],
+  validateDaily: boolean,
+): string | null => {
+  if (opTime && clTime && opTime >= clTime) {
+    return `Giờ mở cửa (${opTime}) phải trước giờ đóng cửa (${clTime})`;
+  }
+  if (!validateDaily) return null;
+  for (const day of dailyHours) {
+    if (day.isOpen && day.openTime >= day.closeTime) {
+      return `Ngày thứ ${day.dayOfWeek}: Giờ mở cửa phải trước giờ đóng cửa`;
+    }
+  }
+  return null;
+};
+
 interface UseOperatingHoursStateOptions {
   branchId: string;
   autoSaveOnEdit?: boolean;
@@ -75,20 +93,12 @@ export function useOperatingHoursState({
 
       const opTime = updates.openingTime !== undefined ? updates.openingTime : openingTime;
       const clTime = updates.closingTime !== undefined ? updates.closingTime : closingTime;
-
-      if (opTime && clTime && opTime >= clTime) {
-        toast.error(`Giờ mở cửa (${opTime}) phải trước giờ đóng cửa (${clTime})`);
-        return false;
-      }
-
       const nextDaily = updates.dailyHours !== undefined ? updates.dailyHours : dailyHours;
-      if (!autoSaveOnEdit) {
-        for (const day of nextDaily) {
-          if (day.isOpen && day.openTime >= day.closeTime) {
-            toast.error(`Ngày thứ ${day.dayOfWeek}: Giờ mở cửa phải trước giờ đóng cửa`);
-            return false;
-          }
-        }
+
+      const validationError = validateOperatingHours(opTime, clTime, nextDaily, !autoSaveOnEdit);
+      if (validationError) {
+        toast.error(validationError);
+        return false;
       }
 
       try {

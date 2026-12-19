@@ -118,6 +118,126 @@ export const StaffPickupOrders: React.FC = () => {
     return true;
   });
 
+  const renderOrdersList = () => {
+    if (loading) {
+      return (
+        <div className="p-12 text-center text-gray-500 dark:text-gray-400 text-sm">
+          Đang tải danh sách đơn mang về...
+        </div>
+      );
+    }
+
+    if (filteredOrders.length === 0) {
+      return (
+        <div className="p-12 text-center bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700">
+          <ShoppingBag size={48} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
+          <h3 className="text-base font-bold text-gray-700 dark:text-gray-200">Chưa có đơn hàng nào</h3>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+            Các đơn đặt món mang về của khách sẽ xuất hiện tại đây.
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {filteredOrders.map((order) => {
+          const conf = PICKUP_STATUS_CONFIG[order.status];
+          const StatusIcon = conf.icon;
+          const nextAction = PICKUP_NEXT_ACTIONS[order.status];
+          const isUpdating = workflow.updatingOrderId === order.id;
+
+          return (
+            <div
+              key={order.id}
+              className="bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-sm p-5 flex flex-col justify-between gap-4 hover:border-primary/40 transition-all"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className="font-mono font-bold text-sm text-primary bg-primary/10 px-2.5 py-1 rounded-lg">
+                    {order.orderCode}
+                  </span>
+                  <span className={`px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1 ${conf.cardBg}`}>
+                    <StatusIcon size={12} />
+                    <span>{conf.label}</span>
+                  </span>
+                </div>
+
+                <div className="space-y-1 mb-3">
+                  <h3 className="text-base font-bold text-gray-800 dark:text-gray-100">{order.customerName}</h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 font-mono">{order.customerPhone}</p>
+                  <div className="flex items-center gap-1.5 text-sm text-amber-800 dark:text-amber-300 font-semibold bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1.5 rounded-xl border border-amber-200/80 dark:border-amber-800/60">
+                    <Clock size={14} className="text-amber-600 dark:text-amber-400" />
+                    <span>
+                      Hẹn lấy: {order.pickupTime} ({new Date(order.pickupDate).toLocaleDateString('vi-VN')})
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-1 pt-2 border-t border-gray-100 dark:border-slate-700/60 text-sm">
+                  {(order.items ?? []).slice(0, 3).map((item) => (
+                    <div key={item.id} className="flex justify-between text-gray-600 dark:text-gray-300">
+                      <span>
+                        {item.quantity}x {item.menuItem ? item.menuItem.name : '—'}
+                      </span>
+                      <span className="font-medium text-gray-800 dark:text-gray-100">
+                        {formatPrice(Number(item.subtotal))}
+                      </span>
+                    </div>
+                  ))}
+                  {(order.items?.length ?? 0) > 3 && (
+                    <p className="text-xs text-gray-500 dark:text-gray-400 italic">
+                      + {(order.items?.length ?? 0) - 3} món khác...
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-3 pt-2 border-t border-gray-100 dark:border-slate-700/60 flex justify-between items-center text-sm">
+                  <span className="text-gray-500 dark:text-gray-400 font-medium">Tổng tiền:</span>
+                  <span className="font-extrabold text-base text-primary">
+                    {formatPrice(Number(order.totalAmount))}
+                  </span>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-gray-100 dark:border-slate-700/60 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => workflow.setSelectedOrder(order)}
+                  className="flex-1 py-2 px-3 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 text-sm font-medium rounded-xl transition-colors cursor-pointer"
+                >
+                  Chi tiết
+                </button>
+
+                {nextAction && (
+                  <button
+                    type="button"
+                    disabled={isUpdating}
+                    onClick={() => workflow.handleUpdateStatus(order.id, nextAction.nextStatus)}
+                    className={`flex-1 py-2 px-3 text-sm font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50 ${nextAction.cardClassName}`}
+                  >
+                    {nextAction.cardLabel}
+                  </button>
+                )}
+
+                {(order.status === 'PENDING' || order.status === 'CONFIRMED') && (
+                  <button
+                    type="button"
+                    onClick={() => workflow.setCancelOrderTarget(order)}
+                    className="py-2 px-2.5 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl text-sm font-medium transition-colors cursor-pointer"
+                    title="Hủy đơn"
+                  >
+                    Hủy
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
   return (
     <div className="min-h-full p-6 space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -174,115 +294,7 @@ export const StaffPickupOrders: React.FC = () => {
       </div>
 
       {/* Orders List */}
-      {loading ? (
-        <div className="p-12 text-center text-gray-500 dark:text-gray-400 text-sm">
-          Đang tải danh sách đơn mang về...
-        </div>
-      ) : filteredOrders.length === 0 ? (
-        <div className="p-12 text-center bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700">
-          <ShoppingBag size={48} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
-          <h3 className="text-base font-bold text-gray-700 dark:text-gray-200">Chưa có đơn hàng nào</h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            Các đơn đặt món mang về của khách sẽ xuất hiện tại đây.
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filteredOrders.map((order) => {
-            const conf = PICKUP_STATUS_CONFIG[order.status];
-            const StatusIcon = conf.icon;
-            const nextAction = PICKUP_NEXT_ACTIONS[order.status];
-            const isUpdating = workflow.updatingOrderId === order.id;
-
-            return (
-              <div
-                key={order.id}
-                className="bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-sm p-5 flex flex-col justify-between gap-4 hover:border-primary/40 transition-all"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="font-mono font-bold text-sm text-primary bg-primary/10 px-2.5 py-1 rounded-lg">
-                      {order.orderCode}
-                    </span>
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1 ${conf.cardBg}`}>
-                      <StatusIcon size={12} />
-                      <span>{conf.label}</span>
-                    </span>
-                  </div>
-
-                  <div className="space-y-1 mb-3">
-                    <h3 className="text-base font-bold text-gray-800 dark:text-gray-100">{order.customerName}</h3>
-                    <p className="text-sm text-gray-500 dark:text-gray-400 font-mono">{order.customerPhone}</p>
-                    <div className="flex items-center gap-1.5 text-sm text-amber-800 dark:text-amber-300 font-semibold bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1.5 rounded-xl border border-amber-200/80 dark:border-amber-800/60">
-                      <Clock size={14} className="text-amber-600 dark:text-amber-400" />
-                      <span>
-                        Hẹn lấy: {order.pickupTime} ({new Date(order.pickupDate).toLocaleDateString('vi-VN')})
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1 pt-2 border-t border-gray-100 dark:border-slate-700/60 text-sm">
-                    {(order.items ?? []).slice(0, 3).map((item) => (
-                      <div key={item.id} className="flex justify-between text-gray-600 dark:text-gray-300">
-                        <span>
-                          {item.quantity}x {item.menuItem ? item.menuItem.name : '—'}
-                        </span>
-                        <span className="font-medium text-gray-800 dark:text-gray-100">
-                          {formatPrice(Number(item.subtotal))}
-                        </span>
-                      </div>
-                    ))}
-                    {(order.items?.length ?? 0) > 3 && (
-                      <p className="text-xs text-gray-500 dark:text-gray-400 italic">
-                        + {(order.items?.length ?? 0) - 3} món khác...
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="mt-3 pt-2 border-t border-gray-100 dark:border-slate-700/60 flex justify-between items-center text-sm">
-                    <span className="text-gray-500 dark:text-gray-400 font-medium">Tổng tiền:</span>
-                    <span className="font-extrabold text-base text-primary">
-                      {formatPrice(Number(order.totalAmount))}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-gray-100 dark:border-slate-700/60 flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => workflow.setSelectedOrder(order)}
-                    className="flex-1 py-2 px-3 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 text-sm font-medium rounded-xl transition-colors cursor-pointer"
-                  >
-                    Chi tiết
-                  </button>
-
-                  {nextAction && (
-                    <button
-                      type="button"
-                      disabled={isUpdating}
-                      onClick={() => workflow.handleUpdateStatus(order.id, nextAction.nextStatus)}
-                      className={`flex-1 py-2 px-3 text-sm font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50 ${nextAction.cardClassName}`}
-                    >
-                      {nextAction.cardLabel}
-                    </button>
-                  )}
-
-                  {(order.status === 'PENDING' || order.status === 'CONFIRMED') && (
-                    <button
-                      type="button"
-                      onClick={() => workflow.setCancelOrderTarget(order)}
-                      className="py-2 px-2.5 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl text-sm font-medium transition-colors cursor-pointer"
-                      title="Hủy đơn"
-                    >
-                      Hủy
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      {renderOrdersList()}
 
       <PickupOrderModals
         selectedOrder={workflow.selectedOrder}

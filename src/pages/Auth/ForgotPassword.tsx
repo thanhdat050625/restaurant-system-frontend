@@ -199,7 +199,7 @@ const ForgotPassword: React.FC = () => {
                           type="text"
                           maxLength={6}
                           value={otp}
-                          onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, ''))}
+                          onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                           placeholder="000000"
                           className="w-full pl-12 pr-4 py-3 bg-white dark:bg-dark-surface border-2 border-light-border dark:border-dark-border rounded-xl text-xl font-bold tracking-[0.5em] text-center text-text-primary dark:text-white focus:border-primary focus:ring-0 outline-none transition-all"
                           required

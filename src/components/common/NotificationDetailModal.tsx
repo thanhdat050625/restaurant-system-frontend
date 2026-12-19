@@ -31,117 +31,108 @@ function formatViDateIfIso(value: string): string {
   return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
-function buildDetailFields(data: INotificationData | null | undefined): DetailField[] {
-  if (!data) return [];
+function pushTextField(fields: DetailField[], label: string, value: string | null | undefined, prefix = ''): void {
+  if (value) {
+    fields.push({ label, value: `${prefix}${value}` });
+  }
+}
 
+function pushDateField(
+  fields: DetailField[],
+  date: string | undefined,
+  time: string | undefined,
+  withTimeLabel: string,
+  dateOnlyLabel: string,
+): void {
+  if (!date) return;
+  if (time) {
+    fields.push({ label: withTimeLabel, value: `${time} • ${formatViDateIfIso(date)}` });
+    return;
+  }
+  fields.push({ label: dateOnlyLabel, value: formatViDateIfIso(date) });
+}
+
+function buildOrderIdentityFields(data: INotificationData): DetailField[] {
   const fields: DetailField[] = [];
 
-  if (data.reservationCode) {
-    fields.push({ label: 'Mã đặt bàn', value: `#${data.reservationCode}` });
-  }
-  if (data.orderCode) {
-    fields.push({ label: 'Mã đơn mang về', value: `#${data.orderCode}` });
-  }
-  if (data.invoiceCode) {
-    fields.push({ label: 'Mã hóa đơn', value: `#${data.invoiceCode}` });
-  }
+  pushTextField(fields, 'Mã đặt bàn', data.reservationCode, '#');
+  pushTextField(fields, 'Mã đơn mang về', data.orderCode, '#');
+  pushTextField(fields, 'Mã hóa đơn', data.invoiceCode, '#');
+
   if (!data.reservationCode && !data.orderCode && data.targetCode) {
     fields.push({
       label: data.targetType === 'PICKUP' ? 'Mã đơn mang về' : 'Mã đặt bàn',
       value: `#${data.targetCode}`,
     });
   }
-  if (data.branchName) {
-    fields.push({ label: 'Chi nhánh', value: data.branchName });
-  }
+
+  pushTextField(fields, 'Chi nhánh', data.branchName);
   if (data.tableName) {
     fields.push({ label: 'Bàn', value: data.tableName });
   } else if (data.tableNumber) {
     fields.push({ label: 'Bàn', value: `Bàn ${data.tableNumber}` });
   }
-  if (data.customerName) {
-    fields.push({ label: 'Khách hàng', value: data.customerName });
-  }
-  if (data.customerPhone) {
-    fields.push({ label: 'Số điện thoại', value: data.customerPhone });
-  }
+  pushTextField(fields, 'Khách hàng', data.customerName);
+  pushTextField(fields, 'Số điện thoại', data.customerPhone);
   if (typeof data.guestCount === 'number') {
     fields.push({ label: 'Số lượng khách', value: `${data.guestCount} người` });
   }
-  if (data.reservationDate && data.reservationTime) {
-    fields.push({
-      label: 'Lịch đặt bàn',
-      value: `${data.reservationTime} • ${formatViDateIfIso(data.reservationDate)}`,
-    });
-  } else if (data.reservationDate) {
-    fields.push({
-      label: 'Ngày đặt bàn',
-      value: formatViDateIfIso(data.reservationDate),
-    });
-  }
-  if (data.pickupDate && data.pickupTime) {
-    fields.push({
-      label: 'Thời gian nhận món',
-      value: `${data.pickupTime} • ${formatViDateIfIso(data.pickupDate)}`,
-    });
-  } else if (data.pickupDate) {
-    fields.push({
-      label: 'Ngày nhận món',
-      value: formatViDateIfIso(data.pickupDate),
-    });
-  }
+
+  return fields;
+}
+
+function buildScheduleAndPaymentFields(data: INotificationData): DetailField[] {
+  const fields: DetailField[] = [];
+
+  pushDateField(fields, data.reservationDate, data.reservationTime, 'Lịch đặt bàn', 'Ngày đặt bàn');
+  pushDateField(fields, data.pickupDate, data.pickupTime, 'Thời gian nhận món', 'Ngày nhận món');
+
   if (typeof data.batchNumber === 'number') {
     fields.push({ label: 'Đợt gọi món', value: `Đợt #${data.batchNumber}` });
   }
-  if (data.itemName) {
-    fields.push({ label: 'Món ăn', value: data.itemName });
-  }
+  pushTextField(fields, 'Món ăn', data.itemName);
   if (typeof data.itemCount === 'number') {
     fields.push({ label: 'Số món', value: `${data.itemCount} món` });
   }
   if (typeof data.minutesDirty === 'number') {
-    fields.push({
-      label: 'Chưa dọn bàn',
-      value: `${data.minutesDirty} phút`,
-    });
+    fields.push({ label: 'Chưa dọn bàn', value: `${data.minutesDirty} phút` });
   }
   if (typeof data.finalAmount === 'number') {
-    fields.push({
-      label: 'Tổng tiền',
-      value: formatCurrencyVnd(data.finalAmount),
-    });
+    fields.push({ label: 'Tổng tiền', value: formatCurrencyVnd(data.finalAmount) });
   } else if (typeof data.amount === 'number') {
     fields.push({ label: 'Số tiền', value: formatCurrencyVnd(data.amount) });
   }
-  if (data.transactionCode) {
-    fields.push({ label: 'Mã giao dịch', value: data.transactionCode });
-  }
-  if (data.fullName) {
-    fields.push({ label: 'Họ tên', value: data.fullName });
-  }
-  if (data.role) {
-    fields.push({ label: 'Vai trò', value: data.role });
-  }
-  if (data.deviceSummary) {
-    fields.push({ label: 'Thiết bị', value: data.deviceSummary });
-  }
-  if (data.maskedIp) {
-    fields.push({ label: 'Địa chỉ IP', value: data.maskedIp });
-  }
-  if (data.timeStr) {
-    fields.push({ label: 'Thời điểm ghi nhận', value: data.timeStr });
-  }
+
+  return fields;
+}
+
+function buildMetadataFields(data: INotificationData): DetailField[] {
+  const fields: DetailField[] = [];
+
+  pushTextField(fields, 'Mã giao dịch', data.transactionCode);
+  pushTextField(fields, 'Họ tên', data.fullName);
+  pushTextField(fields, 'Vai trò', data.role);
+  pushTextField(fields, 'Thiết bị', data.deviceSummary);
+  pushTextField(fields, 'Địa chỉ IP', data.maskedIp);
+  pushTextField(fields, 'Thời điểm ghi nhận', data.timeStr);
+
   if (data.date && !data.reservationDate && !data.pickupDate) {
     fields.push({ label: 'Ngày', value: formatViDateIfIso(data.date) });
   }
-  if (data.status) {
-    fields.push({ label: 'Trạng thái', value: data.status });
-  }
-  if (data.reason) {
-    fields.push({ label: 'Lý do / Ghi chú', value: data.reason });
-  }
+
+  pushTextField(fields, 'Trạng thái', data.status);
+  pushTextField(fields, 'Lý do / Ghi chú', data.reason);
 
   return fields;
+}
+
+function buildDetailFields(data: INotificationData | null | undefined): DetailField[] {
+  if (!data) return [];
+  return [
+    ...buildOrderIdentityFields(data),
+    ...buildScheduleAndPaymentFields(data),
+    ...buildMetadataFields(data),
+  ];
 }
 
 export const NotificationDetailModal: React.FC<

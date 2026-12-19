@@ -252,55 +252,63 @@ export const ProfileReservationsTab: React.FC = () => {
       </div>
 
       {/* Content */}
-      {isLoading ? (
-        <div className="py-12 flex flex-col items-center justify-center text-text-light">
-          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
-          <p className="text-xs">Đang tải lịch sử đặt bàn...</p>
-        </div>
-      ) : reservations.length === 0 ? (
-        <div className="py-12 px-4 text-center rounded-2xl border border-dashed border-light-border dark:border-dark-border bg-light-card/50 dark:bg-dark-card/50">
-          <Calendar size={40} className="text-text-light mx-auto mb-3" />
-          <p className="font-semibold text-text-primary dark:text-white text-sm mb-1">
-            {timeline === 'UPCOMING' ? 'Không có lượt đặt bàn sắp tới' : 'Không có lịch sử đặt bàn'}
-          </p>
-          <p className="text-xs text-text-light max-w-sm mx-auto mb-4">
-            {timeline === 'UPCOMING'
-              ? 'Bạn chưa có bàn nào đã đặt trước. Hãy đặt bàn ngay để nhà hàng chuẩn bị phục vụ chu đáo nhất!'
-              : 'Các lượt đặt bàn đã hoàn tất hoặc đã hủy sẽ hiển thị tại đây.'}
-          </p>
-          {timeline === 'UPCOMING' && (
-            <Link
-              to="/reservation"
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary-dark text-white text-xs sm:text-sm font-semibold rounded-xl transition-all"
-            >
-              <UtensilsCrossed size={16} /> Đặt bàn ngay
-            </Link>
-          )}
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {reservations.map((res) => (
-            <ReservationHistoryCard
-              key={res.id}
-              reservation={res}
-              onOpenDetail={setSelectedDetailReservation}
-              onOpenQR={setSelectedQRReservation}
-              onOpenTableQR={(r) => setSelectedTableQR(buildTableQrTarget(r))}
-              onOpenCancel={setCancellingReservation}
-              onOpenOrderFood={setOrderingFoodReservation}
-              reviewedRating={reviewedReservations[res.id]}
-              onOpenReview={(r) =>
-                setReviewTarget({
-                  type: 'RESERVATION',
-                  id: r.id,
-                  code: r.reservationCode,
-                  branchName: r.branch?.name || 'Chi nhánh FoodHub',
-                })
-              }
-            />
-          ))}
-        </div>
-      )}
+      {(() => {
+        if (isLoading) {
+          return (
+            <div className="py-12 flex flex-col items-center justify-center text-text-light">
+              <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mb-3" />
+              <p className="text-xs">Đang tải lịch sử đặt bàn...</p>
+            </div>
+          );
+        }
+        if (reservations.length === 0) {
+          return (
+            <div className="py-12 px-4 text-center rounded-2xl border border-dashed border-light-border dark:border-dark-border bg-light-card/50 dark:bg-dark-card/50">
+              <Calendar size={40} className="text-text-light mx-auto mb-3" />
+              <p className="font-semibold text-text-primary dark:text-white text-sm mb-1">
+                {timeline === 'UPCOMING' ? 'Không có lượt đặt bàn sắp tới' : 'Không có lịch sử đặt bàn'}
+              </p>
+              <p className="text-xs text-text-light max-w-sm mx-auto mb-4">
+                {timeline === 'UPCOMING'
+                  ? 'Bạn chưa có bàn nào đã đặt trước. Hãy đặt bàn ngay để nhà hàng chuẩn bị phục vụ chu đáo nhất!'
+                  : 'Các lượt đặt bàn đã hoàn tất hoặc đã hủy sẽ hiển thị tại đây.'}
+              </p>
+              {timeline === 'UPCOMING' && (
+                <Link
+                  to="/reservation"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary-dark text-white text-xs sm:text-sm font-semibold rounded-xl transition-all"
+                >
+                  <UtensilsCrossed size={16} /> Đặt bàn ngay
+                </Link>
+              )}
+            </div>
+          );
+        }
+        return (
+          <div className="space-y-4">
+            {reservations.map((res) => (
+              <ReservationHistoryCard
+                key={res.id}
+                reservation={res}
+                onOpenDetail={setSelectedDetailReservation}
+                onOpenQR={setSelectedQRReservation}
+                onOpenTableQR={(r) => setSelectedTableQR(buildTableQrTarget(r))}
+                onOpenCancel={setCancellingReservation}
+                onOpenOrderFood={setOrderingFoodReservation}
+                reviewedRating={reviewedReservations[res.id]}
+                onOpenReview={(r) =>
+                  setReviewTarget({
+                    type: 'RESERVATION',
+                    id: r.id,
+                    code: r.reservationCode,
+                    branchName: r.branch?.name || 'Chi nhánh FoodHub',
+                  })
+                }
+              />
+            ))}
+          </div>
+        );
+      })()}
 
       {/* Detail Modal */}
       <ReservationDetailModal

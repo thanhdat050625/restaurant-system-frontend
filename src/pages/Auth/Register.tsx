@@ -15,6 +15,46 @@ interface RegisterFormState {
   confirmPassword: string;
 }
 
+const isValidEmail = (value: string): boolean => {
+  if (value.includes(' ') || value.includes('\t') || value.includes('\n')) {
+    return false;
+  }
+  const atIndex = value.indexOf('@');
+  if (atIndex <= 0 || atIndex !== value.lastIndexOf('@')) {
+    return false;
+  }
+  const domain = value.slice(atIndex + 1);
+  const dotIndex = domain.indexOf('.');
+  return dotIndex > 0 && dotIndex < domain.length - 1;
+};
+
+const validateRegisterForm = (form: RegisterFormState, otp: string): string | null => {
+  if (!form.fullName.trim()) {
+    return 'Vui lòng nhập họ tên';
+  }
+  if (!/^\d{10,11}$/.test(form.phone)) {
+    return 'Số điện thoại phải gồm 10-11 chữ số';
+  }
+  if (!isValidEmail(form.email.trim())) {
+    return 'Email không hợp lệ';
+  }
+  if (form.password.length < 6) {
+    return 'Mật khẩu phải có ít nhất 6 ký tự';
+  }
+  if (form.password !== form.confirmPassword) {
+    return 'Mật khẩu xác nhận không khớp';
+  }
+  if (!/^\d{6}$/.test(otp)) {
+    return 'Mã OTP phải gồm 6 chữ số';
+  }
+  return null;
+};
+
+const getOtpButtonLabel = (isSendingOtp: boolean, isOtpSent: boolean): string => {
+  if (isSendingOtp) return 'Đang gửi...';
+  return isOtpSent ? 'Gửi lại mã' : 'Nhận mã OTP';
+};
+
 const Register: React.FC = () => {
   const [form, setForm] = useState<RegisterFormState>({
     fullName: '',
@@ -53,19 +93,6 @@ const Register: React.FC = () => {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const isValidEmail = (value: string): boolean => {
-    if (value.includes(' ') || value.includes('\t') || value.includes('\n')) {
-      return false;
-    }
-    const atIndex = value.indexOf('@');
-    if (atIndex <= 0 || atIndex !== value.lastIndexOf('@')) {
-      return false;
-    }
-    const domain = value.slice(atIndex + 1);
-    const dotIndex = domain.indexOf('.');
-    return dotIndex > 0 && dotIndex < domain.length - 1;
-  };
-
   const handleRequestOtp = async () => {
     const email = form.email.trim();
     if (!email) {
@@ -97,34 +124,12 @@ const Register: React.FC = () => {
     }
   };
 
-  const validateRegisterForm = (): string | null => {
-    if (!form.fullName.trim()) {
-      return 'Vui lòng nhập họ tên';
-    }
-    if (!/^[0-9]{10,11}$/.test(form.phone)) {
-      return 'Số điện thoại phải gồm 10-11 chữ số';
-    }
-    if (!isValidEmail(form.email.trim())) {
-      return 'Email không hợp lệ';
-    }
-    if (form.password.length < 6) {
-      return 'Mật khẩu phải có ít nhất 6 ký tự';
-    }
-    if (form.password !== form.confirmPassword) {
-      return 'Mật khẩu xác nhận không khớp';
-    }
-    if (!/^\d{6}$/.test(otp)) {
-      return 'Mã OTP phải gồm 6 chữ số';
-    }
-    return null;
-  };
-
   const handleRegisterSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
     setSuccessMessage('');
 
-    const validationError = validateRegisterForm();
+    const validationError = validateRegisterForm(form, otp);
     if (validationError) {
       setError(validationError);
       return;
@@ -280,7 +285,7 @@ const Register: React.FC = () => {
                         disabled={isSendingOtp || !form.email}
                         className="px-4 py-2.5 bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-50 font-semibold rounded-xl text-sm whitespace-nowrap transition-colors"
                       >
-                        {isSendingOtp ? 'Đang gửi...' : isOtpSent ? 'Gửi lại mã' : 'Nhận mã OTP'}
+                        {getOtpButtonLabel(isSendingOtp, isOtpSent)}
                       </button>
                     </div>
                   </div>
@@ -295,7 +300,7 @@ const Register: React.FC = () => {
                         type="text"
                         maxLength={6}
                         value={otp}
-                        onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, ''))}
+                        onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                         placeholder="000000"
                         disabled={!isOtpSent}
                         className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-xl text-sm font-bold tracking-widest text-text-primary dark:text-white focus:border-primary focus:ring-1 focus:ring-primary outline-none disabled:opacity-50"

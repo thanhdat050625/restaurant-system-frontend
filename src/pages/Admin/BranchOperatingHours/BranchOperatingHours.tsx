@@ -45,7 +45,12 @@ const BranchOperatingHours: React.FC<BranchOperatingHoursProps> = ({ mode = 'adm
     if (isStaffView) return;
     try {
       const res = await branchService.getBranches({ limit: 100 });
-      const branchList = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
+      let branchList: IBranch[] = [];
+      if (Array.isArray(res)) {
+        branchList = res;
+      } else if (Array.isArray(res?.data)) {
+        branchList = res.data;
+      }
       setBranches(branchList);
       if (branchList.length > 0) {
         setSelectedBranchId((prev) => (prev ? prev : branchList[0].id));

@@ -331,71 +331,84 @@ const Home: React.FC = () => {
             </Link>
           </Motion.div>
 
-          {categoriesState.status === 'loading' ? (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3" aria-busy="true">
-              {Array.from({ length: CATEGORY_SKELETON_COUNT }).map((_, idx) => (
-                <div
-                  key={idx}
-                  className="aspect-[4/3] rounded-2xl bg-gray-200 dark:bg-slate-800 animate-pulse"
+          {(() => {
+            if (categoriesState.status === 'loading') {
+              return (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3" aria-busy="true">
+                  {Array.from({ length: CATEGORY_SKELETON_COUNT }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="aspect-[4/3] rounded-2xl bg-gray-200 dark:bg-slate-800 animate-pulse"
+                    />
+                  ))}
+                </div>
+              );
+            }
+            if (categoriesState.status === 'error') {
+              return (
+                <SectionErrorAlert
+                  message={categoriesState.error}
+                  onRetry={() => void loadCategories()}
                 />
-              ))}
-            </div>
-          ) : categoriesState.status === 'error' ? (
-            <SectionErrorAlert
-              message={categoriesState.error}
-              onRetry={() => void loadCategories()}
-            />
-          ) : categoriesState.items.length === 0 ? (
-            <div className="p-10 text-center rounded-2xl bg-gray-50 dark:bg-dark-card border border-dashed border-gray-300 dark:border-slate-700 space-y-3">
-              <UtensilsCrossed size={32} aria-hidden="true" className="mx-auto text-gray-400" />
-              <p className="text-base font-semibold text-text-primary dark:text-white">
-                Hiện chưa có danh mục món ăn nào
-              </p>
-              <p className="text-sm text-text-secondary dark:text-text-light">
-                Thực đơn đang được nhà hàng cập nhật. Vui lòng quay lại sau.
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {categoriesState.items.map((cat, i) => {
-                const slug = toMenuSlug(cat.name);
-                const targetSlug = slug ? slug : cat.id;
-                const rawCount = itemCountByCategory !== null ? itemCountByCategory.get(cat.id) : null;
-                const count =
-                  itemCountByCategory !== null ? (rawCount === undefined ? 0 : rawCount) : null;
+              );
+            }
+            if (categoriesState.items.length === 0) {
+              return (
+                <div className="p-10 text-center rounded-2xl bg-gray-50 dark:bg-dark-card border border-dashed border-gray-300 dark:border-slate-700 space-y-3">
+                  <UtensilsCrossed size={32} aria-hidden="true" className="mx-auto text-gray-400" />
+                  <p className="text-base font-semibold text-text-primary dark:text-white">
+                    Hiện chưa có danh mục món ăn nào
+                  </p>
+                  <p className="text-sm text-text-secondary dark:text-text-light">
+                    Thực đơn đang được nhà hàng cập nhật. Vui lòng quay lại sau.
+                  </p>
+                </div>
+              );
+            }
+            return (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {categoriesState.items.map((cat, i) => {
+                  const slug = toMenuSlug(cat.name);
+                  const targetSlug = slug ? slug : cat.id;
+                  let count: number | null = null;
+                  if (itemCountByCategory !== null) {
+                    const rawCount = itemCountByCategory.get(cat.id);
+                    count = rawCount === undefined ? 0 : rawCount;
+                  }
 
-                return (
-                  <Motion.div
-                    key={cat.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: i * 0.06 }}
-                  >
-                    <Link
-                      to={`/menu/${targetSlug}`}
-                      className="group relative block aspect-[4/3] rounded-2xl overflow-hidden"
+                  return (
+                    <Motion.div
+                      key={cat.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true }}
+                      transition={{ delay: i * 0.06 }}
                     >
-                      <SafeImage
-                        src={cat.imageUrl}
-                        alt={cat.name}
-                        fallbackType="category"
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-dark/75 via-dark/20 to-transparent" />
-                      <div className="absolute bottom-0 left-0 right-0 p-4">
-                        <p className="text-white font-semibold text-sm leading-tight">{cat.name}</p>
-                        {count !== null && (
-                          <p className="text-white/75 text-xs mt-0.5">{count} món</p>
-                        )}
-                      </div>
-                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
-                    </Link>
-                  </Motion.div>
-                );
-              })}
-            </div>
-          )}
+                      <Link
+                        to={`/menu/${targetSlug}`}
+                        className="group relative block aspect-[4/3] rounded-2xl overflow-hidden"
+                      >
+                        <SafeImage
+                          src={cat.imageUrl}
+                          alt={cat.name}
+                          fallbackType="category"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-dark/75 via-dark/20 to-transparent" />
+                        <div className="absolute bottom-0 left-0 right-0 p-4">
+                          <p className="text-white font-semibold text-sm leading-tight">{cat.name}</p>
+                          {count !== null && (
+                            <p className="text-white/75 text-xs mt-0.5">{count} món</p>
+                          )}
+                        </div>
+                        <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
+                      </Link>
+                    </Motion.div>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </div>
       </section>
 
@@ -424,136 +437,147 @@ const Home: React.FC = () => {
             </Link>
           </Motion.div>
 
-          {menuState.status === 'loading' ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" aria-busy="true">
-              {Array.from({ length: DISH_SKELETON_COUNT }).map((_, idx) => (
-                <div
-                  key={idx}
-                  className="rounded-2xl overflow-hidden bg-white dark:bg-dark-surface border border-light-border dark:border-dark-border"
-                >
-                  <div className="h-48 bg-gray-200 dark:bg-slate-800 animate-pulse" />
-                  <div className="p-5 space-y-3">
-                    <div className="h-5 w-2/3 bg-gray-200 dark:bg-slate-800 rounded animate-pulse" />
-                    <div className="h-4 w-full bg-gray-200 dark:bg-slate-800 rounded animate-pulse" />
-                    <div className="h-8 w-1/2 bg-gray-200 dark:bg-slate-800 rounded animate-pulse" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : menuState.status === 'error' ? (
-            <SectionErrorAlert
-              message={menuState.error}
-              onRetry={() => void loadMenuItems()}
-            />
-          ) : featuredItems.length === 0 ? (
-            <div className="p-12 text-center rounded-2xl bg-white dark:bg-dark-surface border border-dashed border-gray-300 dark:border-slate-700 space-y-3">
-              <UtensilsCrossed size={36} aria-hidden="true" className="mx-auto text-gray-400" />
-              <p className="text-base font-semibold text-text-primary dark:text-white">
-                Hiện chưa có món ăn nào trong thực đơn
-              </p>
-              <p className="text-sm text-text-secondary dark:text-text-light">
-                Vui lòng xem danh sách chi nhánh hoặc quay lại sau khi thực đơn được cập nhật.
-              </p>
-              <Link
-                to="/branches"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-dark text-white text-sm font-semibold transition-colors"
-              >
-                Xem chi nhánh
-                <ArrowRight size={15} aria-hidden="true" />
-              </Link>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {featuredItems.map((item, i) => {
-                const discountPct = item.numericOriginalPrice
-                  ? Math.round((1 - item.numericPrice / item.numericOriginalPrice) * 100)
-                  : 0;
-
-                return (
-                  <Motion.article
-                    key={item.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: i * 0.08 }}
-                    className="group bg-white dark:bg-dark-surface rounded-2xl overflow-hidden shadow-card hover:shadow-card-hover transition-all duration-300 border border-light-border dark:border-dark-border flex flex-col"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setSelectedItem(item)}
-                      className="relative h-52 w-full overflow-hidden text-left cursor-pointer"
+          {(() => {
+            if (menuState.status === 'loading') {
+              return (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" aria-busy="true">
+                  {Array.from({ length: DISH_SKELETON_COUNT }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-2xl overflow-hidden bg-white dark:bg-dark-surface border border-light-border dark:border-dark-border"
                     >
-                      <SafeImage
-                        src={item.imageUrl}
-                        alt={item.name}
-                        fallbackType="dish"
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                      <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                        {item.isFeatured && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary text-white text-xs font-bold rounded-full shadow-xs">
-                            <Sparkles size={12} aria-hidden="true" />
-                            Nổi bật
-                          </span>
-                        )}
-                        {discountPct > 0 && (
-                          <span className="px-2.5 py-1 bg-secondary text-white text-xs font-bold rounded-full shadow-xs">
-                            -{discountPct}%
-                          </span>
-                        )}
-                      </div>
-                    </button>
-
-                    <div className="p-5 flex flex-col flex-1 justify-between gap-4">
-                      <div>
-                        <div className="flex items-center justify-between gap-2 mb-1.5">
-                          {item.category?.name && (
-                            <span className="text-xs font-semibold text-primary">
-                              {item.category.name}
-                            </span>
-                          )}
-                          {typeof item.preparationTime === 'number' && item.preparationTime > 0 && (
-                            <span className="inline-flex items-center gap-1 text-xs text-text-light">
-                              <Clock size={12} aria-hidden="true" />
-                              {item.preparationTime} phút
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="text-lg font-bold text-text-primary dark:text-white group-hover:text-primary transition-colors line-clamp-1">
-                          {item.name}
-                        </h3>
-                        {item.description && (
-                          <p className="text-sm text-text-secondary dark:text-text-light mt-1.5 line-clamp-2 leading-relaxed">
-                            {item.description}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="flex items-center justify-between gap-3 pt-3 border-t border-light-border dark:border-dark-border">
-                        <div>
-                          {item.numericOriginalPrice !== null && (
-                            <p className="text-xs text-text-light line-through">
-                              {formatPrice(item.numericOriginalPrice)}
-                            </p>
-                          )}
-                          <p className="text-lg font-bold text-primary">
-                            {formatPrice(item.numericPrice)}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedItem(item)}
-                          className="px-4 py-2 rounded-full bg-primary/10 hover:bg-primary text-primary hover:text-white text-sm font-semibold transition-colors cursor-pointer"
-                        >
-                          Xem chi tiết
-                        </button>
+                      <div className="h-48 bg-gray-200 dark:bg-slate-800 animate-pulse" />
+                      <div className="p-5 space-y-3">
+                        <div className="h-5 w-2/3 bg-gray-200 dark:bg-slate-800 rounded animate-pulse" />
+                        <div className="h-4 w-full bg-gray-200 dark:bg-slate-800 rounded animate-pulse" />
+                        <div className="h-8 w-1/2 bg-gray-200 dark:bg-slate-800 rounded animate-pulse" />
                       </div>
                     </div>
-                  </Motion.article>
-                );
-              })}
-            </div>
-          )}
+                  ))}
+                </div>
+              );
+            }
+            if (menuState.status === 'error') {
+              return (
+                <SectionErrorAlert
+                  message={menuState.error}
+                  onRetry={() => void loadMenuItems()}
+                />
+              );
+            }
+            if (featuredItems.length === 0) {
+              return (
+                <div className="p-12 text-center rounded-2xl bg-white dark:bg-dark-surface border border-dashed border-gray-300 dark:border-slate-700 space-y-3">
+                  <UtensilsCrossed size={36} aria-hidden="true" className="mx-auto text-gray-400" />
+                  <p className="text-base font-semibold text-text-primary dark:text-white">
+                    Hiện chưa có món ăn nào trong thực đơn
+                  </p>
+                  <p className="text-sm text-text-secondary dark:text-text-light">
+                    Vui lòng xem danh sách chi nhánh hoặc quay lại sau khi thực đơn được cập nhật.
+                  </p>
+                  <Link
+                    to="/branches"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary hover:bg-primary-dark text-white text-sm font-semibold transition-colors"
+                  >
+                    Xem chi nhánh
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </Link>
+                </div>
+              );
+            }
+            return (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {featuredItems.map((item, i) => {
+                  const discountPct = item.numericOriginalPrice
+                    ? Math.round((1 - item.numericPrice / item.numericOriginalPrice) * 100)
+                    : 0;
+
+                  return (
+                    <Motion.article
+                      key={item.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true }}
+                      transition={{ delay: i * 0.08 }}
+                      className="group bg-white dark:bg-dark-surface rounded-2xl overflow-hidden shadow-card hover:shadow-card-hover transition-all duration-300 border border-light-border dark:border-dark-border flex flex-col"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setSelectedItem(item)}
+                        className="relative h-52 w-full overflow-hidden text-left cursor-pointer"
+                      >
+                        <SafeImage
+                          src={item.imageUrl}
+                          alt={item.name}
+                          fallbackType="dish"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                          {item.isFeatured && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-primary text-white text-xs font-bold rounded-full shadow-xs">
+                              <Sparkles size={12} aria-hidden="true" />
+                              Nổi bật
+                            </span>
+                          )}
+                          {discountPct > 0 && (
+                            <span className="px-2.5 py-1 bg-secondary text-white text-xs font-bold rounded-full shadow-xs">
+                              -{discountPct}%
+                            </span>
+                          )}
+                        </div>
+                      </button>
+
+                      <div className="p-5 flex flex-col flex-1 justify-between gap-4">
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-1.5">
+                            {item.category?.name && (
+                              <span className="text-xs font-semibold text-primary">
+                                {item.category.name}
+                              </span>
+                            )}
+                            {typeof item.preparationTime === 'number' && item.preparationTime > 0 && (
+                              <span className="inline-flex items-center gap-1 text-xs text-text-light">
+                                <Clock size={12} aria-hidden="true" />
+                                {item.preparationTime} phút
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="text-lg font-bold text-text-primary dark:text-white group-hover:text-primary transition-colors line-clamp-1">
+                            {item.name}
+                          </h3>
+                          {item.description && (
+                            <p className="text-sm text-text-secondary dark:text-text-light mt-1.5 line-clamp-2 leading-relaxed">
+                              {item.description}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex items-center justify-between gap-3 pt-3 border-t border-light-border dark:border-dark-border">
+                          <div>
+                            {item.numericOriginalPrice !== null && (
+                              <p className="text-xs text-text-light line-through">
+                                {formatPrice(item.numericOriginalPrice)}
+                              </p>
+                            )}
+                            <p className="text-lg font-bold text-primary">
+                              {formatPrice(item.numericPrice)}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedItem(item)}
+                            className="px-4 py-2 rounded-full bg-primary/10 hover:bg-primary text-primary hover:text-white text-sm font-semibold transition-colors cursor-pointer"
+                          >
+                            Xem chi tiết
+                          </button>
+                        </div>
+                      </div>
+                    </Motion.article>
+                  );
+                })}
+              </div>
+            );
+          })()}
 
           <div className="text-center mt-10 sm:hidden">
             <Link

@@ -74,12 +74,13 @@ const TableForm: React.FC<TableFormProps> = ({
         tableTypeId: initialData.tableTypeId,
       });
     } else {
+      const defaultBranchId = branches.length > 0 ? branches[0].id : '';
       reset({
         tableNumber: '',
         floor: 1,
         status: 'AVAILABLE',
         note: '',
-        branchId: selectedBranchId ? selectedBranchId : (branches.length > 0 ? branches[0].id : ''),
+        branchId: selectedBranchId ? selectedBranchId : defaultBranchId,
         tableTypeId: tableTypes.length > 0 ? tableTypes[0].id : '',
       });
     }

@@ -57,7 +57,7 @@ const PriceOverrideModal: React.FC<PriceOverrideModalProps> = ({
   };
 
   const handlePriceInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const rawVal = e.target.value.replace(/[^0-9]/g, '');
+    const rawVal = e.target.value.replace(/\D/g, '');
     setCustomPrice(rawVal);
   };
 

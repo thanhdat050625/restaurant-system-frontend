@@ -15,6 +15,26 @@ interface ReservationStepperProps {
   onStepClick: (step: number) => void;
 }
 
+const getStepCircleClass = (isDone: boolean, isCurrent: boolean): string => {
+  if (isDone) {
+    return 'bg-success text-white group-hover:ring-4 group-hover:ring-success/20';
+  }
+  if (isCurrent) {
+    return 'bg-primary text-white ring-4 ring-primary/20';
+  }
+  return 'bg-light-card dark:bg-dark-card text-text-light';
+};
+
+const getStepTitleClass = (isDone: boolean, isCurrent: boolean): string => {
+  if (isCurrent) {
+    return 'text-primary';
+  }
+  if (isDone) {
+    return ui.heading;
+  }
+  return 'text-text-light';
+};
+
 export const ReservationStepper: React.FC<ReservationStepperProps> = ({ step, onStepClick }) => (
   <nav aria-label="Các bước đặt bàn" className={`${ui.card} px-4 py-4 sm:px-6 sm:py-5`}>
     <ol className="flex items-start">
@@ -33,22 +53,12 @@ export const ReservationStepper: React.FC<ReservationStepperProps> = ({ step, on
               className="flex flex-col sm:flex-row items-center sm:items-start gap-2 sm:gap-3 text-center sm:text-left disabled:cursor-default group"
             >
               <span
-                className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold shrink-0 transition-all ${
-                  isDone
-                    ? 'bg-success text-white group-hover:ring-4 group-hover:ring-success/20'
-                    : isCurrent
-                      ? 'bg-primary text-white ring-4 ring-primary/20'
-                      : 'bg-light-card dark:bg-dark-card text-text-light'
-                }`}
+                className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold shrink-0 transition-all ${getStepCircleClass(isDone, isCurrent)}`}
               >
                 {isDone ? <Check size={17} strokeWidth={3} /> : index}
               </span>
               <span className="hidden sm:block">
-                <span
-                  className={`block text-sm font-semibold ${
-                    isCurrent ? 'text-primary' : isDone ? ui.heading : 'text-text-light'
-                  }`}
-                >
+                <span className={`block text-sm font-semibold ${getStepTitleClass(isDone, isCurrent)}`}>
                   {s.title}
                 </span>
                 <span className="block text-[11px] text-text-light">{s.description}</span>

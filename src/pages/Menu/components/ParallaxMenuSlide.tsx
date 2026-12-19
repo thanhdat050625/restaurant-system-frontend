@@ -13,6 +13,60 @@ interface ParallaxMenuSlideProps {
   isAdding: boolean;
 }
 
+const getAddToCartLabel = (isAvailable: boolean, hasOptions: boolean): string => {
+  if (!isAvailable) return 'Tạm hết hôm nay';
+  return hasOptions ? 'Tùy chọn & thêm' : 'Thêm vào giỏ';
+};
+
+const renderAddToCartIcon = (isAvailable: boolean, isAdding: boolean): React.ReactNode => {
+  if (!isAvailable) return <Ban size={20} />;
+  if (isAdding) return <ShoppingBag size={20} className="animate-bounce" />;
+  return <Plus size={20} />;
+};
+
+const SlideBadges: React.FC<{
+  item: PublicMenuDisplayItem;
+  isAvailable: boolean;
+  dietary: string[];
+}> = ({ item, isAvailable, dietary }) => (
+  <div className="flex flex-wrap gap-2 mb-4">
+    {item.isPopular && (
+      <span className="px-3 py-1 bg-primary text-white text-xs font-bold rounded-full uppercase tracking-wider">
+        🔥 Best Seller
+      </span>
+    )}
+    {item.isNew && (
+      <span className="px-3 py-1 bg-emerald-500 text-white text-xs font-bold rounded-full uppercase tracking-wider">
+        ✨ Mới
+      </span>
+    )}
+    {item.category?.name && (
+      <span className="px-3 py-1 bg-white/10 text-white/90 text-xs font-medium rounded-full border border-white/15 backdrop-blur-sm">
+        {item.category.name}
+      </span>
+    )}
+    {item.isPriceOverridden && (
+      <span className="px-3 py-1 bg-amber-500/90 text-white text-xs font-bold rounded-full">
+        Giá chi nhánh
+      </span>
+    )}
+    {!isAvailable && (
+      <span className="inline-flex items-center gap-1 px-3 py-1 bg-rose-500/85 text-white text-xs font-bold rounded-full">
+        <Ban size={12} />
+        Tạm hết hôm nay
+      </span>
+    )}
+    {dietary.map((d) => (
+      <span
+        key={d}
+        className="px-3 py-1 bg-white/10 text-white/90 text-xs rounded-full border border-white/15 backdrop-blur-sm"
+      >
+        {d}
+      </span>
+    ))}
+  </div>
+);
+
 const ParallaxMenuSlide: React.FC<ParallaxMenuSlideProps> = ({
   item,
   isActive,
@@ -66,42 +120,7 @@ const ParallaxMenuSlide: React.FC<ParallaxMenuSlideProps> = ({
         }}
         transition={{ duration: 0.65, delay: isActive ? 0.18 : 0, ease: [0.22, 1, 0.36, 1] }}
       >
-        <div className="flex flex-wrap gap-2 mb-4">
-          {item.isPopular && (
-            <span className="px-3 py-1 bg-primary text-white text-xs font-bold rounded-full uppercase tracking-wider">
-              🔥 Best Seller
-            </span>
-          )}
-          {item.isNew && (
-            <span className="px-3 py-1 bg-emerald-500 text-white text-xs font-bold rounded-full uppercase tracking-wider">
-              ✨ Mới
-            </span>
-          )}
-          {item.category?.name && (
-            <span className="px-3 py-1 bg-white/10 text-white/90 text-xs font-medium rounded-full border border-white/15 backdrop-blur-sm">
-              {item.category.name}
-            </span>
-          )}
-          {item.isPriceOverridden && (
-            <span className="px-3 py-1 bg-amber-500/90 text-white text-xs font-bold rounded-full">
-              Giá chi nhánh
-            </span>
-          )}
-          {!isAvailable && (
-            <span className="inline-flex items-center gap-1 px-3 py-1 bg-rose-500/85 text-white text-xs font-bold rounded-full">
-              <Ban size={12} />
-              Tạm hết hôm nay
-            </span>
-          )}
-          {dietary.map((d) => (
-            <span
-              key={d}
-              className="px-3 py-1 bg-white/10 text-white/90 text-xs rounded-full border border-white/15 backdrop-blur-sm"
-            >
-              {d}
-            </span>
-          ))}
-        </div>
+        <SlideBadges item={item} isAvailable={isAvailable} dietary={dietary} />
 
         <h2
           className="text-4xl sm:text-6xl md:text-7xl font-black text-white mb-3 leading-[1.05] tracking-tight"
@@ -183,18 +202,8 @@ const ParallaxMenuSlide: React.FC<ParallaxMenuSlideProps> = ({
                 : 'bg-primary hover:bg-primary-dark text-white shadow-primary/30 border-white/10 cursor-pointer'
             }`}
           >
-            {!isAvailable ? (
-              <Ban size={20} />
-            ) : isAdding ? (
-              <ShoppingBag size={20} className="animate-bounce" />
-            ) : (
-              <Plus size={20} />
-            )}
-            {!isAvailable
-              ? 'Tạm hết hôm nay'
-              : options.length > 0
-                ? 'Tùy chọn & thêm'
-                : 'Thêm vào giỏ'}
+            {renderAddToCartIcon(isAvailable, isAdding)}
+            {getAddToCartLabel(isAvailable, options.length > 0)}
           </Motion.button>
           <Motion.button
             type="button"

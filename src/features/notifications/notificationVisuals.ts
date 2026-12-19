@@ -115,200 +115,106 @@ export interface NotificationVisual {
   badgeClass: string;
 }
 
+const VISUAL_TONES = {
+  emerald: {
+    iconClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300',
+    badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300',
+  },
+  red: {
+    iconClass: 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300',
+    badgeClass: 'bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300',
+  },
+  blue: {
+    iconClass: 'bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300',
+    badgeClass: 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300',
+  },
+  orange: {
+    iconClass: 'bg-orange-100 text-orange-700 dark:bg-orange-950/70 dark:text-orange-300',
+    badgeClass: 'bg-orange-100 text-orange-800 dark:bg-orange-950/70 dark:text-orange-300',
+  },
+  indigo: {
+    iconClass: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300',
+    badgeClass: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300',
+  },
+  sky: {
+    iconClass: 'bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300',
+    badgeClass: 'bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300',
+  },
+  amber: {
+    iconClass: 'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300',
+    badgeClass: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300',
+  },
+} as const;
+
+type VisualTone = keyof typeof VISUAL_TONES;
+
+function createVisual(
+  icon: LucideIcon,
+  tone: VisualTone,
+  badgeText: string,
+): NotificationVisual {
+  return {
+    icon,
+    iconClass: VISUAL_TONES[tone].iconClass,
+    badgeText,
+    badgeClass: VISUAL_TONES[tone].badgeClass,
+  };
+}
+
+const DEFAULT_NOTIFICATION_VISUAL = createVisual(
+  AlertTriangle,
+  'amber',
+  'Thông báo hệ thống',
+);
+
+const NOTIFICATION_VISUAL_MAP: Partial<Record<NotificationType, NotificationVisual>> = {
+  RESERVATION_CREATED: createVisual(BellRing, 'emerald', 'Đặt bàn mới'),
+  RESERVATION_CANCELLED_BY_CUSTOMER: createVisual(XCircle, 'red', 'Khách hủy bàn'),
+  PICKUP_ORDER_CANCELLED_BY_CUSTOMER: createVisual(XCircle, 'red', 'Khách hủy đơn'),
+  KITCHEN_ITEM_CANCELLED: createVisual(XCircle, 'red', 'Hủy món bếp'),
+  RESERVATION_CONFIRMED: createVisual(CalendarCheck, 'emerald', 'Đặt bàn'),
+  RESERVATION_BOOKED: createVisual(CalendarCheck, 'emerald', 'Đặt bàn'),
+  RESERVATION_AUTO_COMPLETED: createVisual(CalendarCheck, 'emerald', 'Hoàn tất bữa ăn'),
+  RESERVATION_CANCELLED: createVisual(CalendarCheck, 'red', 'Đặt bàn'),
+  RESERVATION_NO_SHOW: createVisual(CalendarCheck, 'red', 'Đặt bàn'),
+  RESERVATION_DEPOSIT_EXPIRED: createVisual(CalendarCheck, 'red', 'Đặt bàn'),
+  RESERVATION_PREORDER_UPDATED: createVisual(CalendarCheck, 'blue', 'Món đặt trước'),
+  RESERVATION_REMINDER: createVisual(Clock, 'orange', 'Nhắc lịch hẹn'),
+  PICKUP_ORDER_REMINDER: createVisual(Clock, 'orange', 'Nhắc lịch hẹn'),
+  PICKUP_ORDER_OVERDUE: createVisual(Clock, 'orange', 'Quá giờ nhận món'),
+  TABLE_DIRTY_OVERDUE: createVisual(Clock, 'orange', 'Nhắc dọn bàn'),
+  PICKUP_ORDER_CREATED: createVisual(ShoppingBag, 'blue', 'Đơn mang về'),
+  PICKUP_ORDER_CONFIRMED: createVisual(ShoppingBag, 'blue', 'Cập nhật mang về'),
+  PICKUP_ORDER_PREPARING: createVisual(ShoppingBag, 'blue', 'Bếp đang làm'),
+  PICKUP_ORDER_COMPLETED: createVisual(ShoppingBag, 'blue', 'Cập nhật mang về'),
+  PICKUP_ORDER_CANCELLED: createVisual(ShoppingBag, 'red', 'Hủy đơn mang về'),
+  PICKUP_ORDER_READY: createVisual(ShoppingBag, 'emerald', 'Món đã sẵn sàng'),
+  KITCHEN_NEW_BATCH: createVisual(ChefHat, 'orange', 'Đơn bếp mới'),
+  KITCHEN_NEW_PICKUP: createVisual(ChefHat, 'orange', 'Đơn bếp mới'),
+  KITCHEN_ITEM_READY: createVisual(UtensilsCrossed, 'emerald', 'Món sẵn sàng phục vụ'),
+  TABLE_PAYMENT_REQUESTED: createVisual(CreditCard, 'indigo', 'Yêu cầu thanh toán'),
+  PAYMENT_FAILED: createVisual(CreditCard, 'red', 'Thanh toán lỗi'),
+  PAYMENT_REFUNDED: createVisual(CreditCard, 'indigo', 'Hoàn tiền'),
+  AUTH_NEW_DEVICE_LOGIN: createVisual(ShieldAlert, 'red', 'Bảo mật tài khoản'),
+  AUTH_SESSIONS_REVOKED: createVisual(ShieldAlert, 'red', 'Bảo mật tài khoản'),
+  AUTH_PASSWORD_CHANGED: createVisual(ShieldAlert, 'red', 'Bảo mật tài khoản'),
+  AUTH_DAILY_LOGIN: createVisual(Smile, 'orange', 'FoodHub'),
+  AUTH_WELCOME: createVisual(Smile, 'orange', 'FoodHub'),
+  STAFF_ACCOUNT_CREATED: createVisual(UserCheck, 'sky', 'Tài khoản nhân sự'),
+  STAFF_ACCOUNT_LOCKED: createVisual(UserCheck, 'sky', 'Tài khoản nhân sự'),
+  STAFF_ACCOUNT_UNLOCKED: createVisual(UserCheck, 'sky', 'Tài khoản nhân sự'),
+  STAFF_BRANCH_TRANSFERRED: createVisual(UserCheck, 'sky', 'Tài khoản nhân sự'),
+  STAFF_PASSWORD_RESET: createVisual(UserCheck, 'sky', 'Tài khoản nhân sự'),
+};
+
 export function getNotificationVisual(
   type: NotificationType,
 ): NotificationVisual {
-  switch (type) {
-    case 'RESERVATION_CREATED':
-      return {
-        icon: BellRing,
-        iconClass:
-          'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300',
-        badgeText: 'Đặt bàn mới',
-        badgeClass:
-          'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300',
-      };
-    case 'RESERVATION_CANCELLED_BY_CUSTOMER':
-    case 'PICKUP_ORDER_CANCELLED_BY_CUSTOMER':
-    case 'KITCHEN_ITEM_CANCELLED':
-      return {
-        icon: XCircle,
-        iconClass:
-          'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300',
-        badgeText:
-          type === 'RESERVATION_CANCELLED_BY_CUSTOMER'
-            ? 'Khách hủy bàn'
-            : type === 'PICKUP_ORDER_CANCELLED_BY_CUSTOMER'
-              ? 'Khách hủy đơn'
-              : 'Hủy món bếp',
-        badgeClass:
-          'bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300',
-      };
-    case 'RESERVATION_CONFIRMED':
-    case 'RESERVATION_BOOKED':
-    case 'RESERVATION_AUTO_COMPLETED':
-      return {
-        icon: CalendarCheck,
-        iconClass:
-          'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300',
-        badgeText:
-          type === 'RESERVATION_AUTO_COMPLETED' ? 'Hoàn tất bữa ăn' : 'Đặt bàn',
-        badgeClass:
-          'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300',
-      };
-    case 'RESERVATION_CANCELLED':
-    case 'RESERVATION_NO_SHOW':
-    case 'RESERVATION_DEPOSIT_EXPIRED':
-      return {
-        icon: CalendarCheck,
-        iconClass:
-          'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300',
-        badgeText: 'Đặt bàn',
-        badgeClass:
-          'bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300',
-      };
-    case 'RESERVATION_PREORDER_UPDATED':
-      return {
-        icon: CalendarCheck,
-        iconClass:
-          'bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300',
-        badgeText: 'Món đặt trước',
-        badgeClass:
-          'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300',
-      };
-    case 'RESERVATION_REMINDER':
-    case 'PICKUP_ORDER_REMINDER':
-    case 'PICKUP_ORDER_OVERDUE':
-    case 'TABLE_DIRTY_OVERDUE':
-      return {
-        icon: Clock,
-        iconClass:
-          'bg-orange-100 text-orange-700 dark:bg-orange-950/70 dark:text-orange-300',
-        badgeText:
-          type === 'TABLE_DIRTY_OVERDUE'
-            ? 'Nhắc dọn bàn'
-            : type === 'PICKUP_ORDER_OVERDUE'
-              ? 'Quá giờ nhận món'
-              : 'Nhắc lịch hẹn',
-        badgeClass:
-          'bg-orange-100 text-orange-800 dark:bg-orange-950/70 dark:text-orange-300',
-      };
-    case 'PICKUP_ORDER_CREATED':
-    case 'PICKUP_ORDER_CONFIRMED':
-    case 'PICKUP_ORDER_PREPARING':
-    case 'PICKUP_ORDER_COMPLETED':
-    case 'PICKUP_ORDER_CANCELLED':
-      return {
-        icon: ShoppingBag,
-        iconClass:
-          type === 'PICKUP_ORDER_CANCELLED'
-            ? 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300'
-            : 'bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300',
-        badgeText:
-          type === 'PICKUP_ORDER_CREATED'
-            ? 'Đơn mang về'
-            : type === 'PICKUP_ORDER_PREPARING'
-              ? 'Bếp đang làm'
-              : type === 'PICKUP_ORDER_CANCELLED'
-                ? 'Hủy đơn mang về'
-                : 'Cập nhật mang về',
-        badgeClass:
-          type === 'PICKUP_ORDER_CANCELLED'
-            ? 'bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300'
-            : 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300',
-      };
-    case 'PICKUP_ORDER_READY':
-      return {
-        icon: ShoppingBag,
-        iconClass:
-          'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300',
-        badgeText: 'Món đã sẵn sàng',
-        badgeClass:
-          'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300',
-      };
-    case 'KITCHEN_NEW_BATCH':
-    case 'KITCHEN_NEW_PICKUP':
-      return {
-        icon: ChefHat,
-        iconClass:
-          'bg-orange-100 text-orange-700 dark:bg-orange-950/70 dark:text-orange-300',
-        badgeText: 'Đơn bếp mới',
-        badgeClass:
-          'bg-orange-100 text-orange-800 dark:bg-orange-950/70 dark:text-orange-300',
-      };
-    case 'KITCHEN_ITEM_READY':
-      return {
-        icon: UtensilsCrossed,
-        iconClass:
-          'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300',
-        badgeText: 'Món sẵn sàng phục vụ',
-        badgeClass:
-          'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300',
-      };
-    case 'TABLE_PAYMENT_REQUESTED':
-    case 'PAYMENT_FAILED':
-    case 'PAYMENT_REFUNDED':
-      return {
-        icon: CreditCard,
-        iconClass:
-          type === 'PAYMENT_FAILED'
-            ? 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300'
-            : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300',
-        badgeText:
-          type === 'TABLE_PAYMENT_REQUESTED'
-            ? 'Yêu cầu thanh toán'
-            : type === 'PAYMENT_REFUNDED'
-              ? 'Hoàn tiền'
-              : 'Thanh toán lỗi',
-        badgeClass:
-          type === 'PAYMENT_FAILED'
-            ? 'bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300'
-            : 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300',
-      };
-    case 'AUTH_NEW_DEVICE_LOGIN':
-    case 'AUTH_SESSIONS_REVOKED':
-    case 'AUTH_PASSWORD_CHANGED':
-      return {
-        icon: ShieldAlert,
-        iconClass:
-          'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300',
-        badgeText: 'Bảo mật tài khoản',
-        badgeClass:
-          'bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300',
-      };
-    case 'AUTH_DAILY_LOGIN':
-    case 'AUTH_WELCOME':
-      return {
-        icon: Smile,
-        iconClass:
-          'bg-orange-100 text-orange-700 dark:bg-orange-950/70 dark:text-orange-300',
-        badgeText: 'FoodHub',
-        badgeClass:
-          'bg-orange-100 text-orange-800 dark:bg-orange-950/70 dark:text-orange-300',
-      };
-    case 'STAFF_ACCOUNT_CREATED':
-    case 'STAFF_ACCOUNT_LOCKED':
-    case 'STAFF_ACCOUNT_UNLOCKED':
-    case 'STAFF_BRANCH_TRANSFERRED':
-    case 'STAFF_PASSWORD_RESET':
-      return {
-        icon: UserCheck,
-        iconClass:
-          'bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300',
-        badgeText: 'Tài khoản nhân sự',
-        badgeClass:
-          'bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300',
-      };
-    default:
-      return {
-        icon: AlertTriangle,
-        iconClass:
-          'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300',
-        badgeText: 'Thông báo hệ thống',
-        badgeClass:
-          'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300',
-      };
+  const visual = NOTIFICATION_VISUAL_MAP[type];
+  if (visual) {
+    return visual;
   }
+  return DEFAULT_NOTIFICATION_VISUAL;
 }
 
 export function formatNotificationCategoryLabel(

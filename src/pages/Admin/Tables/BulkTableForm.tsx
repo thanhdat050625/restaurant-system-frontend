@@ -40,16 +40,19 @@ const buildBulkDefaults = (
   selectedBranchId: string,
   branches: IBranch[],
   tableTypes: ITableType[],
-): BulkTableFormData => ({
-  branchId: selectedBranchId ? selectedBranchId : (branches.length > 0 ? branches[0].id : ''),
-  tableTypeId: tableTypes.length > 0 ? tableTypes[0].id : '',
-  quantity: 1,
-  startNumber: 1,
-  prefix: 'T1',
-  floor: 1,
-  status: 'AVAILABLE',
-  note: '',
-});
+): BulkTableFormData => {
+  const defaultBranchId = branches.length > 0 ? branches[0].id : '';
+  return {
+    branchId: selectedBranchId ? selectedBranchId : defaultBranchId,
+    tableTypeId: tableTypes.length > 0 ? tableTypes[0].id : '',
+    quantity: 1,
+    startNumber: 1,
+    prefix: 'T1',
+    floor: 1,
+    status: 'AVAILABLE',
+    note: '',
+  };
+};
 
 const BulkTableForm: React.FC<BulkTableFormProps> = ({
   branches,

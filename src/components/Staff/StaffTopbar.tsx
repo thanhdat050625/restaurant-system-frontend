@@ -61,11 +61,12 @@ const StaffTopbar: React.FC<StaffTopbarProps> = ({ onOpenMobileMenu }) => {
     }
   };
 
-  const displayName = branchName
-    ? branchName
-    : branchId
-      ? 'Đang tải cơ sở...'
-      : 'Chưa gán chi nhánh';
+  let displayName = 'Chưa gán chi nhánh';
+  if (branchName) {
+    displayName = branchName;
+  } else if (branchId) {
+    displayName = 'Đang tải cơ sở...';
+  }
 
   return (
     <header className="h-16 shrink-0 bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-slate-800 flex items-center justify-between gap-3 px-4 sm:px-6 shadow-sm transition-colors">

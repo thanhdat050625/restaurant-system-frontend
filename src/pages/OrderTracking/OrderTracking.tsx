@@ -53,6 +53,199 @@ const ORDER_STEPS: OrderStep[] = [
   { label: 'Hoàn tất', desc: 'Đã giao thành công', icon: CheckCircle2 },
 ];
 
+const ORDER_STATUS_BADGE: Record<PickupOrderStatus, { className: string; label: string }> = {
+  PENDING: { className: 'bg-primary/10 text-primary', label: 'Đang chuẩn bị' },
+  CONFIRMED: { className: 'bg-primary/10 text-primary', label: 'Đang chuẩn bị' },
+  PREPARING: { className: 'bg-primary/10 text-primary', label: 'Bếp đang nấu món' },
+  READY: {
+    className: 'bg-emerald-100 text-emerald-800 ring-2 ring-emerald-300 animate-pulse',
+    label: 'Món đã sẵn sàng ghé lấy!',
+  },
+  COMPLETED: { className: 'bg-gray-100 text-gray-700', label: 'Đã lấy món' },
+  CANCELLED: { className: 'bg-red-100 text-red-800', label: 'Đã hủy đơn' },
+};
+
+const getStepCardClass = (isCurrent: boolean, isDone: boolean): string => {
+  if (isCurrent) return 'bg-primary/10 border-primary shadow-sm ring-2 ring-primary/20';
+  if (isDone) return 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 text-emerald-800';
+  return 'bg-light-card dark:bg-dark-card border-light-border dark:border-dark-border opacity-50';
+};
+
+const getProviderDisplayName = (provider: string): string => {
+  if (provider === 'MOMO') return 'Ví điện tử MoMo';
+  if (provider === 'SEPAY') return 'Cổng thanh toán SePay';
+  return provider;
+};
+
+const getOrderBranchAddress = (branch: IPickupOrder['branch']): string | undefined => {
+  if (branch?.streetAddress) return branch.streetAddress;
+  if (typeof branch?.address === 'string') return branch.address;
+  return branch?.address?.detail;
+};
+
+type PickupPaymentRecord = NonNullable<IPickupOrder['payments']>[number];
+
+const PaymentStatusBadge: React.FC<{
+  successfulPayment: PickupPaymentRecord | null;
+  isRefunded: boolean;
+}> = ({ successfulPayment, isRefunded }) => {
+  if (successfulPayment) {
+    return (
+      <span className="px-3 py-1.5 rounded-full font-bold text-xs bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-300 flex items-center gap-1.5">
+        <CheckCircle2 size={13} />
+        <span>
+          Đã thanh toán ({successfulPayment.provider === 'SEPAY' ? 'SePay' : 'MoMo'})
+        </span>
+      </span>
+    );
+  }
+  if (isRefunded) {
+    return (
+      <span className="px-3 py-1.5 rounded-full font-bold text-xs bg-purple-100 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-300 flex items-center gap-1.5">
+        <RotateCcw size={13} />
+        <span>Đã hoàn tiền</span>
+      </span>
+    );
+  }
+  return (
+    <span className="px-3 py-1.5 rounded-full font-bold text-xs bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-300 flex items-center gap-1.5">
+      <Banknote size={13} />
+      <span>Thanh toán tại quầy</span>
+    </span>
+  );
+};
+
+interface OrderPaymentSectionProps {
+  order: IPickupOrder;
+  isCancelled: boolean;
+  successfulPayment: PickupPaymentRecord | null;
+  refundedPayment: PickupPaymentRecord | null;
+  payingProvider: PaymentProvider | null;
+  onOnlinePay: (provider: PaymentProvider) => void;
+}
+
+const OrderPaymentSection: React.FC<OrderPaymentSectionProps> = ({
+  order,
+  isCancelled,
+  successfulPayment,
+  refundedPayment,
+  payingProvider,
+  onOnlinePay,
+}) => {
+  const isPaid = Boolean(successfulPayment);
+  const isRefunded = Boolean(refundedPayment);
+
+  return (
+    <div className="bg-white dark:bg-dark-surface p-6 rounded-3xl border border-light-border dark:border-dark-border shadow-sm space-y-4">
+      <h3 className="text-xs font-bold text-text-primary dark:text-white flex items-center gap-2">
+        <CreditCard size={16} className="text-primary" />
+        <span>Trạng Thái Thanh Toán</span>
+      </h3>
+
+      {isPaid && successfulPayment && (
+        <div className="p-4 bg-emerald-50 dark:bg-emerald-950/30 rounded-2xl border border-emerald-200 dark:border-emerald-800/40 space-y-2 text-xs">
+          <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-bold">
+            <CheckCircle2 size={16} />
+            <span>Đơn hàng đã được thanh toán thành công trực tuyến</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-text-secondary dark:text-text-light pt-1">
+            <div>
+              Cổng thanh toán:{' '}
+              <strong className="text-text-primary dark:text-white">
+                {getProviderDisplayName(successfulPayment.provider)}
+              </strong>
+            </div>
+            <div>
+              Mã giao dịch:{' '}
+              <strong className="font-mono text-text-primary dark:text-white">
+                {successfulPayment.transactionCode}
+              </strong>
+            </div>
+            {successfulPayment.paidAt && (
+              <div>
+                Thời gian:{' '}
+                <strong className="text-text-primary dark:text-white">
+                  {new Date(successfulPayment.paidAt).toLocaleTimeString('vi-VN')}{' '}
+                  {new Date(successfulPayment.paidAt).toLocaleDateString('vi-VN')}
+                </strong>
+              </div>
+            )}
+            <div>
+              Số tiền:{' '}
+              <strong className="text-emerald-600 dark:text-emerald-400 font-bold">
+                {formatPrice(Number(successfulPayment.amount))}
+              </strong>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isRefunded && refundedPayment && (
+        <div className="p-4 bg-purple-50 dark:bg-purple-950/30 rounded-2xl border border-purple-200 dark:border-purple-800/40 space-y-2 text-xs">
+          <div className="flex items-center gap-2 text-purple-700 dark:text-purple-300 font-bold">
+            <RotateCcw size={16} />
+            <span>Đã hoàn tiền cho giao dịch {refundedPayment.transactionCode}</span>
+          </div>
+          <p className="text-text-secondary dark:text-text-light">
+            Lý do hoàn tiền: <em>{refundedPayment.refundReason || 'Hủy đơn hàng mang về'}</em>
+          </p>
+          {refundedPayment.refundedAt && (
+            <p className="text-text-secondary dark:text-text-light">
+              Thời gian hoàn: {new Date(refundedPayment.refundedAt).toLocaleString('vi-VN')}
+            </p>
+          )}
+        </div>
+      )}
+
+      {!isPaid && !isRefunded && (
+        <div className="space-y-3">
+          <div className="p-4 bg-amber-50 dark:bg-amber-950/30 rounded-2xl border border-amber-200 dark:border-amber-800/40 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+            <Banknote size={18} className="shrink-0 text-amber-600 mt-0.5" />
+            <div>
+              <p className="font-bold">Đơn hàng chưa thanh toán trực tuyến</p>
+              <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5">
+                Bạn có thể thanh toán trực tiếp khi ghé lấy món tại quầy thu ngân, hoặc thanh toán trực tuyến ngay bên dưới để nhà hàng ưu tiên chuẩn bị món ngay.
+              </p>
+            </div>
+          </div>
+
+          {!isCancelled && order.status !== 'COMPLETED' && (
+            <div className="pt-1 space-y-2">
+              <button
+                type="button"
+                onClick={() => onOnlinePay('MOMO')}
+                disabled={payingProvider !== null}
+                className="w-full py-3 px-4 bg-[#A50064] hover:bg-[#8F0057] text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                {payingProvider === 'MOMO' ? (
+                  <Loader2 size={15} className="animate-spin" />
+                ) : (
+                  <ExternalLink size={15} />
+                )}
+                <span>Thanh toán trực tuyến bằng MoMo</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onOnlinePay('SEPAY')}
+                disabled={payingProvider !== null}
+                className="w-full py-3 px-4 bg-[#0052cc] hover:bg-[#0747a6] text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                {payingProvider === 'SEPAY' ? (
+                  <Loader2 size={15} className="animate-spin" />
+                ) : (
+                  <ExternalLink size={15} />
+                )}
+                <span>Thanh toán trực tuyến qua SePay (VietQR / Thẻ)</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const OrderTracking: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [order, setOrder] = useState<IPickupOrder | null>(null);
@@ -190,21 +383,13 @@ const OrderTracking: React.FC = () => {
 
   const currentStep = statusStepIndex[order.status] ?? 0;
   const isCancelled = order.status === 'CANCELLED';
+  const orderStatusBadge = ORDER_STATUS_BADGE[order.status] ?? ORDER_STATUS_BADGE.PENDING;
 
-  const successfulPayment = Array.isArray(order.payments)
-    ? order.payments.find((p) => p.status === 'SUCCESS') ?? null
-    : null;
-  const refundedPayment = Array.isArray(order.payments)
-    ? order.payments.find((p) => p.status === 'REFUNDED') ?? null
-    : null;
-  const isPaid = Boolean(successfulPayment);
+  const payments = Array.isArray(order.payments) ? order.payments : [];
+  const successfulPayment = payments.find((p) => p.status === 'SUCCESS') ?? null;
+  const refundedPayment = payments.find((p) => p.status === 'REFUNDED') ?? null;
   const isRefunded = Boolean(refundedPayment);
-
-  const branchAddress =
-    order.branch?.streetAddress ||
-    (typeof order.branch?.address === 'string'
-      ? order.branch.address
-      : order.branch?.address?.detail);
+  const branchAddress = getOrderBranchAddress(order.branch);
 
   return (
     <PageWrapper>
@@ -244,45 +429,15 @@ const OrderTracking: React.FC = () => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {isPaid && successfulPayment ? (
-                    <span className="px-3 py-1.5 rounded-full font-bold text-xs bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-300 flex items-center gap-1.5">
-                      <CheckCircle2 size={13} />
-                      <span>
-                        Đã thanh toán ({successfulPayment.provider === 'SEPAY' ? 'SePay' : 'MoMo'})
-                      </span>
-                    </span>
-                  ) : isRefunded ? (
-                    <span className="px-3 py-1.5 rounded-full font-bold text-xs bg-purple-100 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-300 flex items-center gap-1.5">
-                      <RotateCcw size={13} />
-                      <span>Đã hoàn tiền</span>
-                    </span>
-                  ) : (
-                    <span className="px-3 py-1.5 rounded-full font-bold text-xs bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-300 flex items-center gap-1.5">
-                      <Banknote size={13} />
-                      <span>Thanh toán tại quầy</span>
-                    </span>
-                  )}
+                  <PaymentStatusBadge
+                    successfulPayment={successfulPayment}
+                    isRefunded={isRefunded}
+                  />
 
                   <span
-                    className={`px-3 py-1.5 rounded-full font-bold text-xs ${
-                      isCancelled
-                        ? 'bg-red-100 text-red-800'
-                        : order.status === 'READY'
-                          ? 'bg-emerald-100 text-emerald-800 ring-2 ring-emerald-300 animate-pulse'
-                          : order.status === 'COMPLETED'
-                            ? 'bg-gray-100 text-gray-700'
-                            : 'bg-primary/10 text-primary'
-                    }`}
+                    className={`px-3 py-1.5 rounded-full font-bold text-xs ${orderStatusBadge.className}`}
                   >
-                    {isCancelled
-                      ? 'Đã hủy đơn'
-                      : order.status === 'READY'
-                        ? 'Món đã sẵn sàng ghé lấy!'
-                        : order.status === 'COMPLETED'
-                          ? 'Đã lấy món'
-                          : order.status === 'PREPARING'
-                            ? 'Bếp đang nấu món'
-                            : 'Đang chuẩn bị'}
+                    {orderStatusBadge.label}
                   </span>
                 </div>
               </div>
@@ -318,13 +473,10 @@ const OrderTracking: React.FC = () => {
                     return (
                       <div
                         key={step.label}
-                        className={`p-3 rounded-2xl border text-center transition-all ${
-                          isCurrent
-                            ? 'bg-primary/10 border-primary shadow-sm ring-2 ring-primary/20'
-                            : isDone
-                              ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 text-emerald-800'
-                              : 'bg-light-card dark:bg-dark-card border-light-border dark:border-dark-border opacity-50'
-                        }`}
+                        className={`p-3 rounded-2xl border text-center transition-all ${getStepCardClass(
+                          isCurrent,
+                          isDone,
+                        )}`}
                       >
                         <div
                           className={`w-8 h-8 rounded-full flex items-center justify-center mx-auto mb-2 text-xs font-bold ${
@@ -408,117 +560,14 @@ const OrderTracking: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white dark:bg-dark-surface p-6 rounded-3xl border border-light-border dark:border-dark-border shadow-sm space-y-4">
-              <h3 className="text-xs font-bold text-text-primary dark:text-white flex items-center gap-2">
-                <CreditCard size={16} className="text-primary" />
-                <span>Trạng Thái Thanh Toán</span>
-              </h3>
-
-              {isPaid && successfulPayment && (
-                <div className="p-4 bg-emerald-50 dark:bg-emerald-950/30 rounded-2xl border border-emerald-200 dark:border-emerald-800/40 space-y-2 text-xs">
-                  <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-bold">
-                    <CheckCircle2 size={16} />
-                    <span>Đơn hàng đã được thanh toán thành công trực tuyến</span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-text-secondary dark:text-text-light pt-1">
-                    <div>
-                      Cổng thanh toán:{' '}
-                      <strong className="text-text-primary dark:text-white">
-                        {successfulPayment.provider === 'MOMO'
-                          ? 'Ví điện tử MoMo'
-                          : successfulPayment.provider === 'SEPAY'
-                            ? 'Cổng thanh toán SePay'
-                            : successfulPayment.provider}
-                      </strong>
-                    </div>
-                    <div>
-                      Mã giao dịch:{' '}
-                      <strong className="font-mono text-text-primary dark:text-white">
-                        {successfulPayment.transactionCode}
-                      </strong>
-                    </div>
-                    {successfulPayment.paidAt && (
-                      <div>
-                        Thời gian:{' '}
-                        <strong className="text-text-primary dark:text-white">
-                          {new Date(successfulPayment.paidAt).toLocaleTimeString('vi-VN')}{' '}
-                          {new Date(successfulPayment.paidAt).toLocaleDateString('vi-VN')}
-                        </strong>
-                      </div>
-                    )}
-                    <div>
-                      Số tiền:{' '}
-                      <strong className="text-emerald-600 dark:text-emerald-400 font-bold">
-                        {formatPrice(Number(successfulPayment.amount))}
-                      </strong>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {isRefunded && refundedPayment && (
-                <div className="p-4 bg-purple-50 dark:bg-purple-950/30 rounded-2xl border border-purple-200 dark:border-purple-800/40 space-y-2 text-xs">
-                  <div className="flex items-center gap-2 text-purple-700 dark:text-purple-300 font-bold">
-                    <RotateCcw size={16} />
-                    <span>Đã hoàn tiền cho giao dịch {refundedPayment.transactionCode}</span>
-                  </div>
-                  <p className="text-text-secondary dark:text-text-light">
-                    Lý do hoàn tiền: <em>{refundedPayment.refundReason || 'Hủy đơn hàng mang về'}</em>
-                  </p>
-                  {refundedPayment.refundedAt && (
-                    <p className="text-text-secondary dark:text-text-light">
-                      Thời gian hoàn: {new Date(refundedPayment.refundedAt).toLocaleString('vi-VN')}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {!isPaid && !isRefunded && (
-                <div className="space-y-3">
-                  <div className="p-4 bg-amber-50 dark:bg-amber-950/30 rounded-2xl border border-amber-200 dark:border-amber-800/40 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
-                    <Banknote size={18} className="shrink-0 text-amber-600 mt-0.5" />
-                    <div>
-                      <p className="font-bold">Đơn hàng chưa thanh toán trực tuyến</p>
-                      <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5">
-                        Bạn có thể thanh toán trực tiếp khi ghé lấy món tại quầy thu ngân, hoặc thanh toán trực tuyến ngay bên dưới để nhà hàng ưu tiên chuẩn bị món ngay.
-                      </p>
-                    </div>
-                  </div>
-
-                  {!isCancelled && order.status !== 'COMPLETED' && (
-                    <div className="pt-1 space-y-2">
-                      <button
-                        type="button"
-                        onClick={() => void handleOnlinePay('MOMO')}
-                        disabled={payingProvider !== null}
-                        className="w-full py-3 px-4 bg-[#A50064] hover:bg-[#8F0057] text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                      >
-                        {payingProvider === 'MOMO' ? (
-                          <Loader2 size={15} className="animate-spin" />
-                        ) : (
-                          <ExternalLink size={15} />
-                        )}
-                        <span>Thanh toán trực tuyến bằng MoMo</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => void handleOnlinePay('SEPAY')}
-                        disabled={payingProvider !== null}
-                        className="w-full py-3 px-4 bg-[#0052cc] hover:bg-[#0747a6] text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                      >
-                        {payingProvider === 'SEPAY' ? (
-                          <Loader2 size={15} className="animate-spin" />
-                        ) : (
-                          <ExternalLink size={15} />
-                        )}
-                        <span>Thanh toán trực tuyến qua SePay (VietQR / Thẻ)</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            <OrderPaymentSection
+              order={order}
+              isCancelled={isCancelled}
+              successfulPayment={successfulPayment}
+              refundedPayment={refundedPayment}
+              payingProvider={payingProvider}
+              onOnlinePay={(provider) => void handleOnlinePay(provider)}
+            />
           </Motion.div>
         </div>
       </section>

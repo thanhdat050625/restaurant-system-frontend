@@ -37,7 +37,7 @@ interface FormErrors {
   phone?: string;
 }
 
-const PHONE_REGEX = /^[0-9]{10,11}$/;
+const PHONE_REGEX = /^\d{10,11}$/;
 
 const GENDER_OPTIONS: Array<{ value: Gender; label: string }> = [
   { value: 'MALE', label: 'Nam' },

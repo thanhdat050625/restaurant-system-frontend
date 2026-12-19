@@ -27,10 +27,19 @@ interface ReservationSuccessViewProps {
   onReset: () => void;
 }
 
-export const ReservationSuccessView: React.FC<ReservationSuccessViewProps> = ({
-  reservation,
-  onReset,
-}) => {
+const getDepositProviderLabel = (provider: string): string => {
+  if (provider === 'MOMO') return 'Ví MoMo';
+  if (provider === 'SEPAY') return 'Cổng SePay';
+  return provider;
+};
+
+const getDepositStatusText = (status: string): string => {
+  if (status === 'SUCCESS') return 'Đã thanh toán cọc';
+  if (status === 'REFUNDED') return 'Đã hoàn tiền cọc';
+  return 'Chờ thanh toán';
+};
+
+const buildReservationDetails = (reservation: IReservation) => {
   const formattedDate = new Date(reservation.reservationDate).toLocaleDateString('vi-VN', {
     weekday: 'long',
     day: '2-digit',
@@ -69,24 +78,23 @@ export const ReservationSuccessView: React.FC<ReservationSuccessViewProps> = ({
   ];
 
   if (latestPayment) {
-    const paymentLabel =
-      latestPayment.provider === 'MOMO'
-        ? 'Ví MoMo'
-        : latestPayment.provider === 'SEPAY'
-          ? 'Cổng SePay'
-          : latestPayment.provider;
-    const statusText =
-      latestPayment.status === 'SUCCESS'
-        ? 'Đã thanh toán cọc'
-        : latestPayment.status === 'REFUNDED'
-          ? 'Đã hoàn tiền cọc'
-          : 'Chờ thanh toán';
+    const paymentLabel = getDepositProviderLabel(latestPayment.provider);
+    const statusText = getDepositStatusText(latestPayment.status);
     details.push({
       icon: Wallet,
       label: 'Tiền cọc món',
       value: `${formatPrice(Number(latestPayment.amount))} (${paymentLabel} · ${statusText})`,
     });
   }
+
+  return details;
+};
+
+export const ReservationSuccessView: React.FC<ReservationSuccessViewProps> = ({
+  reservation,
+  onReset,
+}) => {
+  const details = buildReservationDetails(reservation);
 
   return (
     <PageWrapper className="bg-light dark:bg-dark">

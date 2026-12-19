@@ -14,6 +14,33 @@ interface StaffModalProps {
   branches: IBranch[];
 }
 
+type StaffGender = 'MALE' | 'FEMALE' | 'OTHER';
+
+const buildStaffFormState = (
+  staffToEdit: IStaff | null | undefined,
+  branches: IBranch[],
+) => {
+  const defaultBranchId = branches.length > 0 ? branches[0].id : '';
+  if (!staffToEdit) {
+    return {
+      fullName: '',
+      email: '',
+      password: '',
+      phone: '',
+      gender: 'MALE' as StaffGender,
+      branchId: defaultBranchId,
+    };
+  }
+  return {
+    fullName: staffToEdit.fullName ? staffToEdit.fullName : '',
+    email: staffToEdit.email ? staffToEdit.email : '',
+    password: '',
+    phone: staffToEdit.phone ? staffToEdit.phone : '',
+    gender: staffToEdit.gender ? (staffToEdit.gender as StaffGender) : 'MALE',
+    branchId: staffToEdit.branchId ? staffToEdit.branchId : defaultBranchId,
+  };
+};
+
 export const StaffModal: React.FC<StaffModalProps> = ({
   isOpen,
   onClose,
@@ -26,31 +53,13 @@ export const StaffModal: React.FC<StaffModalProps> = ({
     email: '',
     password: '',
     phone: '',
-    gender: 'MALE' as 'MALE' | 'FEMALE' | 'OTHER',
+    gender: 'MALE' as StaffGender,
     branchId: '',
   });
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (staffToEdit) {
-      setFormData({
-        fullName: staffToEdit.fullName ? staffToEdit.fullName : '',
-        email: staffToEdit.email ? staffToEdit.email : '',
-        password: '',
-        phone: staffToEdit.phone ? staffToEdit.phone : '',
-        gender: staffToEdit.gender ? (staffToEdit.gender as any) : 'MALE',
-        branchId: staffToEdit.branchId ? staffToEdit.branchId : (branches.length > 0 ? branches[0].id : ''),
-      });
-    } else {
-      setFormData({
-        fullName: '',
-        email: '',
-        password: '',
-        phone: '',
-        gender: 'MALE',
-        branchId: branches.length > 0 ? branches[0].id : '',
-      });
-    }
+    setFormData(buildStaffFormState(staffToEdit, branches));
   }, [staffToEdit, branches, isOpen]);
 
   if (!isOpen) return null;

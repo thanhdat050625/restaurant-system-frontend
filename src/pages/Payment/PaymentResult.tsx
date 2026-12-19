@@ -17,6 +17,110 @@ import { IPaymentTransaction } from '../../types/payment.type';
 
 type VerifyState = 'LOADING' | 'SUCCESS' | 'FAILED';
 
+interface VerificationOutcome {
+  state: 'SUCCESS' | 'FAILED';
+  transaction: IPaymentTransaction | null;
+  errorMessage: string;
+}
+
+const TERMINAL_PAYMENT_STATUSES = new Set(['SUCCESS', 'FAILED', 'EXPIRED']);
+
+const extractTransaction = (res: unknown): IPaymentTransaction => {
+  const wrapped = res as { data?: IPaymentTransaction } | null | undefined;
+  return wrapped?.data ?? (res as IPaymentTransaction);
+};
+
+const getProviderLabel = (provider: string): string => {
+  if (provider === 'MOMO') return 'Ví MoMo';
+  if (provider === 'SEPAY') return 'Cổng SePay';
+  return provider;
+};
+
+const verifyMomoPayment = async (
+  paramsObj: Record<string, string>,
+): Promise<VerificationOutcome> => {
+  const res = await paymentService.verifyMomoReturn(paramsObj);
+  const data = extractTransaction(res);
+  if (data.status === 'SUCCESS') {
+    return { state: 'SUCCESS', transaction: data, errorMessage: '' };
+  }
+  return {
+    state: 'FAILED',
+    transaction: data,
+    errorMessage: 'Giao dịch chưa được thanh toán thành công hoặc đã bị hủy.',
+  };
+};
+
+const cancelSepayPayment = async (
+  transactionCode: string,
+  sepayStatus: string,
+): Promise<VerificationOutcome> => {
+  const cancelRes = await paymentService.cancelPayment(transactionCode);
+  const data = extractTransaction(cancelRes);
+  if (data?.status === 'SUCCESS') {
+    return { state: 'SUCCESS', transaction: data, errorMessage: '' };
+  }
+  const errorMessage =
+    sepayStatus === 'cancel'
+      ? 'Bạn đã hủy thanh toán. Bàn đang giữ đã được giải phóng.'
+      : 'Thanh toán qua SePay gặp lỗi. Bàn đang giữ đã được giải phóng.';
+  return { state: 'FAILED', transaction: data, errorMessage };
+};
+
+const pollSepayVerification = async (
+  transactionCode: string,
+  sepayStatus: string | null,
+): Promise<VerificationOutcome> => {
+  let data: IPaymentTransaction | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res = await paymentService.verifySepayReturn({
+      order_invoice_number: transactionCode,
+      ...(sepayStatus ? { sepayStatus } : {}),
+    });
+    const currentTx = extractTransaction(res);
+    if (currentTx) {
+      data = currentTx;
+      if (TERMINAL_PAYMENT_STATUSES.has(data.status)) {
+        break;
+      }
+    }
+    if (attempt < 2) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+    }
+  }
+
+  if (data?.status === 'SUCCESS') {
+    return { state: 'SUCCESS', transaction: data, errorMessage: '' };
+  }
+  const errorMessage =
+    data?.status === 'FAILED' || data?.status === 'EXPIRED'
+      ? 'Giao dịch đã bị hủy hoặc quá hạn thanh toán.'
+      : 'Giao dịch chưa được thanh toán thành công hoặc đang chờ xác nhận từ ngân hàng.';
+  return { state: 'FAILED', transaction: data, errorMessage };
+};
+
+const verifySepayPayment = async (
+  searchParams: URLSearchParams,
+): Promise<VerificationOutcome> => {
+  const transactionCode =
+    searchParams.get('order_invoice_number') || searchParams.get('transactionCode') || '';
+  const sepayStatus = searchParams.get('sepayStatus');
+
+  if (!transactionCode) {
+    return {
+      state: 'FAILED',
+      transaction: null,
+      errorMessage: 'Không tìm thấy mã giao dịch SePay.',
+    };
+  }
+
+  if (sepayStatus === 'cancel' || sepayStatus === 'error') {
+    return cancelSepayPayment(transactionCode, sepayStatus);
+  }
+
+  return pollSepayVerification(transactionCode, sepayStatus);
+};
+
 export const PaymentResult = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -27,11 +131,6 @@ export const PaymentResult = () => {
 
   useEffect(() => {
     const verifyPayment = async () => {
-      const paramsObj: Record<string, string> = {};
-      searchParams.forEach((val, key) => {
-        paramsObj[key] = val;
-      });
-
       const isMomo = searchParams.has('orderId') || searchParams.has('partnerCode');
       const isSepay = searchParams.get('provider') === 'SEPAY' || searchParams.has('order_invoice_number');
 
@@ -42,82 +141,13 @@ export const PaymentResult = () => {
       }
 
       try {
-        if (isMomo) {
-          const res = await paymentService.verifyMomoReturn(paramsObj);
-          const data: IPaymentTransaction =
-            (res as { data?: IPaymentTransaction })?.data ?? (res as unknown as IPaymentTransaction);
-
-          if (data.status === 'SUCCESS') {
-            setTransaction(data);
-            setState('SUCCESS');
-          } else {
-            setTransaction(data);
-            setState('FAILED');
-            setErrorMessage('Giao dịch chưa được thanh toán thành công hoặc đã bị hủy.');
-          }
-        } else if (isSepay) {
-          const transactionCode =
-            searchParams.get('order_invoice_number') || searchParams.get('transactionCode') || '';
-          const sepayStatus = searchParams.get('sepayStatus');
-
-          if (!transactionCode) {
-            setState('FAILED');
-            setErrorMessage('Không tìm thấy mã giao dịch SePay.');
-            return;
-          }
-
-          if (sepayStatus === 'cancel' || sepayStatus === 'error') {
-            const cancelRes = await paymentService.cancelPayment(transactionCode);
-            const data: IPaymentTransaction =
-              (cancelRes as { data?: IPaymentTransaction })?.data ??
-              (cancelRes as unknown as IPaymentTransaction);
-
-            if (data && data.status === 'SUCCESS') {
-              setTransaction(data);
-              setState('SUCCESS');
-            } else {
-              setTransaction(data);
-              setState('FAILED');
-              setErrorMessage(
-                sepayStatus === 'cancel'
-                  ? 'Bạn đã hủy thanh toán. Bàn đang giữ đã được giải phóng.'
-                  : 'Thanh toán qua SePay gặp lỗi. Bàn đang giữ đã được giải phóng.',
-              );
-            }
-            return;
-          }
-
-          let data: IPaymentTransaction | null = null;
-          for (let attempt = 0; attempt < 3; attempt++) {
-            const res = await paymentService.verifySepayReturn({
-              order_invoice_number: transactionCode,
-              ...(sepayStatus ? { sepayStatus } : {}),
-            });
-            const currentTx =
-              (res as { data?: IPaymentTransaction })?.data ?? (res as unknown as IPaymentTransaction);
-            if (currentTx) {
-              data = currentTx;
-              if (data.status === 'SUCCESS' || data.status === 'FAILED' || data.status === 'EXPIRED') {
-                break;
-              }
-            }
-            if (attempt < 2) {
-              await new Promise((resolve) => setTimeout(resolve, 1500));
-            }
-          }
-
-          if (data && data.status === 'SUCCESS') {
-            setTransaction(data);
-            setState('SUCCESS');
-          } else {
-            setTransaction(data);
-            setState('FAILED');
-            setErrorMessage(
-              data?.status === 'FAILED' || data?.status === 'EXPIRED'
-                ? 'Giao dịch đã bị hủy hoặc quá hạn thanh toán.'
-                : 'Giao dịch chưa được thanh toán thành công hoặc đang chờ xác nhận từ ngân hàng.',
-            );
-          }
+        const outcome = isMomo
+          ? await verifyMomoPayment(Object.fromEntries(searchParams.entries()))
+          : await verifySepayPayment(searchParams);
+        setTransaction(outcome.transaction);
+        setState(outcome.state);
+        if (outcome.errorMessage) {
+          setErrorMessage(outcome.errorMessage);
         }
       } catch (err: unknown) {
         setState('FAILED');
@@ -186,11 +216,7 @@ export const PaymentResult = () => {
                 <div className="flex justify-between items-center pt-2 border-t border-light-border dark:border-dark-border">
                   <span className="text-text-secondary dark:text-text-light">Cổng thanh toán</span>
                   <span className="font-bold text-text-primary dark:text-white">
-                    {transaction.provider === 'MOMO'
-                      ? 'Ví MoMo'
-                      : transaction.provider === 'SEPAY'
-                        ? 'Cổng SePay'
-                        : transaction.provider}
+                    {getProviderLabel(transaction.provider)}
                   </span>
                 </div>
 
@@ -212,23 +238,31 @@ export const PaymentResult = () => {
               </div>
 
               <div className="space-y-3">
-                {transaction.pickupOrderId ? (
-                  <button
-                    onClick={() => navigate(`/order/${transaction.pickupOrderId}`)}
-                    className="w-full py-3.5 bg-primary hover:bg-primary-dark text-white font-bold text-xs rounded-xl transition-all shadow-glow flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <span>Theo dõi đơn hàng & Xem mã QR</span>
-                    <ArrowRight size={16} />
-                  </button>
-                ) : transaction.reservationId ? (
-                  <button
-                    onClick={() => navigate('/profile?tab=reservations')}
-                    className="w-full py-3.5 bg-primary hover:bg-primary-dark text-white font-bold text-xs rounded-xl transition-all shadow-glow flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <span>Xem thông tin đặt bàn</span>
-                    <ArrowRight size={16} />
-                  </button>
-                ) : null}
+                {(() => {
+                  if (transaction.pickupOrderId) {
+                    return (
+                      <button
+                        onClick={() => navigate(`/order/${transaction.pickupOrderId}`)}
+                        className="w-full py-3.5 bg-primary hover:bg-primary-dark text-white font-bold text-xs rounded-xl transition-all shadow-glow flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <span>Theo dõi đơn hàng & Xem mã QR</span>
+                        <ArrowRight size={16} />
+                      </button>
+                    );
+                  }
+                  if (transaction.reservationId) {
+                    return (
+                      <button
+                        onClick={() => navigate('/profile?tab=reservations')}
+                        className="w-full py-3.5 bg-primary hover:bg-primary-dark text-white font-bold text-xs rounded-xl transition-all shadow-glow flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <span>Xem thông tin đặt bàn</span>
+                        <ArrowRight size={16} />
+                      </button>
+                    );
+                  }
+                  return null;
+                })()}
 
                 <Link
                   to="/"

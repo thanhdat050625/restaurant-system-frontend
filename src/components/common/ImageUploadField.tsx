@@ -33,6 +33,166 @@ function extractUploadError(error: unknown): string {
   return 'Tải ảnh lên thất bại. Vui lòng thử lại.';
 }
 
+function validateImageFile(file: File): string | null {
+  if (!ACCEPTED_MIME_TYPES.has(file.type)) {
+    return 'Định dạng ảnh không hợp lệ. Vui lòng chọn tệp JPG, PNG hoặc WEBP.';
+  }
+  if (file.size > MAX_FILE_SIZE_BYTES) {
+    return 'Dung lượng ảnh vượt quá 5MB. Vui lòng chọn ảnh nhẹ hơn.';
+  }
+  return null;
+}
+
+function getDropzoneBorderClass(errorMessage: string | null, isDragging: boolean): string {
+  if (errorMessage) {
+    return 'border-red-400 bg-red-50/40 dark:border-red-700 dark:bg-red-950/20';
+  }
+  if (isDragging) {
+    return 'border-primary bg-primary/5 dark:bg-primary/10';
+  }
+  return 'border-gray-300 dark:border-slate-700 bg-gray-50/70 dark:bg-slate-800/60 hover:border-primary/60';
+}
+
+interface ImageUploadPreviewProps {
+  previewUrl: string;
+  label: string;
+  variant: 'card' | 'avatar';
+  isUploading: boolean;
+  progress: number;
+  disabled: boolean;
+  onChangeImage: () => void;
+  onRemoveImage: () => void;
+}
+
+const ImageUploadPreview: React.FC<ImageUploadPreviewProps> = ({
+  previewUrl,
+  label,
+  variant,
+  isUploading,
+  progress,
+  disabled,
+  onChangeImage,
+  onRemoveImage,
+}) => {
+  const isActionDisabled = disabled || isUploading;
+
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+      <div
+        className={`relative overflow-hidden border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 shrink-0 ${
+          variant === 'avatar'
+            ? 'w-20 h-20 rounded-2xl mx-auto sm:mx-0'
+            : 'w-full sm:w-32 h-32 sm:h-24 rounded-xl'
+        }`}
+      >
+        <SafeImage
+          src={previewUrl}
+          alt={label}
+          fallbackType={variant === 'avatar' ? 'avatar' : 'dish'}
+          className="w-full h-full object-cover"
+        />
+        {isUploading && (
+          <div className="absolute inset-0 bg-slate-900/60 flex flex-col items-center justify-center p-2 text-white gap-1.5">
+            <RefreshCw size={18} className="animate-spin" aria-hidden="true" />
+            <span className="text-xs font-semibold">
+              {progress > 0 ? `${progress}%` : 'Đang tải...'}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div className="flex-1 min-w-0 space-y-2.5">
+        {isUploading ? (
+          <div className="space-y-1.5">
+            <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">
+              Đang tải ảnh lên hệ thống...
+            </p>
+            <progress
+              value={progress}
+              max={100}
+              aria-label="Tiến độ tải ảnh lên"
+              className="w-full h-2 rounded-full overflow-hidden accent-primary"
+            />
+          </div>
+        ) : (
+          <p className="text-sm font-medium text-gray-700 dark:text-gray-200">
+            Ảnh đã sẵn sàng để lưu cùng biểu mẫu.
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={isActionDisabled}
+            onClick={onChangeImage}
+            className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-slate-600 hover:border-primary hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <ImagePlus size={15} aria-hidden="true" />
+            <span>Đổi ảnh</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={isActionDisabled}
+            onClick={onRemoveImage}
+            className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/60 hover:bg-red-100 dark:hover:bg-red-950/70 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <Trash2 size={15} aria-hidden="true" />
+            <span>Xóa ảnh</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface ImageUploadEmptyProps {
+  inputId: string;
+  disabled: boolean;
+  isUploading: boolean;
+  emptyLabel: string;
+  progress: number;
+}
+
+const ImageUploadEmpty: React.FC<ImageUploadEmptyProps> = ({
+  inputId,
+  disabled,
+  isUploading,
+  emptyLabel,
+  progress,
+}) => (
+  <label
+    htmlFor={inputId}
+    className={`w-full py-4 flex flex-col items-center justify-center gap-2 text-center ${
+      disabled || isUploading ? 'cursor-not-allowed' : 'cursor-pointer'
+    }`}
+  >
+    <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+      {isUploading ? (
+        <RefreshCw size={22} className="animate-spin" aria-hidden="true" />
+      ) : (
+        <UploadCloud size={22} aria-hidden="true" />
+      )}
+    </div>
+    <div className="space-y-0.5">
+      <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">
+        {isUploading ? 'Đang tải ảnh lên...' : emptyLabel}
+      </p>
+      <p className="text-xs text-gray-500 dark:text-gray-400">
+        Nhấn để duyệt tệp từ thiết bị hoặc kéo thả vào đây
+      </p>
+    </div>
+    {isUploading && (
+      <progress
+        value={progress}
+        max={100}
+        aria-label="Tiến độ tải ảnh lên"
+        className="w-48 h-2 mt-1 accent-primary"
+      />
+    )}
+  </label>
+);
+
 export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
   label,
   folder,
@@ -80,13 +240,9 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
 
     setLocalError(null);
 
-    if (!ACCEPTED_MIME_TYPES.has(file.type)) {
-      setLocalError('Định dạng ảnh không hợp lệ. Vui lòng chọn tệp JPG, PNG hoặc WEBP.');
-      return;
-    }
-
-    if (file.size > MAX_FILE_SIZE_BYTES) {
-      setLocalError('Dung lượng ảnh vượt quá 5MB. Vui lòng chọn ảnh nhẹ hơn.');
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setLocalError(validationError);
       return;
     }
 
@@ -146,9 +302,11 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
     void handleSelectedFile(droppedFile);
   };
 
-  const previewUrl = localPreview || (value && value.trim().length > 0 ? value.trim() : null);
+  const trimmedValue = value && value.trim().length > 0 ? value.trim() : null;
+  const previewUrl = localPreview || trimmedValue;
   const errorMessage = localError || externalError || null;
   const describedBy = errorMessage ? `${hintId} ${errorId}` : hintId;
+  const dropzoneBorderClass = getDropzoneBorderClass(errorMessage, isDragging);
 
   return (
     <div className="space-y-1.5">
@@ -167,13 +325,7 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`relative rounded-xl border-2 border-dashed transition-colors p-3 sm:p-4 focus-within:ring-2 focus-within:ring-primary/30 ${
-          errorMessage
-            ? 'border-red-400 bg-red-50/40 dark:border-red-700 dark:bg-red-950/20'
-            : isDragging
-            ? 'border-primary bg-primary/5 dark:bg-primary/10'
-            : 'border-gray-300 dark:border-slate-700 bg-gray-50/70 dark:bg-slate-800/60 hover:border-primary/60'
-        } ${disabled ? 'opacity-60 cursor-not-allowed' : ''}`}
+        className={`relative rounded-xl border-2 border-dashed transition-colors p-3 sm:p-4 focus-within:ring-2 focus-within:ring-primary/30 ${dropzoneBorderClass} ${disabled ? 'opacity-60 cursor-not-allowed' : ''}`}
       >
         <input
           ref={fileInputRef}
@@ -190,103 +342,24 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
         />
 
         {previewUrl ? (
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            <div
-              className={`relative overflow-hidden border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 shrink-0 ${
-                variant === 'avatar'
-                  ? 'w-20 h-20 rounded-2xl mx-auto sm:mx-0'
-                  : 'w-full sm:w-32 h-32 sm:h-24 rounded-xl'
-              }`}
-            >
-              <SafeImage
-                src={previewUrl}
-                alt={label}
-                fallbackType={variant === 'avatar' ? 'avatar' : 'dish'}
-                className="w-full h-full object-cover"
-              />
-              {isUploading && (
-                <div className="absolute inset-0 bg-slate-900/60 flex flex-col items-center justify-center p-2 text-white gap-1.5">
-                  <RefreshCw size={18} className="animate-spin" aria-hidden="true" />
-                  <span className="text-xs font-semibold">
-                    {progress > 0 ? `${progress}%` : 'Đang tải...'}
-                  </span>
-                </div>
-              )}
-            </div>
-
-            <div className="flex-1 min-w-0 space-y-2.5">
-              {isUploading ? (
-                <div className="space-y-1.5">
-                  <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                    Đang tải ảnh lên hệ thống...
-                  </p>
-                  <progress
-                    value={progress}
-                    max={100}
-                    aria-label="Tiến độ tải ảnh lên"
-                    className="w-full h-2 rounded-full overflow-hidden accent-primary"
-                  />
-                </div>
-              ) : (
-                <p className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                  Ảnh đã sẵn sàng để lưu cùng biểu mẫu.
-                </p>
-              )}
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={disabled || isUploading}
-                  onClick={() => fileInputRef.current?.click()}
-                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-200 border border-gray-300 dark:border-slate-600 hover:border-primary hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  <ImagePlus size={15} aria-hidden="true" />
-                  <span>Đổi ảnh</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={disabled || isUploading}
-                  onClick={handleRemoveImage}
-                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/60 hover:bg-red-100 dark:hover:bg-red-950/70 transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  <Trash2 size={15} aria-hidden="true" />
-                  <span>Xóa ảnh</span>
-                </button>
-              </div>
-            </div>
-          </div>
+          <ImageUploadPreview
+            previewUrl={previewUrl}
+            label={label}
+            variant={variant}
+            isUploading={isUploading}
+            progress={progress}
+            disabled={disabled}
+            onChangeImage={() => fileInputRef.current?.click()}
+            onRemoveImage={handleRemoveImage}
+          />
         ) : (
-          <label
-            htmlFor={inputId}
-            className={`w-full py-4 flex flex-col items-center justify-center gap-2 text-center ${
-              disabled || isUploading ? 'cursor-not-allowed' : 'cursor-pointer'
-            }`}
-          >
-            <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-              {isUploading ? (
-                <RefreshCw size={22} className="animate-spin" aria-hidden="true" />
-              ) : (
-                <UploadCloud size={22} aria-hidden="true" />
-              )}
-            </div>
-            <div className="space-y-0.5">
-              <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                {isUploading ? 'Đang tải ảnh lên...' : emptyLabel}
-              </p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                Nhấn để duyệt tệp từ thiết bị hoặc kéo thả vào đây
-              </p>
-            </div>
-            {isUploading && (
-              <progress
-                value={progress}
-                max={100}
-                aria-label="Tiến độ tải ảnh lên"
-                className="w-48 h-2 mt-1 accent-primary"
-              />
-            )}
-          </label>
+          <ImageUploadEmpty
+            inputId={inputId}
+            disabled={disabled}
+            isUploading={isUploading}
+            emptyLabel={emptyLabel}
+            progress={progress}
+          />
         )}
       </div>
 

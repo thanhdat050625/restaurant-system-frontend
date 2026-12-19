@@ -61,7 +61,13 @@ const MenuItemForm: React.FC<MenuItemFormProps> = ({ initialData, onSubmit, onCa
     try {
       setLoadingCategories(true);
       const res = await menuCategoryService.getAll(false);
-      const list = Array.isArray(res) ? res : (Array.isArray((res as any)?.data) ? (res as any).data : []);
+      const resData = (res as { data?: MenuCategory[] })?.data;
+      let list: MenuCategory[] = [];
+      if (Array.isArray(res)) {
+        list = res;
+      } else if (Array.isArray(resData)) {
+        list = resData;
+      }
       setCategories(list);
     } catch (error) {
       console.error('Error fetching categories for dropdown:', error);

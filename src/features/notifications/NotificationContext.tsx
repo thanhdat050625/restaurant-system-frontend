@@ -125,307 +125,284 @@ function buildNavigateOrModal(
   return { mode: 'navigate', targetUrl, actionLabel };
 }
 
+function buildDetailModalWithLink(
+  targetUrl: string,
+  currentValue: string,
+  actionLabel: string,
+): ResolvedNotificationAction {
+  if (currentValue === targetUrl) {
+    return { mode: 'detail_modal' };
+  }
+  return { mode: 'detail_modal', targetUrl, actionLabel };
+}
+
+function buildKitchenQueueAction(
+  currentPathname: string,
+  branchId?: string,
+): ResolvedNotificationAction {
+  if (currentPathname === '/kitchen') {
+    return { mode: 'detail_modal' };
+  }
+  const targetUrl = branchId
+    ? `/kitchen?branchId=${encodeURIComponent(branchId)}`
+    : '/kitchen';
+  return {
+    mode: 'navigate',
+    targetUrl,
+    actionLabel: 'Mở Màn hình Bếp',
+  };
+}
+
+function isCustomerRole(userRole: string | undefined): boolean {
+  return !userRole || userRole === 'USER';
+}
+
+function resolvePaymentPickupLink(
+  code: string | null | undefined,
+  userRole: string | undefined,
+  currentUrl: string,
+): ResolvedNotificationAction {
+  if (!code) return { mode: 'detail_modal' };
+  const encoded = encodeURIComponent(code);
+  if (userRole === 'STAFF') {
+    return buildDetailModalWithLink(`/staff/pickup-orders?code=${encoded}`, currentUrl, 'Xem đơn mang về');
+  }
+  if (userRole === 'ADMIN') {
+    return buildDetailModalWithLink(`/admin/pickup-orders?code=${encoded}`, currentUrl, 'Xem đơn mang về');
+  }
+  if (isCustomerRole(userRole)) {
+    return buildDetailModalWithLink(`/profile?tab=pickup-orders&code=${encoded}`, currentUrl, 'Xem đơn mang về');
+  }
+  return { mode: 'detail_modal' };
+}
+
+function resolvePaymentReservationLink(
+  code: string | null | undefined,
+  userRole: string | undefined,
+  currentUrl: string,
+): ResolvedNotificationAction {
+  if (!code) return { mode: 'detail_modal' };
+  const encoded = encodeURIComponent(code);
+  if (userRole === 'STAFF') {
+    return buildDetailModalWithLink(`/staff/reservations?code=${encoded}`, currentUrl, 'Xem đặt bàn');
+  }
+  if (isCustomerRole(userRole)) {
+    return buildDetailModalWithLink(`/profile?tab=reservations&code=${encoded}`, currentUrl, 'Xem đặt bàn');
+  }
+  return { mode: 'detail_modal' };
+}
+
+function resolvePaymentNotificationAction(
+  notification: INotification,
+  userRole: string | undefined,
+  currentUrl: string,
+): ResolvedNotificationAction {
+  const orderCode = notification.data?.orderCode;
+  const resCode = notification.data?.reservationCode;
+  const targetCode = notification.data?.targetCode;
+
+  if (notification.data?.targetType === 'PICKUP' || orderCode) {
+    return resolvePaymentPickupLink(orderCode ? orderCode : targetCode, userRole, currentUrl);
+  }
+
+  if (notification.data?.targetType === 'RESERVATION' || resCode) {
+    return resolvePaymentReservationLink(resCode ? resCode : targetCode, userRole, currentUrl);
+  }
+
+  return { mode: 'detail_modal' };
+}
+
+function resolvePickupNotificationAction(
+  orderCode: string | undefined,
+  userRole: string | undefined,
+  currentUrl: string,
+  currentPathname: string,
+): ResolvedNotificationAction {
+  if (userRole === 'STAFF') {
+    if (orderCode) {
+      return buildNavigateOrModal(
+        `/staff/pickup-orders?code=${encodeURIComponent(orderCode)}`,
+        currentUrl,
+        'Xem đơn mang về',
+      );
+    }
+    return buildDetailModalWithLink('/staff/pickup-orders', currentPathname, 'Mở Đơn mang về');
+  }
+
+  if (userRole === 'ADMIN') {
+    if (orderCode) {
+      return buildNavigateOrModal(
+        `/admin/pickup-orders?code=${encodeURIComponent(orderCode)}`,
+        currentUrl,
+        'Xem đơn mang về',
+      );
+    }
+    return buildDetailModalWithLink('/admin/pickup-orders', currentPathname, 'Mở Đơn mang về');
+  }
+
+  if (userRole === 'KITCHEN') {
+    return buildKitchenQueueAction(currentPathname);
+  }
+
+  if (orderCode) {
+    return buildNavigateOrModal(
+      `/profile?tab=pickup-orders&code=${encodeURIComponent(orderCode)}`,
+      currentUrl,
+      'Xem đơn mang về',
+    );
+  }
+  return buildDetailModalWithLink('/profile?tab=pickup-orders', currentUrl, 'Xem đơn mang về');
+}
+
+function resolveKitchenOrTableNotificationAction(
+  notification: INotification,
+  userRole: string | undefined,
+  currentUrl: string,
+  currentPathname: string,
+): ResolvedNotificationAction {
+  const isKitchenQueueAlert =
+    notification.type === 'KITCHEN_NEW_BATCH' ||
+    notification.type === 'KITCHEN_NEW_PICKUP';
+  const branchId = getNotificationBranchId(notification);
+  const tableId = notification.data?.tableId;
+
+  if (userRole === 'KITCHEN') {
+    return buildKitchenQueueAction(currentPathname);
+  }
+
+  if (userRole === 'ADMIN') {
+    if (isKitchenQueueAlert) {
+      return buildKitchenQueueAction(currentPathname, branchId);
+    }
+    return buildDetailModalWithLink('/admin/tables', currentPathname, 'Quản lý bàn ăn');
+  }
+
+  if (userRole === 'STAFF') {
+    if (isKitchenQueueAlert) {
+      return buildKitchenQueueAction(currentPathname, branchId);
+    }
+    if (tableId) {
+      return buildNavigateOrModal(
+        `/staff/table-turnover?table=${encodeURIComponent(tableId)}`,
+        currentUrl,
+        'Xem bàn ăn',
+      );
+    }
+    return buildDetailModalWithLink('/staff/table-turnover', currentPathname, 'Mở Vận hành bàn');
+  }
+
+  return { mode: 'detail_modal' };
+}
+
+function resolveReservationNotificationAction(
+  resCode: string | undefined,
+  userRole: string | undefined,
+  currentUrl: string,
+  currentPathname: string,
+): ResolvedNotificationAction {
+  if (userRole === 'STAFF') {
+    if (resCode) {
+      return buildNavigateOrModal(
+        `/staff/reservations?code=${encodeURIComponent(resCode)}`,
+        currentUrl,
+        'Xem đặt bàn',
+      );
+    }
+    return buildDetailModalWithLink('/staff/reservations', currentPathname, 'Mở trang Đặt bàn');
+  }
+
+  // Admin và Kitchen không có quyền truy cập /staff/reservations nên luôn xem qua modal chi tiết.
+  if (userRole === 'ADMIN') {
+    return { mode: 'detail_modal' };
+  }
+  if (userRole === 'KITCHEN') {
+    return buildDetailModalWithLink('/kitchen', currentPathname, 'Mở Màn hình Bếp');
+  }
+
+  if (resCode) {
+    return buildNavigateOrModal(
+      `/profile?tab=reservations&code=${encodeURIComponent(resCode)}`,
+      currentUrl,
+      'Xem đặt bàn',
+    );
+  }
+  return buildDetailModalWithLink('/profile?tab=reservations', currentUrl, 'Xem lịch đặt bàn');
+}
+
+function isKitchenOrTableNotification(notification: INotification): boolean {
+  return (
+    notification.type === 'TABLE_PAYMENT_REQUESTED' ||
+    notification.type === 'TABLE_DIRTY_OVERDUE' ||
+    notification.category === 'KITCHEN' ||
+    notification.type.startsWith('KITCHEN_')
+  );
+}
+
+function resolveGeneralNotificationAction(
+  notification: INotification,
+  userRole: string | undefined,
+  currentPathname: string,
+): ResolvedNotificationAction | null {
+  // Thông báo đăng nhập hằng ngày / chào mừng luôn mở modal chi tiết, tránh ép chuyển sang /menu.
+  if (notification.type === 'AUTH_DAILY_LOGIN' || notification.type === 'AUTH_WELCOME') {
+    return { mode: 'detail_modal' };
+  }
+  if (notification.category === 'SECURITY') {
+    return buildDetailModalWithLink('/profile', currentPathname, 'Đi tới Tài khoản');
+  }
+  if (notification.category === 'ACCOUNT' || notification.type.startsWith('STAFF_')) {
+    return buildDetailModalWithLink('/profile', currentPathname, 'Xem hồ sơ');
+  }
+  if (notification.category === 'SYSTEM' || notification.type === 'ADMIN_SYSTEM_ALERT') {
+    if (userRole === 'ADMIN') {
+      return buildDetailModalWithLink('/admin', currentPathname, 'Về Bảng điều khiển');
+    }
+    return { mode: 'detail_modal' };
+  }
+  return null;
+}
+
 function resolveNotificationAction(
   notification: INotification,
   userRole: string | undefined,
   currentUrl: string,
 ): ResolvedNotificationAction {
-  const resCode = notification.data?.reservationCode;
-  const orderCode = notification.data?.orderCode;
-  const targetCode = notification.data?.targetCode;
-  const tableId = notification.data?.tableId;
-  const branchId = getNotificationBranchId(notification);
   const currentPathname = currentUrl.split('?')[0];
 
-  // Thông báo đăng nhập hằng ngày / chào mừng luôn mở modal chi tiết, tránh ép chuyển sang /menu.
-  if (
-    notification.type === 'AUTH_DAILY_LOGIN' ||
-    notification.type === 'AUTH_WELCOME'
-  ) {
-    return { mode: 'detail_modal' };
+  const generalAction = resolveGeneralNotificationAction(notification, userRole, currentPathname);
+  if (generalAction) {
+    return generalAction;
   }
 
-  if (notification.category === 'SECURITY') {
-    return {
-      mode: 'detail_modal',
-      targetUrl: currentPathname !== '/profile' ? '/profile' : undefined,
-      actionLabel: currentPathname !== '/profile' ? 'Đi tới Tài khoản' : undefined,
-    };
+  if (notification.type === 'PAYMENT_FAILED' || notification.type === 'PAYMENT_REFUNDED') {
+    return resolvePaymentNotificationAction(notification, userRole, currentUrl);
   }
 
-  if (
-    notification.category === 'ACCOUNT' ||
-    notification.type.startsWith('STAFF_')
-  ) {
-    return {
-      mode: 'detail_modal',
-      targetUrl: currentPathname !== '/profile' ? '/profile' : undefined,
-      actionLabel: currentPathname !== '/profile' ? 'Xem hồ sơ' : undefined,
-    };
+  if (notification.category === 'PICKUP' || notification.type.startsWith('PICKUP_')) {
+    return resolvePickupNotificationAction(
+      notification.data?.orderCode,
+      userRole,
+      currentUrl,
+      currentPathname,
+    );
   }
 
-  if (notification.category === 'SYSTEM' || notification.type === 'ADMIN_SYSTEM_ALERT') {
-    if (userRole === 'ADMIN' && currentPathname !== '/admin') {
-      return {
-        mode: 'detail_modal',
-        targetUrl: '/admin',
-        actionLabel: 'Về Bảng điều khiển',
-      };
-    }
-    return { mode: 'detail_modal' };
+  if (isKitchenOrTableNotification(notification)) {
+    return resolveKitchenOrTableNotificationAction(
+      notification,
+      userRole,
+      currentUrl,
+      currentPathname,
+    );
   }
 
-  if (
-    notification.type === 'PAYMENT_FAILED' ||
-    notification.type === 'PAYMENT_REFUNDED'
-  ) {
-    let relatedUrl: string | undefined;
-    let relatedLabel: string | undefined;
-
-    const effectivePickupCode = orderCode ? orderCode : targetCode;
-    const effectiveResCode = resCode ? resCode : targetCode;
-
-    if (notification.data?.targetType === 'PICKUP' || orderCode) {
-      if (userRole === 'STAFF' && effectivePickupCode) {
-        relatedUrl = `/staff/pickup-orders?code=${encodeURIComponent(effectivePickupCode)}`;
-        relatedLabel = 'Xem đơn mang về';
-      } else if (userRole === 'ADMIN' && effectivePickupCode) {
-        relatedUrl = `/admin/pickup-orders?code=${encodeURIComponent(effectivePickupCode)}`;
-        relatedLabel = 'Xem đơn mang về';
-      } else if ((!userRole || userRole === 'USER') && effectivePickupCode) {
-        relatedUrl = `/profile?tab=pickup-orders&code=${encodeURIComponent(effectivePickupCode)}`;
-        relatedLabel = 'Xem đơn mang về';
-      }
-    } else if (notification.data?.targetType === 'RESERVATION' || resCode) {
-      if (userRole === 'STAFF' && effectiveResCode) {
-        relatedUrl = `/staff/reservations?code=${encodeURIComponent(effectiveResCode)}`;
-        relatedLabel = 'Xem đặt bàn';
-      } else if ((!userRole || userRole === 'USER') && effectiveResCode) {
-        relatedUrl = `/profile?tab=reservations&code=${encodeURIComponent(effectiveResCode)}`;
-        relatedLabel = 'Xem đặt bàn';
-      }
-    }
-
-    return {
-      mode: 'detail_modal',
-      targetUrl: relatedUrl && currentUrl !== relatedUrl ? relatedUrl : undefined,
-      actionLabel: relatedUrl && currentUrl !== relatedUrl ? relatedLabel : undefined,
-    };
-  }
-
-  if (
-    notification.category === 'PICKUP' ||
-    notification.type.startsWith('PICKUP_')
-  ) {
-    if (userRole === 'STAFF') {
-      if (orderCode) {
-        return buildNavigateOrModal(
-          `/staff/pickup-orders?code=${encodeURIComponent(orderCode)}`,
-          currentUrl,
-          'Xem đơn mang về',
-        );
-      }
-      return {
-        mode: 'detail_modal',
-        targetUrl:
-          currentPathname !== '/staff/pickup-orders'
-            ? '/staff/pickup-orders'
-            : undefined,
-        actionLabel:
-          currentPathname !== '/staff/pickup-orders'
-            ? 'Mở Đơn mang về'
-            : undefined,
-      };
-    }
-
-    if (userRole === 'ADMIN') {
-      if (orderCode) {
-        return buildNavigateOrModal(
-          `/admin/pickup-orders?code=${encodeURIComponent(orderCode)}`,
-          currentUrl,
-          'Xem đơn mang về',
-        );
-      }
-      return {
-        mode: 'detail_modal',
-        targetUrl:
-          currentPathname !== '/admin/pickup-orders'
-            ? '/admin/pickup-orders'
-            : undefined,
-        actionLabel:
-          currentPathname !== '/admin/pickup-orders'
-            ? 'Mở Đơn mang về'
-            : undefined,
-      };
-    }
-
-    if (userRole === 'KITCHEN') {
-      if (currentPathname === '/kitchen') {
-        return { mode: 'detail_modal' };
-      }
-      return {
-        mode: 'navigate',
-        targetUrl: '/kitchen',
-        actionLabel: 'Mở Màn hình Bếp',
-      };
-    }
-
-    if (orderCode) {
-      return buildNavigateOrModal(
-        `/profile?tab=pickup-orders&code=${encodeURIComponent(orderCode)}`,
-        currentUrl,
-        'Xem đơn mang về',
-      );
-    }
-    return {
-      mode: 'detail_modal',
-      targetUrl:
-        currentUrl !== '/profile?tab=pickup-orders'
-          ? '/profile?tab=pickup-orders'
-          : undefined,
-      actionLabel:
-        currentUrl !== '/profile?tab=pickup-orders'
-          ? 'Xem đơn mang về'
-          : undefined,
-    };
-  }
-
-  if (
-    notification.type === 'TABLE_PAYMENT_REQUESTED' ||
-    notification.type === 'TABLE_DIRTY_OVERDUE' ||
-    notification.category === 'KITCHEN' ||
-    notification.type.startsWith('KITCHEN_')
-  ) {
-    const isKitchenQueueAlert =
-      notification.type === 'KITCHEN_NEW_BATCH' ||
-      notification.type === 'KITCHEN_NEW_PICKUP';
-
-    if (userRole === 'KITCHEN') {
-      if (currentPathname === '/kitchen') {
-        return { mode: 'detail_modal' };
-      }
-      return {
-        mode: 'navigate',
-        targetUrl: '/kitchen',
-        actionLabel: 'Mở Màn hình Bếp',
-      };
-    }
-
-    if (userRole === 'ADMIN') {
-      if (isKitchenQueueAlert) {
-        const kitchenUrl = branchId
-          ? `/kitchen?branchId=${encodeURIComponent(branchId)}`
-          : '/kitchen';
-        if (currentPathname === '/kitchen') {
-          return { mode: 'detail_modal' };
-        }
-        return {
-          mode: 'navigate',
-          targetUrl: kitchenUrl,
-          actionLabel: 'Mở Màn hình Bếp',
-        };
-      }
-      return {
-        mode: 'detail_modal',
-        targetUrl:
-          currentPathname !== '/admin/tables' ? '/admin/tables' : undefined,
-        actionLabel:
-          currentPathname !== '/admin/tables' ? 'Quản lý bàn ăn' : undefined,
-      };
-    }
-
-    if (userRole === 'STAFF') {
-      if (isKitchenQueueAlert) {
-        const kitchenUrl = branchId
-          ? `/kitchen?branchId=${encodeURIComponent(branchId)}`
-          : '/kitchen';
-        if (currentPathname === '/kitchen') {
-          return { mode: 'detail_modal' };
-        }
-        return {
-          mode: 'navigate',
-          targetUrl: kitchenUrl,
-          actionLabel: 'Mở Màn hình Bếp',
-        };
-      }
-      if (tableId) {
-        return buildNavigateOrModal(
-          `/staff/table-turnover?table=${encodeURIComponent(tableId)}`,
-          currentUrl,
-          'Xem bàn ăn',
-        );
-      }
-      return {
-        mode: 'detail_modal',
-        targetUrl:
-          currentPathname !== '/staff/table-turnover'
-            ? '/staff/table-turnover'
-            : undefined,
-        actionLabel:
-          currentPathname !== '/staff/table-turnover'
-            ? 'Mở Vận hành bàn'
-            : undefined,
-      };
-    }
-
-    return { mode: 'detail_modal' };
-  }
-
-  if (
-    notification.category === 'RESERVATION' ||
-    notification.type.startsWith('RESERVATION_')
-  ) {
-    if (userRole === 'STAFF') {
-      if (resCode) {
-        return buildNavigateOrModal(
-          `/staff/reservations?code=${encodeURIComponent(resCode)}`,
-          currentUrl,
-          'Xem đặt bàn',
-        );
-      }
-      return {
-        mode: 'detail_modal',
-        targetUrl:
-          currentPathname !== '/staff/reservations'
-            ? '/staff/reservations'
-            : undefined,
-        actionLabel:
-          currentPathname !== '/staff/reservations'
-            ? 'Mở trang Đặt bàn'
-            : undefined,
-      };
-    }
-
-    // Admin và Kitchen không có quyền truy cập /staff/reservations nên luôn xem qua modal chi tiết.
-    if (userRole === 'ADMIN') {
-      return { mode: 'detail_modal' };
-    }
-    if (userRole === 'KITCHEN') {
-      return {
-        mode: 'detail_modal',
-        targetUrl: currentPathname !== '/kitchen' ? '/kitchen' : undefined,
-        actionLabel: currentPathname !== '/kitchen' ? 'Mở Màn hình Bếp' : undefined,
-      };
-    }
-
-    if (resCode) {
-      return buildNavigateOrModal(
-        `/profile?tab=reservations&code=${encodeURIComponent(resCode)}`,
-        currentUrl,
-        'Xem đặt bàn',
-      );
-    }
-    return {
-      mode: 'detail_modal',
-      targetUrl:
-        currentUrl !== '/profile?tab=reservations'
-          ? '/profile?tab=reservations'
-          : undefined,
-      actionLabel:
-        currentUrl !== '/profile?tab=reservations'
-          ? 'Xem lịch đặt bàn'
-          : undefined,
-    };
+  if (notification.category === 'RESERVATION' || notification.type.startsWith('RESERVATION_')) {
+    return resolveReservationNotificationAction(
+      notification.data?.reservationCode,
+      userRole,
+      currentUrl,
+      currentPathname,
+    );
   }
 
   return { mode: 'detail_modal' };

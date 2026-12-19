@@ -130,6 +130,110 @@ export const AdminPickupOrders: React.FC = () => {
     .filter((o) => o.status === 'COMPLETED')
     .reduce((sum, o) => sum + Number(o.totalAmount), 0);
 
+  let ordersTableBody: React.ReactNode;
+  if (loading) {
+    ordersTableBody = (
+      <tr>
+        <td colSpan={7} className="p-8 text-center text-gray-400 dark:text-gray-500">
+          <RefreshCw size={20} className="animate-spin inline mr-2 text-primary" />
+          Đang tải danh sách đơn mang về...
+        </td>
+      </tr>
+    );
+  } else if (orders.length === 0) {
+    ordersTableBody = (
+      <tr>
+        <td colSpan={7} className="p-8 text-center text-gray-400 dark:text-gray-500">
+          Không tìm thấy đơn hàng mang về nào.
+        </td>
+      </tr>
+    );
+  } else {
+    ordersTableBody = orders.map((order) => {
+      const isUpdating = workflow.updatingOrderId === order.id;
+      const statusBadge = PICKUP_STATUS_CONFIG[order.status];
+      const nextAction = PICKUP_NEXT_ACTIONS[order.status];
+      const NextIcon = nextAction?.icon;
+
+      return (
+        <tr
+          key={order.id}
+          className="hover:bg-gray-50/60 dark:hover:bg-slate-700/40 transition-colors"
+        >
+          <td className="p-3.5 font-bold font-mono text-primary text-sm">
+            {order.orderCode}
+          </td>
+          <td className="p-3.5">
+            <p className="font-bold text-gray-800 dark:text-gray-100">{order.customerName}</p>
+            <p className="text-xs text-gray-400 font-mono">{order.customerPhone}</p>
+          </td>
+          <td className="p-3.5 text-gray-600 dark:text-gray-300 font-medium">
+            {order.branch ? order.branch.name : '—'}
+          </td>
+          <td className="p-3.5 text-gray-600 dark:text-gray-300">
+            <div className="flex items-center gap-1 font-semibold text-gray-800 dark:text-gray-100">
+              <Clock size={14} className="text-gray-400" />
+              <span>{order.pickupTime}</span>
+            </div>
+            <span className="text-xs text-gray-400">
+              {new Date(order.pickupDate).toLocaleDateString('vi-VN')}
+            </span>
+          </td>
+          <td className="p-3.5 font-bold text-gray-800 dark:text-gray-100">
+            {formatPrice(Number(order.totalAmount))}
+          </td>
+          <td className="p-3.5">
+            <span
+              className={`px-2.5 py-1 rounded-full text-xs font-bold inline-block border ${
+                statusBadge
+                  ? statusBadge.badge
+                  : 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-slate-800 dark:text-gray-300 dark:border-slate-700'
+              }`}
+            >
+              {statusBadge ? statusBadge.label : order.status}
+            </span>
+          </td>
+          <td className="p-3.5 text-right">
+            <div className="flex items-center justify-end gap-1.5 flex-wrap">
+              {nextAction && NextIcon && (
+                <button
+                  type="button"
+                  onClick={() => workflow.handleUpdateStatus(order.id, nextAction.nextStatus)}
+                  disabled={isUpdating}
+                  className={`px-2.5 py-1.5 font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50 ${nextAction.tableClassName}`}
+                  title={nextAction.tableTitle}
+                >
+                  <NextIcon size={13} />
+                  <span>{nextAction.tableLabel}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => workflow.setSelectedOrder(order)}
+                className="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-gray-200 rounded-lg font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
+              >
+                <Eye size={13} />
+                <span>Xem</span>
+              </button>
+
+              {['PENDING', 'CONFIRMED', 'PREPARING'].includes(order.status) && (
+                <button
+                  type="button"
+                  onClick={() => workflow.setCancelOrderTarget(order)}
+                  className="px-2 py-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg font-medium inline-flex items-center gap-0.5 cursor-pointer transition-colors"
+                  title="Hủy đơn hàng"
+                >
+                  <XCircle size={13} />
+                </button>
+              )}
+            </div>
+          </td>
+        </tr>
+      );
+    });
+  }
+
   return (
     <div className="p-6 space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -259,104 +363,7 @@ export const AdminPickupOrders: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-slate-700/60">
-              {loading ? (
-                <tr>
-                  <td colSpan={7} className="p-8 text-center text-gray-400 dark:text-gray-500">
-                    <RefreshCw size={20} className="animate-spin inline mr-2 text-primary" />
-                    Đang tải danh sách đơn mang về...
-                  </td>
-                </tr>
-              ) : orders.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="p-8 text-center text-gray-400 dark:text-gray-500">
-                    Không tìm thấy đơn hàng mang về nào.
-                  </td>
-                </tr>
-              ) : (
-                orders.map((order) => {
-                  const isUpdating = workflow.updatingOrderId === order.id;
-                  const statusBadge = PICKUP_STATUS_CONFIG[order.status];
-                  const nextAction = PICKUP_NEXT_ACTIONS[order.status];
-                  const NextIcon = nextAction?.icon;
-
-                  return (
-                    <tr
-                      key={order.id}
-                      className="hover:bg-gray-50/60 dark:hover:bg-slate-700/40 transition-colors"
-                    >
-                      <td className="p-3.5 font-bold font-mono text-primary text-sm">
-                        {order.orderCode}
-                      </td>
-                      <td className="p-3.5">
-                        <p className="font-bold text-gray-800 dark:text-gray-100">{order.customerName}</p>
-                        <p className="text-xs text-gray-400 font-mono">{order.customerPhone}</p>
-                      </td>
-                      <td className="p-3.5 text-gray-600 dark:text-gray-300 font-medium">
-                        {order.branch ? order.branch.name : '—'}
-                      </td>
-                      <td className="p-3.5 text-gray-600 dark:text-gray-300">
-                        <div className="flex items-center gap-1 font-semibold text-gray-800 dark:text-gray-100">
-                          <Clock size={14} className="text-gray-400" />
-                          <span>{order.pickupTime}</span>
-                        </div>
-                        <span className="text-xs text-gray-400">
-                          {new Date(order.pickupDate).toLocaleDateString('vi-VN')}
-                        </span>
-                      </td>
-                      <td className="p-3.5 font-bold text-gray-800 dark:text-gray-100">
-                        {formatPrice(Number(order.totalAmount))}
-                      </td>
-                      <td className="p-3.5">
-                        <span
-                          className={`px-2.5 py-1 rounded-full text-xs font-bold inline-block border ${
-                            statusBadge
-                              ? statusBadge.badge
-                              : 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-slate-800 dark:text-gray-300 dark:border-slate-700'
-                          }`}
-                        >
-                          {statusBadge ? statusBadge.label : order.status}
-                        </span>
-                      </td>
-                      <td className="p-3.5 text-right">
-                        <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                          {nextAction && NextIcon && (
-                            <button
-                              type="button"
-                              onClick={() => workflow.handleUpdateStatus(order.id, nextAction.nextStatus)}
-                              disabled={isUpdating}
-                              className={`px-2.5 py-1.5 font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50 ${nextAction.tableClassName}`}
-                              title={nextAction.tableTitle}
-                            >
-                              <NextIcon size={13} />
-                              <span>{nextAction.tableLabel}</span>
-                            </button>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={() => workflow.setSelectedOrder(order)}
-                            className="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-gray-200 rounded-lg font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
-                          >
-                            <Eye size={13} />
-                            <span>Xem</span>
-                          </button>
-
-                          {['PENDING', 'CONFIRMED', 'PREPARING'].includes(order.status) && (
-                            <button
-                              type="button"
-                              onClick={() => workflow.setCancelOrderTarget(order)}
-                              className="px-2 py-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg font-medium inline-flex items-center gap-0.5 cursor-pointer transition-colors"
-                              title="Hủy đơn hàng"
-                            >
-                              <XCircle size={13} />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
+              {ordersTableBody}
             </tbody>
           </table>
         </div>

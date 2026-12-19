@@ -42,6 +42,52 @@ export const extractBranchList = (response: unknown): IBranch[] => {
   return [];
 };
 
+const resolveComparisonOriginalPrice = (
+  isPriceOverridden: boolean,
+  effectivePrice: number,
+  basePrice: number,
+  rawOriginalPrice: number | null,
+): number | null => {
+  if (isPriceOverridden && effectivePrice < basePrice) {
+    return basePrice;
+  }
+  if (rawOriginalPrice !== null && !Number.isNaN(rawOriginalPrice) && rawOriginalPrice > effectivePrice) {
+    return rawOriginalPrice;
+  }
+  return null;
+};
+
+const resolveBranchItemPricing = (
+  menuPrice: unknown,
+  priceOverrideValue: unknown,
+  originalPriceValue: unknown,
+) => {
+  const basePrice = Number(menuPrice);
+  const hasOverride = priceOverrideValue !== null && priceOverrideValue !== undefined;
+  const parsedOverride = hasOverride ? Number(priceOverrideValue) : null;
+  const hasValidOverride = parsedOverride !== null && !Number.isNaN(parsedOverride);
+  const effectivePrice = hasValidOverride ? parsedOverride : basePrice;
+  const isPriceOverridden = hasValidOverride && parsedOverride !== basePrice;
+
+  const rawOriginalPrice =
+    originalPriceValue !== null && originalPriceValue !== undefined
+      ? Number(originalPriceValue)
+      : null;
+
+  return {
+    price: Number.isNaN(effectivePrice) ? 0 : effectivePrice,
+    basePrice: Number.isNaN(basePrice) ? 0 : basePrice,
+    originalPrice: resolveComparisonOriginalPrice(
+      isPriceOverridden,
+      effectivePrice,
+      basePrice,
+      rawOriginalPrice,
+    ),
+    priceOverride: parsedOverride,
+    isPriceOverridden,
+  };
+};
+
 export const normalizeBranchMenuItem = (
   branchItem: IBranchMenuItem,
   branchName?: string,
@@ -51,24 +97,11 @@ export const normalizeBranchMenuItem = (
     return null;
   }
 
-  const basePrice = Number(menuItem.price);
-  const hasOverride = branchItem.priceOverride !== null && branchItem.priceOverride !== undefined;
-  const parsedOverride = hasOverride ? Number(branchItem.priceOverride) : null;
-  const effectivePrice = parsedOverride !== null && !Number.isNaN(parsedOverride)
-    ? parsedOverride
-    : basePrice;
-  const isPriceOverridden = parsedOverride !== null && !Number.isNaN(parsedOverride) && parsedOverride !== basePrice;
-
-  const rawOriginalPrice = menuItem.originalPrice !== null && menuItem.originalPrice !== undefined
-    ? Number(menuItem.originalPrice)
-    : null;
-
-  let comparisonOriginalPrice: number | null = null;
-  if (isPriceOverridden && effectivePrice < basePrice) {
-    comparisonOriginalPrice = basePrice;
-  } else if (rawOriginalPrice !== null && !Number.isNaN(rawOriginalPrice) && rawOriginalPrice > effectivePrice) {
-    comparisonOriginalPrice = rawOriginalPrice;
-  }
+  const pricing = resolveBranchItemPricing(
+    menuItem.price,
+    branchItem.priceOverride,
+    menuItem.originalPrice,
+  );
 
   return {
     id: menuItem.id,
@@ -77,11 +110,7 @@ export const normalizeBranchMenuItem = (
     branchName,
     name: menuItem.name,
     description: typeof menuItem.description === 'string' ? menuItem.description : '',
-    price: Number.isNaN(effectivePrice) ? 0 : effectivePrice,
-    basePrice: Number.isNaN(basePrice) ? 0 : basePrice,
-    originalPrice: comparisonOriginalPrice,
-    priceOverride: parsedOverride,
-    isPriceOverridden,
+    ...pricing,
     image: typeof menuItem.imageUrl === 'string' ? menuItem.imageUrl : '',
     imageUrl: menuItem.imageUrl ?? null,
     categoryId: menuItem.categoryId,

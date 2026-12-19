@@ -16,9 +16,11 @@ export const truncateText = (text: string, maxLength = 100): string => {
 };
 
 export const generateStars = (rating: number): Array<'full' | 'half' | 'empty'> => {
-  return Array.from({ length: 5 }, (_, i) =>
-    i < Math.floor(rating) ? 'full' : i < rating ? 'half' : 'empty',
-  );
+  return Array.from({ length: 5 }, (_, i) => {
+    if (i < Math.floor(rating)) return 'full';
+    if (i < rating) return 'half';
+    return 'empty';
+  });
 };
 
 export const scrollToTop = (): void => {

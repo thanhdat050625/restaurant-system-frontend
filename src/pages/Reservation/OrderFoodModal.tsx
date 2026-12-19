@@ -30,6 +30,115 @@ interface OrderFoodModalProps {
   onSuccess?: () => void;
 }
 
+interface OrderFoodMenuListProps {
+  isLoadingMenu: boolean;
+  filteredItems: IBranchMenuItem[];
+  selectedItems: IPreOrderItem[];
+  search: string;
+  onAddOrIncrement: (item: IBranchMenuItem) => void;
+  onDecrement: (menuItemId: string) => void;
+}
+
+const OrderFoodMenuList: React.FC<OrderFoodMenuListProps> = ({
+  isLoadingMenu,
+  filteredItems,
+  selectedItems,
+  search,
+  onAddOrIncrement,
+  onDecrement,
+}) => {
+  if (isLoadingMenu) {
+    return (
+      <div className="py-12 flex flex-col items-center justify-center gap-2 text-gray-400">
+        <RefreshCw size={24} className="animate-spin text-primary" />
+        <p>Đang tải thực đơn chi nhánh...</p>
+      </div>
+    );
+  }
+
+  if (filteredItems.length === 0) {
+    return (
+      <div className="py-10 text-center text-gray-400">
+        <UtensilsCrossed size={32} className="mx-auto mb-2 text-gray-300 dark:text-gray-600" />
+        {search ? 'Không tìm thấy món ăn phù hợp.' : 'Chi nhánh chưa có món ăn nào.'}
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto custom-scrollbar p-1">
+      {filteredItems.map((item) => {
+        const finalPrice =
+          item.priceOverride !== null ? Number(item.priceOverride) : Number(item.menuItem?.price || 0);
+        const selected = selectedItems.find((p) => p.menuItemId === item.menuItemId);
+
+        return (
+          <div
+            key={item.id}
+            className={`p-2.5 rounded-xl border transition-all flex items-center gap-2.5 ${
+              selected
+                ? 'border-primary bg-primary/5 dark:bg-primary/10 ring-1 ring-primary/30'
+                : 'border-gray-200 dark:border-slate-700 hover:border-primary/40 bg-white dark:bg-slate-800'
+            }`}
+          >
+            <SafeImage
+              src={item.menuItem?.imageUrl}
+              alt={item.menuItem?.name}
+              fallbackType="dish"
+              className="w-14 h-14 rounded-lg object-cover shrink-0 border border-gray-100 dark:border-slate-700"
+              loading="lazy"
+            />
+            <div className="flex-1 min-w-0">
+              <h4 className="font-semibold text-xs text-gray-800 dark:text-gray-100 truncate">
+                {item.menuItem?.name}
+              </h4>
+              <p className="text-xs font-bold text-primary mt-0.5 font-mono">{formatPrice(finalPrice)}</p>
+            </div>
+
+            {selected ? (
+              <div className="flex items-center gap-1 rounded-lg bg-gray-100 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 p-0.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onDecrement(item.menuItemId)}
+                  className="w-6 h-6 rounded flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <Minus size={12} />
+                </button>
+                <span className="w-5 text-center text-xs font-bold font-mono">{selected.quantity}</span>
+                <button
+                  type="button"
+                  onClick={() => onAddOrIncrement(item)}
+                  className="w-6 h-6 rounded flex items-center justify-center text-primary hover:bg-primary/10 cursor-pointer"
+                >
+                  <Plus size={12} />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onAddOrIncrement(item)}
+                className="w-8 h-8 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              >
+                <Plus size={16} />
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+const renderOrderSubmitIcon = (isSubmitting: boolean, isSeatedDineIn: boolean): React.ReactNode => {
+  if (isSubmitting) {
+    return <RefreshCw size={14} className="animate-spin" />;
+  }
+  if (isSeatedDineIn) {
+    return <Send size={14} />;
+  }
+  return <Check size={14} />;
+};
+
 export const OrderFoodModal: React.FC<OrderFoodModalProps> = ({
   isOpen,
   onClose,
@@ -217,15 +326,18 @@ export const OrderFoodModal: React.FC<OrderFoodModalProps> = ({
   );
   const existingItemsCount = existingInvoiceItems.reduce((sum, it) => sum + it.quantity, 0);
 
+  const seatedTargetLabel = reservation.table?.tableNumber
+    ? reservation.table.tableNumber
+    : `#${reservation.reservationCode}`;
+  const modalTitle = isSeatedDineIn
+    ? `Gọi thêm món xuống Bếp • ${seatedTargetLabel}`
+    : `Chọn món đặt trước • #${reservation.reservationCode}`;
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={
-        isSeatedDineIn
-          ? `Gọi thêm món xuống Bếp • ${reservation.table?.tableNumber || `#${reservation.reservationCode}`}`
-          : `Chọn món đặt trước • #${reservation.reservationCode}`
-      }
+      title={modalTitle}
     >
       <div className="space-y-4 text-xs">
         {/* Banner tóm tắt */}
@@ -297,78 +409,14 @@ export const OrderFoodModal: React.FC<OrderFoodModalProps> = ({
         </div>
 
         {/* Menu Items List */}
-        {isLoadingMenu ? (
-          <div className="py-12 flex flex-col items-center justify-center gap-2 text-gray-400">
-            <RefreshCw size={24} className="animate-spin text-primary" />
-            <p>Đang tải thực đơn chi nhánh...</p>
-          </div>
-        ) : filteredItems.length === 0 ? (
-          <div className="py-10 text-center text-gray-400">
-            <UtensilsCrossed size={32} className="mx-auto mb-2 text-gray-300 dark:text-gray-600" />
-            {search ? 'Không tìm thấy món ăn phù hợp.' : 'Chi nhánh chưa có món ăn nào.'}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto custom-scrollbar p-1">
-            {filteredItems.map((item) => {
-              const finalPrice =
-                item.priceOverride !== null ? Number(item.priceOverride) : Number(item.menuItem?.price || 0);
-              const selected = selectedItems.find((p) => p.menuItemId === item.menuItemId);
-
-              return (
-                <div
-                  key={item.id}
-                  className={`p-2.5 rounded-xl border transition-all flex items-center gap-2.5 ${
-                    selected
-                      ? 'border-primary bg-primary/5 dark:bg-primary/10 ring-1 ring-primary/30'
-                      : 'border-gray-200 dark:border-slate-700 hover:border-primary/40 bg-white dark:bg-slate-800'
-                  }`}
-                >
-                  <SafeImage
-                    src={item.menuItem?.imageUrl}
-                    alt={item.menuItem?.name}
-                    fallbackType="dish"
-                    className="w-14 h-14 rounded-lg object-cover shrink-0 border border-gray-100 dark:border-slate-700"
-                    loading="lazy"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <h4 className="font-semibold text-xs text-gray-800 dark:text-gray-100 truncate">
-                      {item.menuItem?.name}
-                    </h4>
-                    <p className="text-xs font-bold text-primary mt-0.5 font-mono">{formatPrice(finalPrice)}</p>
-                  </div>
-
-                  {selected ? (
-                    <div className="flex items-center gap-1 rounded-lg bg-gray-100 dark:bg-slate-900 border border-gray-200 dark:border-slate-700 p-0.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleDecrement(item.menuItemId)}
-                        className="w-6 h-6 rounded flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-slate-800 cursor-pointer"
-                      >
-                        <Minus size={12} />
-                      </button>
-                      <span className="w-5 text-center text-xs font-bold font-mono">{selected.quantity}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleAddOrIncrement(item)}
-                        className="w-6 h-6 rounded flex items-center justify-center text-primary hover:bg-primary/10 cursor-pointer"
-                      >
-                        <Plus size={12} />
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleAddOrIncrement(item)}
-                      className="w-8 h-8 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-                    >
-                      <Plus size={16} />
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <OrderFoodMenuList
+          isLoadingMenu={isLoadingMenu}
+          filteredItems={filteredItems}
+          selectedItems={selectedItems}
+          search={search}
+          onAddOrIncrement={handleAddOrIncrement}
+          onDecrement={handleDecrement}
+        />
 
         {/* Ghi chú gửi bếp cho đợt gọi mới */}
         {isSeatedDineIn && selectedItems.length > 0 && (
@@ -410,13 +458,7 @@ export const OrderFoodModal: React.FC<OrderFoodModalProps> = ({
             }
             className="px-4 py-2 bg-primary hover:bg-primary-hover active:scale-[0.98] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
           >
-            {isSubmitting ? (
-              <RefreshCw size={14} className="animate-spin" />
-            ) : isSeatedDineIn ? (
-              <Send size={14} />
-            ) : (
-              <Check size={14} />
-            )}
+            {renderOrderSubmitIcon(isSubmitting, isSeatedDineIn)}
             <span>
               {isSeatedDineIn
                 ? `Gửi xuống bếp (${totalCount})`

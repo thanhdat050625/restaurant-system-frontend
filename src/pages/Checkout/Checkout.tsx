@@ -46,6 +46,18 @@ const getBranchDescription = (branch: IBranch): string | undefined => {
   return branch.address?.detail;
 };
 
+const getCheckoutSubmitLabel = (
+  isSubmitting: boolean,
+  paymentMethod: CheckoutPaymentMethod,
+  total: number,
+): string => {
+  if (isSubmitting) return 'Đang gửi đơn...';
+  const formattedTotal = formatPrice(total);
+  if (paymentMethod === 'MOMO') return `Thanh toán qua MoMo (${formattedTotal})`;
+  if (paymentMethod === 'SEPAY') return `Thanh toán qua SePay (${formattedTotal})`;
+  return `Đặt món (${formattedTotal})`;
+};
+
 const Checkout: React.FC = () => {
   const navigate = useNavigate();
   const { items, branchId: cartBranchId, subtotal, total, clearCart } = useCart();
@@ -84,7 +96,12 @@ const Checkout: React.FC = () => {
     const fetchBranches = async () => {
       try {
         const res = await branchService.getBranches({ limit: 100 });
-        const list = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
+        let list: IBranch[] = [];
+        if (Array.isArray(res)) {
+          list = res;
+        } else if (Array.isArray(res?.data)) {
+          list = res.data;
+        }
         const activeBranches = list.filter((b) => b.status === 'ACTIVE');
         setBranches(activeBranches);
         setSelectedBranchId((current) => {
@@ -564,13 +581,7 @@ const Checkout: React.FC = () => {
                   disabled={isSubmitting || timeSlots.length === 0}
                   className="w-full py-4 bg-primary hover:bg-primary-dark text-white font-bold text-xs rounded-full transition-all hover:scale-[1.02] shadow-glow cursor-pointer disabled:opacity-50"
                 >
-                  {isSubmitting
-                    ? 'Đang gửi đơn...'
-                    : paymentMethod === 'MOMO'
-                      ? `Thanh toán qua MoMo (${formatPrice(total)})`
-                      : paymentMethod === 'SEPAY'
-                        ? `Thanh toán qua SePay (${formatPrice(total)})`
-                        : `Đặt món (${formatPrice(total)})`}
+                  {getCheckoutSubmitLabel(isSubmitting, paymentMethod, total)}
                 </button>
               </div>
             </div>

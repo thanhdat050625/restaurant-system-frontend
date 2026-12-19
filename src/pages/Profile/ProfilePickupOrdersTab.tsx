@@ -11,12 +11,166 @@ import { reviewService } from '../../services/reviewService';
 import { socketService } from '../../services/socketService';
 import { useAuth } from '../../features/auth/AuthContext';
 import { extractEntityByKey } from '../../features/notifications/notificationVisuals';
-import { IPickupOrder } from '../../types/pickup-order.type';
+import { IPickupOrder, PickupOrderStatus } from '../../types/pickup-order.type';
 import { formatPrice } from '../../utils/helpers';
 import ConfirmModal from '../../components/ui/ConfirmModal';
 import Modal from '../../components/ui/Modal';
 import SafeImage from '../../components/common/SafeImage';
 import { ReviewModal, ReviewTarget } from '../../components/reviews/ReviewModal';
+
+const PICKUP_STATUS_META: Record<PickupOrderStatus, { className: string; label: string }> = {
+  PENDING: {
+    className: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+    label: 'Chờ duyệt',
+  },
+  CONFIRMED: {
+    className: 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300',
+    label: 'Đã tiếp nhận',
+  },
+  PREPARING: {
+    className: 'bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300',
+    label: 'Bếp đang làm',
+  },
+  READY: {
+    className: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+    label: 'Sẵn sàng lấy',
+  },
+  COMPLETED: {
+    className: 'bg-gray-100 text-gray-700 dark:bg-slate-700 dark:text-gray-200',
+    label: 'Đã lấy món',
+  },
+  CANCELLED: {
+    className: 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300',
+    label: 'Đã hủy',
+  },
+};
+
+const getPickupStatusMeta = (status: PickupOrderStatus) => {
+  if (status in PICKUP_STATUS_META) {
+    return PICKUP_STATUS_META[status];
+  }
+  return PICKUP_STATUS_META.PENDING;
+};
+
+const getPickupBranchAddress = (branch: IPickupOrder['branch']): string | undefined => {
+  if (branch?.streetAddress) return branch.streetAddress;
+  if (typeof branch?.address === 'string') return branch.address;
+  return branch?.address?.detail;
+};
+
+interface PickupOrderCardProps {
+  order: IPickupOrder;
+  reviewedRating?: number;
+  onSelectQr: (order: IPickupOrder) => void;
+  onSelectCancel: (order: IPickupOrder) => void;
+  onSelectReview: (target: ReviewTarget) => void;
+}
+
+const PickupOrderCard: React.FC<PickupOrderCardProps> = ({
+  order,
+  reviewedRating,
+  onSelectQr,
+  onSelectCancel,
+  onSelectReview,
+}) => {
+  const statusMeta = getPickupStatusMeta(order.status);
+
+  return (
+    <div className="bg-white dark:bg-dark-surface rounded-2xl border border-light-border dark:border-dark-border p-5 shadow-sm space-y-3">
+      <div className="flex items-center justify-between">
+        <span className="font-mono font-bold text-sm text-primary bg-primary/10 px-2.5 py-1 rounded-lg">
+          {order.orderCode}
+        </span>
+        <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${statusMeta.className}`}>
+          {statusMeta.label}
+        </span>
+      </div>
+
+      <div>
+        <h3 className="text-sm font-bold text-gray-800 dark:text-white flex items-center gap-1.5">
+          <Building2 size={14} className="text-primary" />
+          <span>{order.branch?.name}</span>
+        </h3>
+        <p className="text-xs text-gray-400">{getPickupBranchAddress(order.branch)}</p>
+      </div>
+
+      <div className="p-3 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 rounded-xl text-xs flex items-center justify-between text-amber-900 dark:text-amber-300">
+        <div className="flex items-center gap-1.5 font-semibold">
+          <Clock size={14} className="text-amber-600" />
+          <span>Hẹn lấy:</span>
+        </div>
+        <span className="font-bold">
+          {order.pickupTime} — {new Date(order.pickupDate).toLocaleDateString('vi-VN')}
+        </span>
+      </div>
+
+      {/* Items */}
+      <div className="space-y-1 text-xs text-gray-600 dark:text-gray-300">
+        {(order.items || []).map((item) => (
+          <div key={item.id} className="flex justify-between">
+            <span>
+              {item.quantity}x {item.menuItem?.name}
+            </span>
+            <span className="font-semibold">{formatPrice(Number(item.subtotal))}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="pt-2 border-t border-gray-100 dark:border-dark-border flex justify-between items-center text-xs">
+        <span className="text-gray-500">Tổng tiền:</span>
+        <span className="font-extrabold text-sm text-primary">
+          {formatPrice(Number(order.totalAmount))}
+        </span>
+      </div>
+
+      {/* Action buttons */}
+      <div className="pt-2 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => onSelectQr(order)}
+          className="flex-1 py-2 px-3 bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+        >
+          <QrCode size={14} />
+          <span>Mã nhận hàng</span>
+        </button>
+
+        {order.canCancel && (
+          <button
+            type="button"
+            onClick={() => onSelectCancel(order)}
+            className="py-2 px-3 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+          >
+            Hủy đơn
+          </button>
+        )}
+
+        {order.status === 'COMPLETED' &&
+          (reviewedRating ? (
+            <span className="py-2 px-3 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 text-xs font-semibold rounded-xl inline-flex items-center gap-1">
+              <Star size={13} className="fill-amber-400 text-amber-400" />
+              <span>{reviewedRating.toFixed(1)} ★</span>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() =>
+                onSelectReview({
+                  type: 'PICKUP',
+                  id: order.id,
+                  code: order.orderCode,
+                  branchName: order.branch?.name || 'Chi nhánh FoodHub',
+                })
+              }
+              className="py-2 px-3 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Star size={13} />
+              <span>Đánh giá</span>
+            </button>
+          ))}
+      </div>
+    </div>
+  );
+};
 
 export const ProfilePickupOrdersTab: React.FC = () => {
   const { user } = useAuth();
@@ -180,148 +334,42 @@ export const ProfilePickupOrdersTab: React.FC = () => {
         </button>
       </div>
 
-      {loading ? (
-        <div className="p-12 text-center text-gray-400 text-xs">Đang tải danh sách đơn mang về...</div>
-      ) : orders.length === 0 ? (
-        <div className="p-12 text-center bg-white dark:bg-dark-surface rounded-2xl border border-light-border dark:border-dark-border">
-          <ShoppingBag size={48} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
-          <h3 className="text-sm font-bold text-gray-700 dark:text-gray-200">Chưa có đơn đặt mang về nào</h3>
-          <p className="text-xs text-gray-400 mt-1">
-            Bạn có thể chọn món tại Thực đơn và chọn giờ đến lấy để tiết kiệm thời gian chờ đợi.
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {orders.map((order) => (
-            <div
-              key={order.id}
-              className="bg-white dark:bg-dark-surface rounded-2xl border border-light-border dark:border-dark-border p-5 shadow-sm space-y-3"
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-mono font-bold text-sm text-primary bg-primary/10 px-2.5 py-1 rounded-lg">
-                  {order.orderCode}
-                </span>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                    order.status === 'COMPLETED'
-                      ? 'bg-gray-100 text-gray-700 dark:bg-slate-700 dark:text-gray-200'
-                      : order.status === 'READY'
-                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                        : order.status === 'PREPARING'
-                          ? 'bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300'
-                          : order.status === 'CONFIRMED'
-                            ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300'
-                            : order.status === 'CANCELLED'
-                              ? 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300'
-                              : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
-                  }`}
-                >
-                  {order.status === 'COMPLETED'
-                    ? 'Đã lấy món'
-                    : order.status === 'READY'
-                      ? 'Sẵn sàng lấy'
-                      : order.status === 'PREPARING'
-                        ? 'Bếp đang làm'
-                        : order.status === 'CONFIRMED'
-                          ? 'Đã tiếp nhận'
-                          : order.status === 'CANCELLED'
-                            ? 'Đã hủy'
-                            : 'Chờ duyệt'}
-                </span>
-              </div>
-
-              <div>
-                <h3 className="text-sm font-bold text-gray-800 dark:text-white flex items-center gap-1.5">
-                  <Building2 size={14} className="text-primary" />
-                  <span>{order.branch?.name}</span>
-                </h3>
-                <p className="text-xs text-gray-400">
-                  {order.branch?.streetAddress ||
-                    (typeof order.branch?.address === 'string'
-                      ? order.branch.address
-                      : order.branch?.address?.detail)}
-                </p>
-              </div>
-
-              <div className="p-3 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 rounded-xl text-xs flex items-center justify-between text-amber-900 dark:text-amber-300">
-                <div className="flex items-center gap-1.5 font-semibold">
-                  <Clock size={14} className="text-amber-600" />
-                  <span>Hẹn lấy:</span>
-                </div>
-                <span className="font-bold">
-                  {order.pickupTime} — {new Date(order.pickupDate).toLocaleDateString('vi-VN')}
-                </span>
-              </div>
-
-              {/* Items */}
-              <div className="space-y-1 text-xs text-gray-600 dark:text-gray-300">
-                {(order.items || []).map((item) => (
-                  <div key={item.id} className="flex justify-between">
-                    <span>
-                      {item.quantity}x {item.menuItem?.name}
-                    </span>
-                    <span className="font-semibold">{formatPrice(Number(item.subtotal))}</span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="pt-2 border-t border-gray-100 dark:border-dark-border flex justify-between items-center text-xs">
-                <span className="text-gray-500">Tổng tiền:</span>
-                <span className="font-extrabold text-sm text-primary">
-                  {formatPrice(Number(order.totalAmount))}
-                </span>
-              </div>
-
-              {/* Action buttons */}
-              <div className="pt-2 flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSelectedQrOrder(order)}
-                  className="flex-1 py-2 px-3 bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <QrCode size={14} />
-                  <span>Mã nhận hàng</span>
-                </button>
-
-                {order.canCancel && (
-                  <button
-                    type="button"
-                    onClick={() => setCancelTarget(order)}
-                    className="py-2 px-3 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
-                  >
-                    Hủy đơn
-                  </button>
-                )}
-
-                {order.status === 'COMPLETED' && (
-                  reviewedPickupOrders[order.id] ? (
-                    <span className="py-2 px-3 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 text-xs font-semibold rounded-xl inline-flex items-center gap-1">
-                      <Star size={13} className="fill-amber-400 text-amber-400" />
-                      <span>{reviewedPickupOrders[order.id].toFixed(1)} ★</span>
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setReviewTarget({
-                          type: 'PICKUP',
-                          id: order.id,
-                          code: order.orderCode,
-                          branchName: order.branch?.name || 'Chi nhánh FoodHub',
-                        })
-                      }
-                      className="py-2 px-3 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <Star size={13} />
-                      <span>Đánh giá</span>
-                    </button>
-                  )
-                )}
-              </div>
+      {(() => {
+        if (loading) {
+          return (
+            <div className="p-12 text-center text-gray-400 text-xs">
+              Đang tải danh sách đơn mang về...
             </div>
-          ))}
-        </div>
-      )}
+          );
+        }
+        if (orders.length === 0) {
+          return (
+            <div className="p-12 text-center bg-white dark:bg-dark-surface rounded-2xl border border-light-border dark:border-dark-border">
+              <ShoppingBag size={48} className="mx-auto text-gray-300 dark:text-gray-600 mb-3" />
+              <h3 className="text-sm font-bold text-gray-700 dark:text-gray-200">
+                Chưa có đơn đặt mang về nào
+              </h3>
+              <p className="text-xs text-gray-400 mt-1">
+                Bạn có thể chọn món tại Thực đơn và chọn giờ đến lấy để tiết kiệm thời gian chờ đợi.
+              </p>
+            </div>
+          );
+        }
+        return (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {orders.map((order) => (
+              <PickupOrderCard
+                key={order.id}
+                order={order}
+                reviewedRating={reviewedPickupOrders[order.id]}
+                onSelectQr={setSelectedQrOrder}
+                onSelectCancel={setCancelTarget}
+                onSelectReview={setReviewTarget}
+              />
+            ))}
+          </div>
+        );
+      })()}
 
       {/* Modal QR Code nhận món */}
       <Modal

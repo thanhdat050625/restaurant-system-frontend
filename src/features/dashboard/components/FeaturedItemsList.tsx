@@ -14,6 +14,53 @@ export const FeaturedItemsList: React.FC<FeaturedItemsListProps> = ({
   loading,
   featuredMenuItems,
 }) => {
+  let content: React.ReactNode;
+  if (loading) {
+    content = (
+      <div className="py-8 text-center text-gray-400 text-sm">Đang tải món ăn...</div>
+    );
+  } else if (featuredMenuItems.length === 0) {
+    content = (
+      <div className="py-6 text-center text-gray-400 text-xs">Chưa có món nào được đánh dấu nổi bật.</div>
+    );
+  } else {
+    content = (
+      <div className="space-y-2.5 max-h-[340px] overflow-y-auto pr-0.5">
+        {featuredMenuItems.slice(0, 5).map((item) => (
+          <div
+            key={item.id}
+            className="flex items-center justify-between p-2.5 rounded-xl border border-gray-100 bg-gray-50/50 hover:bg-white transition-all gap-3"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <SafeImage
+                src={item.imageUrl}
+                alt={item.name}
+                fallbackType="dish"
+                className="w-10 h-10 rounded-lg object-cover border border-gray-200 shrink-0"
+                fallbackNode={
+                  <div className="w-10 h-10 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center font-bold text-xs shrink-0">
+                    <UtensilsCrossed size={16} />
+                  </div>
+                }
+              />
+              <div className="min-w-0">
+                <h4 className="text-xs font-bold text-gray-900 truncate">{item.name}</h4>
+                <p className="text-[11px] text-gray-500 flex items-center gap-1 mt-0.5">
+                  <Clock size={11} /> {item.preparationTime ? item.preparationTime : 15}p nấu
+                </p>
+              </div>
+            </div>
+            <div className="text-right shrink-0">
+              <div className="text-xs font-bold text-orange-600 font-mono">
+                {formatPrice(typeof item.price === 'string' ? parseFloat(item.price) : item.price)}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-xs p-4 space-y-3.5">
       <div className="flex items-center justify-between">
@@ -34,45 +81,7 @@ export const FeaturedItemsList: React.FC<FeaturedItemsListProps> = ({
         </Link>
       </div>
 
-      {loading ? (
-        <div className="py-8 text-center text-gray-400 text-sm">Đang tải món ăn...</div>
-      ) : featuredMenuItems.length === 0 ? (
-        <div className="py-6 text-center text-gray-400 text-xs">Chưa có món nào được đánh dấu nổi bật.</div>
-      ) : (
-        <div className="space-y-2.5 max-h-[340px] overflow-y-auto pr-0.5">
-          {featuredMenuItems.slice(0, 5).map((item) => (
-            <div
-              key={item.id}
-              className="flex items-center justify-between p-2.5 rounded-xl border border-gray-100 bg-gray-50/50 hover:bg-white transition-all gap-3"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <SafeImage
-                  src={item.imageUrl}
-                  alt={item.name}
-                  fallbackType="dish"
-                  className="w-10 h-10 rounded-lg object-cover border border-gray-200 shrink-0"
-                  fallbackNode={
-                    <div className="w-10 h-10 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center font-bold text-xs shrink-0">
-                      <UtensilsCrossed size={16} />
-                    </div>
-                  }
-                />
-                <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-gray-900 truncate">{item.name}</h4>
-                  <p className="text-[11px] text-gray-500 flex items-center gap-1 mt-0.5">
-                    <Clock size={11} /> {item.preparationTime ? item.preparationTime : 15}p nấu
-                  </p>
-                </div>
-              </div>
-              <div className="text-right shrink-0">
-                <div className="text-xs font-bold text-orange-600 font-mono">
-                  {formatPrice(typeof item.price === 'string' ? parseFloat(item.price) : item.price)}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {content}
     </div>
   );
 };
