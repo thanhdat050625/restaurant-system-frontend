@@ -33,13 +33,15 @@ describe('reviewService', () => {
     expect(second).toEqual(first);
     expect(mockedGet).toHaveBeenCalledTimes(1);
 
-    mockedPost.mockResolvedValueOnce({ data: { data: { id: 'rev-1', rating: 5 } } });
+    mockedPost.mockResolvedValueOnce({ data: { data: { id: 'rev-1', overallRating: 5 } } });
     const created = await reviewService.createReview({
-      branchId: 'b-1',
-      rating: 5,
+      reservationId: 'res-1',
+      foodRating: 5,
+      ambianceRating: 5,
+      serviceRating: 5,
       comment: 'Món ngon',
-    } as Parameters<typeof reviewService.createReview>[0]);
-    expect(created).toEqual({ id: 'rev-1', rating: 5 });
+    });
+    expect(created).toEqual({ id: 'rev-1', overallRating: 5 });
 
     mockedGet.mockResolvedValueOnce({
       data: { 'b-1': { averageRating: 4.9, totalReviews: 13 } },
