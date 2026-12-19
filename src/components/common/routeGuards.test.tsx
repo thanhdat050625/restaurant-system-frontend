@@ -140,22 +140,14 @@ describe('Route Guards', () => {
       expect(screen.getByText('LOGIN_PAGE')).toBeInTheDocument();
     });
 
-    it('redirects STAFF user to /staff', () => {
-      mockAuthState({ isAuthenticated: true, user: makeUser('STAFF') });
+    it.each([
+      { role: 'STAFF', expectedText: 'STAFF_PORTAL', desc: 'redirects STAFF user to /staff' },
+      { role: 'USER', expectedText: 'HOME_PAGE', desc: 'redirects USER and KITCHEN roles to /' },
+      { role: 'ADMIN', expectedText: 'ADMIN_PANEL', desc: 'renders children for ADMIN role' },
+    ])('$desc', ({ role, expectedText }) => {
+      mockAuthState({ isAuthenticated: true, user: makeUser(role) });
       renderAdmin();
-      expect(screen.getByText('STAFF_PORTAL')).toBeInTheDocument();
-    });
-
-    it('redirects USER and KITCHEN roles to /', () => {
-      mockAuthState({ isAuthenticated: true, user: makeUser('USER') });
-      renderAdmin();
-      expect(screen.getByText('HOME_PAGE')).toBeInTheDocument();
-    });
-
-    it('renders children for ADMIN role', () => {
-      mockAuthState({ isAuthenticated: true, user: makeUser('ADMIN') });
-      renderAdmin();
-      expect(screen.getByText('ADMIN_PANEL')).toBeInTheDocument();
+      expect(screen.getByText(expectedText)).toBeInTheDocument();
     });
   });
 
@@ -185,22 +177,14 @@ describe('Route Guards', () => {
       expect(screen.getByText('LOGIN_PAGE')).toBeInTheDocument();
     });
 
-    it('redirects ADMIN user to /admin', () => {
-      mockAuthState({ isAuthenticated: true, user: makeUser('ADMIN') });
+    it.each([
+      { role: 'ADMIN', expectedText: 'ADMIN_PORTAL', desc: 'redirects ADMIN user to /admin' },
+      { role: 'KITCHEN', expectedText: 'HOME_PAGE', desc: 'redirects non-STAFF user to /' },
+      { role: 'STAFF', expectedText: 'STAFF_PANEL', desc: 'renders children for STAFF role' },
+    ])('$desc', ({ role, expectedText }) => {
+      mockAuthState({ isAuthenticated: true, user: makeUser(role) });
       renderStaff();
-      expect(screen.getByText('ADMIN_PORTAL')).toBeInTheDocument();
-    });
-
-    it('redirects non-STAFF user to /', () => {
-      mockAuthState({ isAuthenticated: true, user: makeUser('KITCHEN') });
-      renderStaff();
-      expect(screen.getByText('HOME_PAGE')).toBeInTheDocument();
-    });
-
-    it('renders children for STAFF role', () => {
-      mockAuthState({ isAuthenticated: true, user: makeUser('STAFF') });
-      renderStaff();
-      expect(screen.getByText('STAFF_PANEL')).toBeInTheDocument();
+      expect(screen.getByText(expectedText)).toBeInTheDocument();
     });
   });
 

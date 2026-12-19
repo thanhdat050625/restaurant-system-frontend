@@ -42,6 +42,29 @@ const statusConfig: Record<ReservationStatus, { label: string; bg: string; text:
   NO_SHOW: { label: 'Không đến', bg: 'bg-slate-200 dark:bg-slate-800', text: 'text-slate-500' },
 };
 
+const getShortProviderLabel = (provider: string): string => {
+  switch (provider) {
+    case 'MOMO':
+      return 'MoMo';
+    case 'SEPAY':
+      return 'SePay';
+    case 'CASH':
+      return 'Tiền mặt';
+    default:
+      return provider;
+  }
+};
+
+const getPaymentAmountClass = (status: string): string => {
+  if (status === 'SUCCESS') {
+    return 'text-emerald-600 dark:text-emerald-400';
+  }
+  if (status === 'REFUNDED') {
+    return 'text-rose-600 dark:text-rose-400';
+  }
+  return 'text-amber-600 dark:text-amber-400';
+};
+
 export const ReservationHistoryCard: React.FC<ReservationHistoryCardProps> = ({
   reservation,
   onOpenQR,
@@ -73,6 +96,16 @@ export const ReservationHistoryCard: React.FC<ReservationHistoryCardProps> = ({
     reservation.status === 'SEATED' && Boolean(reservation.table?.id);
 
   const canCancel = (reservation as any).canCancel ?? (reservation.status === 'PENDING' || reservation.status === 'CONFIRMED');
+
+  const renderTableLocation = () => {
+    if (tablesLabel) {
+      return <strong className="text-primary font-bold">{tablesLabel}</strong>;
+    }
+    if (reservation.tableType) {
+      return <>{reservation.tableType.name}</>;
+    }
+    return <span className="text-slate-400">Chưa xếp số bàn</span>;
+  };
 
   return (
     <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-700/80 shadow-sm space-y-4">
@@ -114,15 +147,7 @@ export const ReservationHistoryCard: React.FC<ReservationHistoryCardProps> = ({
 
         <div className="flex items-center gap-2">
           <MapPin size={15} className="text-primary shrink-0" />
-          <span className="line-clamp-1">
-            {tablesLabel ? (
-              <strong className="text-primary font-bold">{tablesLabel}</strong>
-            ) : reservation.tableType ? (
-              <>{reservation.tableType.name}</>
-            ) : (
-              <span className="text-slate-400">Chưa xếp số bàn</span>
-            )}
-          </span>
+          <span className="line-clamp-1">{renderTableLocation()}</span>
         </div>
       </div>
 
@@ -176,14 +201,7 @@ export const ReservationHistoryCard: React.FC<ReservationHistoryCardProps> = ({
           {reservation.payments.slice(0, 2).map((p) => {
             const purposeLabel =
               p.purpose === 'RESERVATION_SETTLEMENT' ? 'Quyết toán' : 'Tiền cọc';
-            const providerLabel =
-              p.provider === 'MOMO'
-                ? 'MoMo'
-                : p.provider === 'SEPAY'
-                  ? 'SePay'
-                  : p.provider === 'CASH'
-                    ? 'Tiền mặt'
-                    : p.provider;
+            const providerLabel = getShortProviderLabel(p.provider);
 
             return (
               <div
@@ -196,15 +214,7 @@ export const ReservationHistoryCard: React.FC<ReservationHistoryCardProps> = ({
                     {purposeLabel} ({providerLabel}):
                   </span>
                 </div>
-                <span
-                  className={`font-bold font-mono ${
-                    p.status === 'SUCCESS'
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : p.status === 'REFUNDED'
-                        ? 'text-rose-600 dark:text-rose-400'
-                        : 'text-amber-600 dark:text-amber-400'
-                  }`}
-                >
+                <span className={`font-bold font-mono ${getPaymentAmountClass(p.status)}`}>
                   {formatPrice(Number(p.amount))}
                   {p.status === 'REFUNDED' && ' (Đã hoàn)'}
                 </span>

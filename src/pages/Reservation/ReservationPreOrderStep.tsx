@@ -97,6 +97,90 @@ export const ReservationPreOrderStep: React.FC<ReservationPreOrderStepProps> = (
 
   const totalCount = preOrders.reduce((sum, p) => sum + p.quantity, 0);
 
+  const renderMenuList = () => {
+    if (isLoading) {
+      return (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-24 rounded-xl bg-light-card dark:bg-dark-card animate-pulse" />
+          ))}
+        </div>
+      );
+    }
+
+    if (filteredItems.length === 0) {
+      return (
+        <div className={`py-10 text-center text-sm ${ui.muted}`}>
+          <UtensilsCrossed size={32} className="mx-auto mb-2 text-text-light" />
+          {search ? 'Không tìm thấy món phù hợp.' : 'Chi nhánh chưa có món nào phục vụ.'}
+        </div>
+      );
+    }
+
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[28rem] overflow-y-auto pr-1 -mr-1">
+        {filteredItems.map((item) => {
+          const finalPrice =
+            item.priceOverride !== null ? Number(item.priceOverride) : Number(item.menuItem?.price || 0);
+          const selected = preOrders.find((p) => p.menuItemId === item.menuItemId);
+
+          return (
+            <div
+              key={item.id}
+              className={`p-3 rounded-xl border transition-all flex items-center gap-3 ${
+                selected
+                  ? 'border-primary bg-primary/5 ring-1 ring-primary/30'
+                  : 'border-light-border dark:border-dark-border hover:border-primary/40'
+              }`}
+            >
+              <SafeImage
+                src={item.menuItem?.imageUrl}
+                alt={item.menuItem?.name}
+                fallbackType="dish"
+                className="w-16 h-16 rounded-lg object-cover shrink-0"
+                loading="lazy"
+              />
+              <div className="flex-1 min-w-0">
+                <h4 className={`font-semibold text-sm line-clamp-1 ${ui.heading}`}>{item.menuItem?.name}</h4>
+                <p className="text-sm font-bold text-primary mt-0.5">{formatPrice(finalPrice)}</p>
+              </div>
+              {selected ? (
+                <div className="flex items-center gap-1 rounded-lg bg-white dark:bg-dark border border-light-border dark:border-dark-border p-1 shrink-0">
+                  <button
+                    type="button"
+                    aria-label="Bớt một phần"
+                    onClick={() => handleDecrement(item.menuItemId)}
+                    className="w-7 h-7 rounded-md flex items-center justify-center text-text-secondary hover:bg-light-card dark:hover:bg-dark-card"
+                  >
+                    <Minus size={14} />
+                  </button>
+                  <span className={`w-6 text-center text-sm font-bold ${ui.heading}`}>{selected.quantity}</span>
+                  <button
+                    type="button"
+                    aria-label="Thêm một phần"
+                    onClick={() => handleAddOrIncrement(item)}
+                    className="w-7 h-7 rounded-md flex items-center justify-center text-primary hover:bg-primary/10"
+                  >
+                    <Plus size={14} />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  aria-label={`Thêm ${item.menuItem?.name}`}
+                  onClick={() => handleAddOrIncrement(item)}
+                  className="w-9 h-9 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-white flex items-center justify-center transition-colors shrink-0"
+                >
+                  <Plus size={17} />
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-5">
       <div className={`${ui.card} p-5 sm:p-6`}>
@@ -121,79 +205,7 @@ export const ReservationPreOrderStep: React.FC<ReservationPreOrderStepProps> = (
           />
         </div>
 
-        {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-24 rounded-xl bg-light-card dark:bg-dark-card animate-pulse" />
-            ))}
-          </div>
-        ) : filteredItems.length === 0 ? (
-          <div className={`py-10 text-center text-sm ${ui.muted}`}>
-            <UtensilsCrossed size={32} className="mx-auto mb-2 text-text-light" />
-            {search ? 'Không tìm thấy món phù hợp.' : 'Chi nhánh chưa có món nào phục vụ.'}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[28rem] overflow-y-auto pr-1 -mr-1">
-            {filteredItems.map((item) => {
-              const finalPrice =
-                item.priceOverride !== null ? Number(item.priceOverride) : Number(item.menuItem?.price || 0);
-              const selected = preOrders.find((p) => p.menuItemId === item.menuItemId);
-
-              return (
-                <div
-                  key={item.id}
-                  className={`p-3 rounded-xl border transition-all flex items-center gap-3 ${
-                    selected
-                      ? 'border-primary bg-primary/5 ring-1 ring-primary/30'
-                      : 'border-light-border dark:border-dark-border hover:border-primary/40'
-                  }`}
-                >
-                  <SafeImage
-                    src={item.menuItem?.imageUrl}
-                    alt={item.menuItem?.name}
-                    fallbackType="dish"
-                    className="w-16 h-16 rounded-lg object-cover shrink-0"
-                    loading="lazy"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <h4 className={`font-semibold text-sm line-clamp-1 ${ui.heading}`}>{item.menuItem?.name}</h4>
-                    <p className="text-sm font-bold text-primary mt-0.5">{formatPrice(finalPrice)}</p>
-                  </div>
-                  {selected ? (
-                    <div className="flex items-center gap-1 rounded-lg bg-white dark:bg-dark border border-light-border dark:border-dark-border p-1 shrink-0">
-                      <button
-                        type="button"
-                        aria-label="Bớt một phần"
-                        onClick={() => handleDecrement(item.menuItemId)}
-                        className="w-7 h-7 rounded-md flex items-center justify-center text-text-secondary hover:bg-light-card dark:hover:bg-dark-card"
-                      >
-                        <Minus size={14} />
-                      </button>
-                      <span className={`w-6 text-center text-sm font-bold ${ui.heading}`}>{selected.quantity}</span>
-                      <button
-                        type="button"
-                        aria-label="Thêm một phần"
-                        onClick={() => handleAddOrIncrement(item)}
-                        className="w-7 h-7 rounded-md flex items-center justify-center text-primary hover:bg-primary/10"
-                      >
-                        <Plus size={14} />
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      aria-label={`Thêm ${item.menuItem?.name}`}
-                      onClick={() => handleAddOrIncrement(item)}
-                      className="w-9 h-9 rounded-lg bg-primary/10 text-primary hover:bg-primary hover:text-white flex items-center justify-center transition-colors shrink-0"
-                    >
-                      <Plus size={17} />
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
+        {renderMenuList()}
 
         {preOrders.length > 0 && (
           <div className="mt-4 pt-4 border-t border-light-border dark:border-dark-border flex items-center justify-between text-sm">

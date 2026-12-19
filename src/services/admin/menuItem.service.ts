@@ -11,7 +11,8 @@ export const menuItemService = {
     if (params?.includeInactive !== undefined) query.append('includeInactive', String(params.includeInactive));
 
     const queryString = query.toString();
-    return apiClient.get<MenuItem[]>(`/menu-items${queryString ? `?${queryString}` : ''}`);
+    const endpoint = queryString ? `/menu-items?${queryString}` : '/menu-items';
+    return apiClient.get<MenuItem[]>(endpoint);
   },
 
   getById: (id: string) => {

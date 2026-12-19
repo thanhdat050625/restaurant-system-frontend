@@ -1,17 +1,21 @@
-import axios, { AxiosError, InternalAxiosRequestConfig, AxiosResponse } from 'axios';
+import axios, {
+  AxiosError,
+  InternalAxiosRequestConfig,
+  AxiosResponse,
+} from 'axios';
 
 // Định nghĩa lại module axios để ép kiểu trả về trực tiếp là generic T (data từ BE)
 // chứ không còn bị bọc trong AxiosResponse nữa.
 declare module 'axios' {
   export interface AxiosInstance {
-    request<T = any, R = T>(config: any): Promise<R>;
-    get<T = any, R = T>(url: string, config?: any): Promise<R>;
-    delete<T = any, R = T>(url: string, config?: any): Promise<R>;
-    head<T = any, R = T>(url: string, config?: any): Promise<R>;
-    options<T = any, R = T>(url: string, config?: any): Promise<R>;
-    post<T = any, R = T>(url: string, data?: any, config?: any): Promise<R>;
-    put<T = any, R = T>(url: string, data?: any, config?: any): Promise<R>;
-    patch<T = any, R = T>(url: string, data?: any, config?: any): Promise<R>;
+    request<T = unknown, R = T, D = unknown>(config: AxiosRequestConfig<D>): Promise<R>;
+    get<T = unknown, R = T, D = unknown>(url: string, config?: AxiosRequestConfig<D>): Promise<R>;
+    delete<T = unknown, R = T, D = unknown>(url: string, config?: AxiosRequestConfig<D>): Promise<R>;
+    head<T = unknown, R = T, D = unknown>(url: string, config?: AxiosRequestConfig<D>): Promise<R>;
+    options<T = unknown, R = T, D = unknown>(url: string, config?: AxiosRequestConfig<D>): Promise<R>;
+    post<T = unknown, R = T, D = unknown>(url: string, data?: D, config?: AxiosRequestConfig<D>): Promise<R>;
+    put<T = unknown, R = T, D = unknown>(url: string, data?: D, config?: AxiosRequestConfig<D>): Promise<R>;
+    patch<T = unknown, R = T, D = unknown>(url: string, data?: D, config?: AxiosRequestConfig<D>): Promise<R>;
   }
 }
 
@@ -45,9 +49,12 @@ apiClient.interceptors.request.use((config) => {
 });
 
 let isRefreshing = false;
-let failedQueue: Array<{ resolve: (value?: any) => void; reject: (reason?: any) => void }> = [];
+let failedQueue: Array<{
+  resolve: (value?: string | null) => void;
+  reject: (reason?: unknown) => void;
+}> = [];
 
-const processQueue = (error: any, token: string | null = null) => {
+const processQueue = (error: unknown, token: string | null = null) => {
   failedQueue.forEach(prom => {
     if (error) {
       prom.reject(error);

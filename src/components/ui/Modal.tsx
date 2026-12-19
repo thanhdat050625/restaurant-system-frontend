@@ -49,7 +49,12 @@ const Modal: React.FC<ModalProps> = ({
     return () => window.removeEventListener('keydown', handleEsc);
   }, [isOpen, onClose]);
 
-  const effectiveMaxWidth = maxWidth ? maxWidth : (sizeClasses[size] ? sizeClasses[size] : 'max-w-lg');
+  let effectiveMaxWidth = 'max-w-lg';
+  if (maxWidth) {
+    effectiveMaxWidth = maxWidth;
+  } else if (sizeClasses[size]) {
+    effectiveMaxWidth = sizeClasses[size];
+  }
 
   return (
     <AnimatePresence>

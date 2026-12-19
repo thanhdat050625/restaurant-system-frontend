@@ -1,7 +1,7 @@
 import apiClient from '../api';
 import { cachedRequest, invalidateCacheByPrefix } from '../../utils/requestCache';
 import { ApiResponse } from '../../types/api-response.type';
-import { IBranch, QueryBranchParams } from '../../types/admin/branch.type';
+import { IBranch, IProvince, IWard, QueryBranchParams } from '../../types/admin/branch.type';
 import {
   IBranchOperatingHours,
   IUpdateBranchOperatingHours,
@@ -15,48 +15,48 @@ export const branchService = {
   getBranches: async (params?: QueryBranchParams): Promise<ApiResponse<IBranch[]>> => {
     const key = `branches:${JSON.stringify(params ?? {})}`;
     return cachedRequest(key, BRANCH_CACHE_TTL_MS, () =>
-      apiClient.get('/restaurants/branches', { params }),
+      apiClient.get<ApiResponse<IBranch[]>>('/restaurants/branches', { params }),
     );
   },
 
   getBranchById: async (id: string): Promise<ApiResponse<IBranch>> => {
     return cachedRequest(`branches:id:${id}`, BRANCH_CACHE_TTL_MS, () =>
-      apiClient.get(`/restaurants/branches/${id}`),
+      apiClient.get<ApiResponse<IBranch>>(`/restaurants/branches/${id}`),
     );
   },
 
   createBranch: async (data: Partial<IBranch>): Promise<ApiResponse<IBranch>> => {
-    const res = await apiClient.post('/restaurants/branches', data);
+    const res = await apiClient.post<ApiResponse<IBranch>>('/restaurants/branches', data);
     invalidateCacheByPrefix('branches:');
     return res;
   },
 
   updateBranch: async (id: string, data: Partial<IBranch>): Promise<ApiResponse<IBranch>> => {
-    const res = await apiClient.patch(`/restaurants/branches/${id}`, data);
+    const res = await apiClient.patch<ApiResponse<IBranch>>(`/restaurants/branches/${id}`, data);
     invalidateCacheByPrefix('branches:');
     return res;
   },
 
   deleteBranch: async (id: string): Promise<ApiResponse<null>> => {
-    const res = await apiClient.delete(`/restaurants/branches/${id}`);
+    const res = await apiClient.delete<ApiResponse<null>>(`/restaurants/branches/${id}`);
     invalidateCacheByPrefix('branches:');
     return res;
   },
 
-  getProvinces: async (): Promise<ApiResponse<any>> => {
+  getProvinces: async (): Promise<ApiResponse<IProvince[]>> => {
     return cachedRequest('locations:provinces', LOCATION_CACHE_TTL_MS, () =>
-      apiClient.get('/restaurants/branches/locations/provinces'),
+      apiClient.get<ApiResponse<IProvince[]>>('/restaurants/branches/locations/provinces'),
     );
   },
 
-  getWardsByProvince: async (code: string): Promise<ApiResponse<any>> => {
+  getWardsByProvince: async (code: string): Promise<ApiResponse<IWard[]>> => {
     return cachedRequest(`locations:wards:${code}`, LOCATION_CACHE_TTL_MS, () =>
-      apiClient.get(`/restaurants/branches/locations/provinces/${code}/wards`),
+      apiClient.get<ApiResponse<IWard[]>>(`/restaurants/branches/locations/provinces/${code}/wards`),
     );
   },
 
   getOperatingHours: async (branchId: string): Promise<ApiResponse<IBranchOperatingHours>> => {
-    return await apiClient.get(`/restaurants/branches/${branchId}/operating-hours`);
+    return await apiClient.get<ApiResponse<IBranchOperatingHours>>(`/restaurants/branches/${branchId}/operating-hours`);
   },
 
   updateOperatingHours: async (
@@ -74,10 +74,10 @@ export const branchService = {
         isOpen: item.isOpen,
       })),
     };
-    return await apiClient.put(`/restaurants/branches/${branchId}/operating-hours`, payload);
+    return await apiClient.put<ApiResponse<IBranchOperatingHours>>(`/restaurants/branches/${branchId}/operating-hours`, payload);
   },
 
   getCapacity: async (branchId: string): Promise<ApiResponse<IBranchCapacityStats>> => {
-    return await apiClient.get(`/restaurants/branches/${branchId}/capacity`);
+    return await apiClient.get<ApiResponse<IBranchCapacityStats>>(`/restaurants/branches/${branchId}/capacity`);
   },
 };

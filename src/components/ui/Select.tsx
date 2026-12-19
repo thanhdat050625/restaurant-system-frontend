@@ -59,6 +59,60 @@ const toneClasses = {
   },
 };
 
+type SelectToneClasses = (typeof toneClasses)['auto'];
+
+function getRingClass(invalid: boolean, open: boolean, variant: 'default' | 'ghost'): string {
+  if (invalid) {
+    return 'border-error ring-2 ring-error/20';
+  }
+  if (open) {
+    return 'border-primary ring-2 ring-primary/25';
+  }
+  if (variant === 'ghost') {
+    return '';
+  }
+  return 'hover:border-primary/60';
+}
+
+function getOptionClassName(
+  disabled: boolean | undefined,
+  isActive: boolean,
+  isSelected: boolean,
+  tone: SelectToneClasses,
+): string {
+  const selectedClass = isSelected ? 'font-semibold' : '';
+  if (disabled) {
+    return `flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm transition-colors opacity-40 cursor-not-allowed ${tone.option} ${selectedClass}`;
+  }
+  const stateClass = isActive ? tone.active : tone.option;
+  return `flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm transition-colors cursor-pointer ${stateClass} ${selectedClass}`;
+}
+
+function findNextEnabledIndex<T extends string | number>(
+  items: SelectOption<T>[],
+  from: number,
+  step: 1 | -1,
+): number {
+  let next = from;
+  for (let i = 0; i < items.length; i++) {
+    next = (next + step + items.length) % items.length;
+    if (!items[next].disabled) break;
+  }
+  return next;
+}
+
+function findTypeaheadIndex<T extends string | number>(
+  items: SelectOption<T>[],
+  activeIndex: number,
+  key: string,
+): number {
+  const ch = normalize(key);
+  const start = activeIndex + 1;
+  const order = [...items.slice(start), ...items.slice(0, start)];
+  const hit = order.find((o) => !o.disabled && normalize(o.label).startsWith(ch));
+  return hit ? items.indexOf(hit) : -1;
+}
+
 /**
  * Dropdown tùy biến thay cho thẻ <select> gốc (danh sách gốc do hệ điều hành vẽ, không style được).
  * Hỗ trợ bàn phím (↑ ↓ Enter Esc Home End, gõ chữ để nhảy), tìm kiếm không dấu, tự lật lên khi thiếu chỗ.
@@ -176,12 +230,7 @@ export function Select<T extends string | number = string>({
 
   const moveActive = (step: 1 | -1, from = activeIndex) => {
     if (filtered.length === 0) return;
-    let next = from;
-    for (let i = 0; i < filtered.length; i++) {
-      next = (next + step + filtered.length) % filtered.length;
-      if (!filtered[next].disabled) break;
-    }
-    setActiveIndex(next);
+    setActiveIndex(findNextEnabledIndex(filtered, from, step));
   };
 
   const handleTriggerKeyDown = (e: React.KeyboardEvent) => {
@@ -223,11 +272,8 @@ export function Select<T extends string | number = string>({
       default:
         // Gõ một chữ cái để nhảy tới lựa chọn bắt đầu bằng chữ đó
         if (!isSearchable && e.key.length === 1) {
-          const ch = normalize(e.key);
-          const start = activeIndex + 1;
-          const order = [...filtered.slice(start), ...filtered.slice(0, start)];
-          const hit = order.find((o) => !o.disabled && normalize(o.label).startsWith(ch));
-          if (hit) setActiveIndex(filtered.indexOf(hit));
+          const hitIndex = findTypeaheadIndex(filtered, activeIndex, e.key);
+          if (hitIndex >= 0) setActiveIndex(hitIndex);
         }
     }
   };
@@ -237,13 +283,7 @@ export function Select<T extends string | number = string>({
     variant === 'ghost'
       ? 'bg-transparent border-transparent font-semibold px-1 py-1 text-sm rounded-lg'
       : `${t.trigger} ${sizeClass} border shadow-sm`;
-  const ringClass = invalid
-    ? 'border-error ring-2 ring-error/20'
-    : open
-      ? 'border-primary ring-2 ring-primary/25'
-      : variant === 'ghost'
-        ? ''
-        : 'hover:border-primary/60';
+  const ringClass = getRingClass(invalid, open, variant);
 
   return (
     <div className={`relative w-full min-w-0 ${className}`}>
@@ -326,11 +366,7 @@ export function Select<T extends string | number = string>({
                         aria-disabled={option.disabled}
                         onMouseEnter={() => !option.disabled && setActiveIndex(index)}
                         onClick={() => choose(option)}
-                        className={`flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                          option.disabled
-                            ? `opacity-40 cursor-not-allowed ${t.option}`
-                            : `cursor-pointer ${isActive ? t.active : t.option}`
-                        } ${isSelected ? 'font-semibold' : ''}`}
+                        className={getOptionClassName(option.disabled, isActive, isSelected, t)}
                       >
                         <span className="flex-1 min-w-0">
                           <span className="block truncate" title={option.label}>{option.label}</span>

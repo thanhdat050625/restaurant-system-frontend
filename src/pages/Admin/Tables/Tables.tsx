@@ -19,6 +19,21 @@ import { socketService } from '../../../services/socketService';
 import toast from 'react-hot-toast';
 import Select from '../../../components/ui/Select';
 
+const TABLE_STATUS_BADGE: Record<string, { className: string; label: string }> = {
+  AVAILABLE: { className: 'bg-green-100 text-green-800', label: 'Trống' },
+  OCCUPIED: { className: 'bg-red-100 text-red-800', label: 'Có khách' },
+  DIRTY: { className: 'bg-yellow-100 text-yellow-800', label: 'Cần dọn' },
+  MAINTENANCE: { className: 'bg-gray-100 text-gray-800', label: 'Bảo trì' },
+};
+
+const DEFAULT_TABLE_STATUS_BADGE = { className: 'bg-gray-100 text-gray-800', label: 'Bảo trì' };
+
+const getTableStatusBadge = (status: string) => {
+  const badge = TABLE_STATUS_BADGE[status];
+  if (badge) return badge;
+  return DEFAULT_TABLE_STATUS_BADGE;
+};
+
 const Tables: React.FC = () => {
   const [tables, setTables] = useState<ITable[]>([]);
   const [branches, setBranches] = useState<IBranch[]>([]);
@@ -338,6 +353,126 @@ const Tables: React.FC = () => {
     }
   };
 
+  let tablesContent: React.ReactNode;
+  if (loading) {
+    tablesContent = (
+      <div className="text-center py-10">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+      </div>
+    );
+  } else if (viewMode === 'MAP') {
+    tablesContent = (
+      <TableMap
+        tables={tables}
+        mode="admin"
+        onTableAction={(table) => handleOpenModal(table)}
+        onViewQr={(table) => setQrTable(table)}
+        loading={loading}
+      />
+    );
+  } else {
+    tablesContent = (
+      <>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-gray-50 border-b border-gray-200 text-gray-600 text-sm">
+                <th className="p-3 font-medium">Bàn</th>
+                <th className="p-3 font-medium">Tầng</th>
+                <th className="p-3 font-medium">Chi nhánh</th>
+                <th className="p-3 font-medium">Loại bàn</th>
+                <th className="p-3 font-medium">Lịch đặt bàn</th>
+                <th className="p-3 font-medium text-center">Trạng thái</th>
+                <th className="p-3 font-medium text-center">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tables.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="p-4 text-center text-gray-500">
+                    Không tìm thấy bàn nào phù hợp
+                  </td>
+                </tr>
+              ) : (
+                tables.map((table) => {
+                  const activeRes = table.currentReservation || table.nextReservation || null;
+                  const activeEndTime = activeRes
+                    ? getEstimatedEndTime(
+                        activeRes.reservationTime,
+                        activeRes.slotDurationMinutes,
+                        activeRes.estimatedEndTime,
+                      )
+                    : null;
+                  const statusBadge = getTableStatusBadge(table.status);
+
+                  return (
+                    <tr key={table.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                      <td className="p-3 text-sm font-medium text-gray-900">{table.tableNumber}</td>
+                      <td className="p-3 text-sm text-gray-600">Tầng {table.floor}</td>
+                      <td className="p-3 text-sm text-gray-600">{table.branch?.name ? table.branch.name : 'N/A'}</td>
+                      <td className="p-3 text-sm text-gray-600">{table.tableType?.name ? table.tableType.name : 'N/A'}</td>
+                      <td className="p-3 text-xs text-gray-600">
+                        {activeRes ? (
+                          <div className="inline-flex flex-col gap-0.5">
+                            <span className="inline-flex items-center gap-1 font-mono font-bold text-gray-800">
+                              <Clock size={12} className="text-primary shrink-0" />
+                              {activeRes.reservationTime} – {activeEndTime}
+                            </span>
+                            <span className="text-[11px] text-gray-500">
+                              {table.currentReservation ? 'Đang phục vụ' : 'Đặt trước'} · {activeRes.guestCount} khách
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-gray-400">—</span>
+                        )}
+                      </td>
+                      <td className="p-3 text-sm text-center">
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusBadge.className}`}>
+                          {statusBadge.label}
+                        </span>
+                      </td>
+                      <td className="p-3 text-sm text-center">
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            onClick={() => setQrTable(table)}
+                            className="text-primary hover:text-primary-dark font-medium text-xs px-2 py-1 bg-orange-50 rounded hover:bg-orange-100 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                            title="Xem & tạo mã QR gọi món tại bàn"
+                          >
+                            <QrCode size={13} />
+                            <span>QR Bàn</span>
+                          </button>
+                          <button
+                            onClick={() => handleOpenModal(table)}
+                            className="text-info hover:text-blue-700 font-medium text-xs px-2 py-1 bg-blue-50 rounded hover:bg-blue-100 transition-colors"
+                          >
+                            Sửa
+                          </button>
+                          <button
+                            onClick={() => handleDeleteClick(table)}
+                            className="text-error hover:text-red-700 font-medium text-xs px-2 py-1 bg-red-50 rounded hover:bg-red-100 transition-colors"
+                          >
+                            Xóa
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Pagination UI */}
+        <Pagination
+          meta={meta}
+          onPageChange={handlePageChange}
+          onLimitChange={handleLimitChange}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-6 space-y-6">
       {/* Header */}
@@ -477,123 +612,7 @@ const Tables: React.FC = () => {
         </div>
       </div>
 
-      {loading ? (
-        <div className="text-center py-10">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-        </div>
-      ) : viewMode === 'MAP' ? (
-        <TableMap
-          tables={tables}
-          mode="admin"
-          onTableAction={(table) => handleOpenModal(table)}
-          onViewQr={(table) => setQrTable(table)}
-          loading={loading}
-        />
-      ) : (
-        <>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-gray-50 border-b border-gray-200 text-gray-600 text-sm">
-                  <th className="p-3 font-medium">Bàn</th>
-                  <th className="p-3 font-medium">Tầng</th>
-                  <th className="p-3 font-medium">Chi nhánh</th>
-                  <th className="p-3 font-medium">Loại bàn</th>
-                  <th className="p-3 font-medium">Lịch đặt bàn</th>
-                  <th className="p-3 font-medium text-center">Trạng thái</th>
-                  <th className="p-3 font-medium text-center">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tables.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="p-4 text-center text-gray-500">
-                      Không tìm thấy bàn nào phù hợp
-                    </td>
-                  </tr>
-                ) : (
-                  tables.map((table) => {
-                    const activeRes = table.currentReservation || table.nextReservation || null;
-                    const activeEndTime = activeRes
-                      ? getEstimatedEndTime(
-                          activeRes.reservationTime,
-                          activeRes.slotDurationMinutes,
-                          activeRes.estimatedEndTime,
-                        )
-                      : null;
-
-                    return (
-                    <tr key={table.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-                      <td className="p-3 text-sm font-medium text-gray-900">{table.tableNumber}</td>
-                      <td className="p-3 text-sm text-gray-600">Tầng {table.floor}</td>
-                      <td className="p-3 text-sm text-gray-600">{table.branch?.name ? table.branch.name : 'N/A'}</td>
-                      <td className="p-3 text-sm text-gray-600">{table.tableType?.name ? table.tableType.name : 'N/A'}</td>
-                      <td className="p-3 text-xs text-gray-600">
-                        {activeRes ? (
-                          <div className="inline-flex flex-col gap-0.5">
-                            <span className="inline-flex items-center gap-1 font-mono font-bold text-gray-800">
-                              <Clock size={12} className="text-primary shrink-0" />
-                              {activeRes.reservationTime} – {activeEndTime}
-                            </span>
-                            <span className="text-[11px] text-gray-500">
-                              {table.currentReservation ? 'Đang phục vụ' : 'Đặt trước'} · {activeRes.guestCount} khách
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="text-gray-400">—</span>
-                        )}
-                      </td>
-                      <td className="p-3 text-sm text-center">
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${table.status === 'AVAILABLE' ? 'bg-green-100 text-green-800' :
-                          table.status === 'OCCUPIED' ? 'bg-red-100 text-red-800' :
-                            table.status === 'DIRTY' ? 'bg-yellow-100 text-yellow-800' :
-                              'bg-gray-100 text-gray-800'
-                          }`}>
-                          {table.status === 'AVAILABLE' ? 'Trống' :
-                            table.status === 'OCCUPIED' ? 'Có khách' :
-                              table.status === 'DIRTY' ? 'Cần dọn' : 'Bảo trì'}
-                        </span>
-                      </td>
-                      <td className="p-3 text-sm text-center">
-                        <div className="flex items-center justify-center gap-2">
-                          <button
-                            onClick={() => setQrTable(table)}
-                            className="text-primary hover:text-primary-dark font-medium text-xs px-2 py-1 bg-orange-50 rounded hover:bg-orange-100 transition-colors inline-flex items-center gap-1 cursor-pointer"
-                            title="Xem & tạo mã QR gọi món tại bàn"
-                          >
-                            <QrCode size={13} />
-                            <span>QR Bàn</span>
-                          </button>
-                          <button
-                            onClick={() => handleOpenModal(table)}
-                            className="text-info hover:text-blue-700 font-medium text-xs px-2 py-1 bg-blue-50 rounded hover:bg-blue-100 transition-colors"
-                          >
-                            Sửa
-                          </button>
-                          <button
-                            onClick={() => handleDeleteClick(table)}
-                            className="text-error hover:text-red-700 font-medium text-xs px-2 py-1 bg-red-50 rounded hover:bg-red-100 transition-colors"
-                          >
-                            Xóa
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Pagination UI */}
-          <Pagination
-            meta={meta}
-            onPageChange={handlePageChange}
-            onLimitChange={handleLimitChange}
-          />
-        </>
-      )}
+      {tablesContent}
 
       {/* Form Modal */}
       <Modal

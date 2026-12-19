@@ -149,6 +149,135 @@ const AdminReviews: React.FC = () => {
     }
   };
 
+  let reviewsListContent: React.ReactNode;
+  if (isLoading) {
+    reviewsListContent = (
+      <div className="p-12 text-center text-sm text-gray-400">
+        Đang tải danh sách đánh giá...
+      </div>
+    );
+  } else if (reviews.length === 0) {
+    reviewsListContent = (
+      <div className="p-12 text-center">
+        <Star size={40} className="mx-auto text-gray-300 mb-3" />
+        <p className="text-sm font-semibold text-gray-700">Chưa có đánh giá nào phù hợp</p>
+        <p className="text-xs text-gray-400 mt-1">
+          Đánh giá mới từ khách hàng sau khi hoàn tất đơn sẽ hiển thị tại đây.
+        </p>
+      </div>
+    );
+  } else {
+    reviewsListContent = (
+      <div className="divide-y divide-gray-100">
+        {reviews.map((review) => {
+          const userName = review.user?.fullName || 'Khách hàng';
+          const avatarFallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(userName)}&background=FF6B35&color=fff&bold=true`;
+          const orderCode =
+            review.reservation?.reservationCode || review.pickupOrder?.orderCode;
+          const orderTypeLabel = review.reservation ? 'Đặt bàn' : 'Mang về';
+
+          return (
+            <div key={review.id} className="p-5 space-y-3 hover:bg-gray-50/60 transition-colors">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <SafeImage
+                    src={review.user?.avatar}
+                    fallbackSrc={avatarFallback}
+                    fallbackType="avatar"
+                    alt={userName}
+                    className="w-10 h-10 rounded-full object-cover border border-gray-200 shrink-0"
+                  />
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-sm text-gray-900">{userName}</span>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                        <Star size={12} className="fill-amber-500 text-amber-500" />
+                        {review.overallRating.toFixed(1)}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                          review.isVisible
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : 'bg-rose-100 text-rose-700'
+                        }`}
+                      >
+                        {review.isVisible ? 'Hiển thị' : 'Đang ẩn'}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 mt-1">
+                      <span className="inline-flex items-center gap-1 font-medium text-gray-700">
+                        <Building2 size={12} className="text-primary" />
+                        {review.branch?.name}
+                      </span>
+                      {orderCode && (
+                        <span className="font-mono text-gray-600">
+                          {orderTypeLabel} #{orderCode}
+                        </span>
+                      )}
+                      <span>{new Date(review.createdAt).toLocaleString('vi-VN')}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenReply(review)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <MessageSquareReply size={14} />
+                    <span>{review.adminReply ? 'Sửa phản hồi' : 'Phản hồi'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleVisibility(review)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    {review.isVisible ? <EyeOff size={14} /> : <Eye size={14} />}
+                    <span>{review.isVisible ? 'Ẩn' : 'Hiện'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(review)}
+                    className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                    title="Xóa đánh giá"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </div>
+
+              {/* 3 Sub-ratings */}
+              <div className="flex flex-wrap gap-2 text-xs">
+                <span className="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700">
+                  Món ăn: <strong>{review.foodRating}/5</strong>
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700">
+                  Không gian: <strong>{review.ambianceRating}/5</strong>
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700">
+                  Phục vụ: <strong>{review.serviceRating}/5</strong>
+                </span>
+              </div>
+
+              {review.comment && (
+                <p className="text-sm text-gray-700 leading-relaxed">{review.comment}</p>
+              )}
+
+              {review.adminReply && (
+                <div className="p-3 rounded-xl bg-primary/5 border border-primary/20 text-xs text-gray-700 space-y-1">
+                  <p className="font-semibold text-primary">Phản hồi từ FoodHub:</p>
+                  <p>{review.adminReply}</p>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -250,127 +379,7 @@ const AdminReviews: React.FC = () => {
 
       {/* Review List */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
-        {isLoading ? (
-          <div className="p-12 text-center text-sm text-gray-400">
-            Đang tải danh sách đánh giá...
-          </div>
-        ) : reviews.length === 0 ? (
-          <div className="p-12 text-center">
-            <Star size={40} className="mx-auto text-gray-300 mb-3" />
-            <p className="text-sm font-semibold text-gray-700">Chưa có đánh giá nào phù hợp</p>
-            <p className="text-xs text-gray-400 mt-1">
-              Đánh giá mới từ khách hàng sau khi hoàn tất đơn sẽ hiển thị tại đây.
-            </p>
-          </div>
-        ) : (
-          <div className="divide-y divide-gray-100">
-            {reviews.map((review) => {
-              const userName = review.user?.fullName || 'Khách hàng';
-              const avatarFallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(userName)}&background=FF6B35&color=fff&bold=true`;
-              const orderCode =
-                review.reservation?.reservationCode || review.pickupOrder?.orderCode;
-              const orderTypeLabel = review.reservation ? 'Đặt bàn' : 'Mang về';
-
-              return (
-                <div key={review.id} className="p-5 space-y-3 hover:bg-gray-50/60 transition-colors">
-                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                    <div className="flex items-start gap-3">
-                      <SafeImage
-                        src={review.user?.avatar}
-                        fallbackSrc={avatarFallback}
-                        fallbackType="avatar"
-                        alt={userName}
-                        className="w-10 h-10 rounded-full object-cover border border-gray-200 shrink-0"
-                      />
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-sm text-gray-900">{userName}</span>
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
-                            <Star size={12} className="fill-amber-500 text-amber-500" />
-                            {review.overallRating.toFixed(1)}
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                              review.isVisible
-                                ? 'bg-emerald-100 text-emerald-700'
-                                : 'bg-rose-100 text-rose-700'
-                            }`}
-                          >
-                            {review.isVisible ? 'Hiển thị' : 'Đang ẩn'}
-                          </span>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 mt-1">
-                          <span className="inline-flex items-center gap-1 font-medium text-gray-700">
-                            <Building2 size={12} className="text-primary" />
-                            {review.branch?.name}
-                          </span>
-                          {orderCode && (
-                            <span className="font-mono text-gray-600">
-                              {orderTypeLabel} #{orderCode}
-                            </span>
-                          )}
-                          <span>{new Date(review.createdAt).toLocaleString('vi-VN')}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenReply(review)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                      >
-                        <MessageSquareReply size={14} />
-                        <span>{review.adminReply ? 'Sửa phản hồi' : 'Phản hồi'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleVisibility(review)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                      >
-                        {review.isVisible ? <EyeOff size={14} /> : <Eye size={14} />}
-                        <span>{review.isVisible ? 'Ẩn' : 'Hiện'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget(review)}
-                        className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                        title="Xóa đánh giá"
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* 3 Sub-ratings */}
-                  <div className="flex flex-wrap gap-2 text-xs">
-                    <span className="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700">
-                      Món ăn: <strong>{review.foodRating}/5</strong>
-                    </span>
-                    <span className="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700">
-                      Không gian: <strong>{review.ambianceRating}/5</strong>
-                    </span>
-                    <span className="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700">
-                      Phục vụ: <strong>{review.serviceRating}/5</strong>
-                    </span>
-                  </div>
-
-                  {review.comment && (
-                    <p className="text-sm text-gray-700 leading-relaxed">{review.comment}</p>
-                  )}
-
-                  {review.adminReply && (
-                    <div className="p-3 rounded-xl bg-primary/5 border border-primary/20 text-xs text-gray-700 space-y-1">
-                      <p className="font-semibold text-primary">Phản hồi từ FoodHub:</p>
-                      <p>{review.adminReply}</p>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
+        {reviewsListContent}
 
         {/* Pagination */}
         {totalPages > 1 && (

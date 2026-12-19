@@ -156,13 +156,14 @@ export const BranchDetailModal: React.FC<BranchDetailModalProps> = ({
               const config = branch.operatingHours?.find((h) => h.dayOfWeek === idx);
               const isToday = currentDayOfWeek === idx;
               const isOpen = config ? config.isOpen : true;
-              const hoursText = config
-                ? isOpen
-                  ? `${config.openTime} - ${config.closeTime}`
-                  : 'Nghỉ'
-                : branch.openingTime && branch.closingTime
-                  ? `${branch.openingTime} - ${branch.closingTime}`
-                  : '08:00 - 22:00';
+              let hoursText: string;
+              if (config) {
+                hoursText = isOpen ? `${config.openTime} - ${config.closeTime}` : 'Nghỉ';
+              } else if (branch.openingTime && branch.closingTime) {
+                hoursText = `${branch.openingTime} - ${branch.closingTime}`;
+              } else {
+                hoursText = '08:00 - 22:00';
+              }
 
               return (
                 <div
@@ -204,68 +205,76 @@ export const BranchDetailModal: React.FC<BranchDetailModalProps> = ({
             )}
           </div>
 
-          {isLoadingReviews ? (
-            <div className="p-4 text-center text-xs text-slate-400 rounded-xl bg-slate-50 dark:bg-slate-800/60">
-              Đang tải đánh giá chi nhánh...
-            </div>
-          ) : !reviewsData || reviewsData.summary.totalReviews === 0 ? (
-            <div className="p-4 text-center text-xs text-slate-500 dark:text-slate-400 rounded-xl border border-dashed border-slate-200 dark:border-slate-700">
-              Chưa có đánh giá nào cho chi nhánh này. Hãy gửi đánh giá sau khi hoàn tất trải nghiệm dùng bữa.
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                <div className="p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/50">
-                  <span className="text-slate-500 dark:text-slate-400 block">Món ăn</span>
-                  <strong className="text-amber-700 dark:text-amber-300 text-sm">
-                    {reviewsData.summary.foodAverage.toFixed(1)} ★
-                  </strong>
+          {(() => {
+            if (isLoadingReviews) {
+              return (
+                <div className="p-4 text-center text-xs text-slate-400 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+                  Đang tải đánh giá chi nhánh...
                 </div>
-                <div className="p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/50">
-                  <span className="text-slate-500 dark:text-slate-400 block">Không gian</span>
-                  <strong className="text-amber-700 dark:text-amber-300 text-sm">
-                    {reviewsData.summary.ambianceAverage.toFixed(1)} ★
-                  </strong>
+              );
+            }
+            if (!reviewsData || reviewsData.summary.totalReviews === 0) {
+              return (
+                <div className="p-4 text-center text-xs text-slate-500 dark:text-slate-400 rounded-xl border border-dashed border-slate-200 dark:border-slate-700">
+                  Chưa có đánh giá nào cho chi nhánh này. Hãy gửi đánh giá sau khi hoàn tất trải nghiệm dùng bữa.
                 </div>
-                <div className="p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/50">
-                  <span className="text-slate-500 dark:text-slate-400 block">Phục vụ</span>
-                  <strong className="text-amber-700 dark:text-amber-300 text-sm">
-                    {reviewsData.summary.serviceAverage.toFixed(1)} ★
-                  </strong>
-                </div>
-              </div>
-
-              <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
-                {reviewsData.items.map((rev) => (
-                  <div
-                    key={rev.id}
-                    className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 space-y-1.5 text-xs"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-slate-800 dark:text-slate-100">
-                        {rev.user?.fullName || 'Thực khách'}
-                      </span>
-                      <span className="inline-flex items-center gap-1 font-bold text-amber-600 dark:text-amber-400">
-                        <Star size={12} className="fill-amber-400 text-amber-400" />
-                        {rev.overallRating.toFixed(1)}
-                      </span>
-                    </div>
-                    {rev.comment && (
-                      <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                        {rev.comment}
-                      </p>
-                    )}
-                    {rev.adminReply && (
-                      <div className="p-2 rounded-lg bg-primary/5 border border-primary/20 text-[11px] text-slate-600 dark:text-slate-300">
-                        <span className="font-semibold text-primary">Phản hồi từ chi nhánh: </span>
-                        {rev.adminReply}
-                      </div>
-                    )}
+              );
+            }
+            return (
+              <div className="space-y-3">
+                <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                  <div className="p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/50">
+                    <span className="text-slate-500 dark:text-slate-400 block">Món ăn</span>
+                    <strong className="text-amber-700 dark:text-amber-300 text-sm">
+                      {reviewsData.summary.foodAverage.toFixed(1)} ★
+                    </strong>
                   </div>
-                ))}
+                  <div className="p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/50">
+                    <span className="text-slate-500 dark:text-slate-400 block">Không gian</span>
+                    <strong className="text-amber-700 dark:text-amber-300 text-sm">
+                      {reviewsData.summary.ambianceAverage.toFixed(1)} ★
+                    </strong>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-800/50">
+                    <span className="text-slate-500 dark:text-slate-400 block">Phục vụ</span>
+                    <strong className="text-amber-700 dark:text-amber-300 text-sm">
+                      {reviewsData.summary.serviceAverage.toFixed(1)} ★
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                  {reviewsData.items.map((rev) => (
+                    <div
+                      key={rev.id}
+                      className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 space-y-1.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-slate-800 dark:text-slate-100">
+                          {rev.user?.fullName || 'Thực khách'}
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-bold text-amber-600 dark:text-amber-400">
+                          <Star size={12} className="fill-amber-400 text-amber-400" />
+                          {rev.overallRating.toFixed(1)}
+                        </span>
+                      </div>
+                      {rev.comment && (
+                        <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                          {rev.comment}
+                        </p>
+                      )}
+                      {rev.adminReply && (
+                        <div className="p-2 rounded-lg bg-primary/5 border border-primary/20 text-[11px] text-slate-600 dark:text-slate-300">
+                          <span className="font-semibold text-primary">Phản hồi từ chi nhánh: </span>
+                          {rev.adminReply}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
 
         {/* Modal footer CTAs */}

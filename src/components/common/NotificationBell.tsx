@@ -31,6 +31,163 @@ interface NotificationBellProps {
 
 type FilterTab = 'ALL' | 'UNREAD' | NotificationCategory;
 
+function buildFilterTabs(variant: 'customer' | 'staff', role?: string): Array<{ key: FilterTab; label: string }> {
+  const base: Array<{ key: FilterTab; label: string }> = [
+    { key: 'ALL', label: 'Tất cả' },
+    { key: 'UNREAD', label: 'Chưa đọc' },
+    { key: 'RESERVATION', label: 'Đặt bàn' },
+    { key: 'PICKUP', label: 'Mang về' },
+  ];
+  if (variant === 'staff') {
+    base.push({ key: 'KITCHEN', label: 'Bếp/Bàn' });
+  }
+  base.push({ key: 'PAYMENT', label: 'Thanh toán' });
+  base.push({ key: 'SECURITY', label: 'Bảo mật' });
+  if (role === 'STAFF' || role === 'KITCHEN') {
+    base.push({ key: 'ACCOUNT', label: 'Tài khoản' });
+  }
+  if (role === 'ADMIN') {
+    base.push({ key: 'SYSTEM', label: 'Hệ thống' });
+  }
+  return base;
+}
+
+function getBellButtonClass(variant: 'customer' | 'staff', isSolidHeader: boolean): string {
+  if (variant === 'staff') {
+    return 'relative p-2.5 rounded-xl bg-gray-100 hover:bg-orange-50 text-gray-700 hover:text-primary border border-gray-200/80 dark:bg-slate-800 dark:border-slate-700 dark:text-gray-200 dark:hover:bg-slate-700 transition-all cursor-pointer';
+  }
+  const colorClass = isSolidHeader
+    ? 'text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card'
+    : 'text-white hover:bg-white/10';
+  return `relative p-2 rounded-full transition-all duration-300 hover:scale-110 cursor-pointer ${colorClass}`;
+}
+
+interface NotificationListContentProps {
+  isLoading: boolean;
+  totalCount: number;
+  error: string | null;
+  items: INotification[];
+  onRetry: () => void;
+  onItemClick: (item: INotification) => void;
+}
+
+const NotificationListContent: React.FC<NotificationListContentProps> = ({
+  isLoading,
+  totalCount,
+  error,
+  items,
+  onRetry,
+  onItemClick,
+}) => {
+  if (isLoading && totalCount === 0) {
+    return (
+      <div className="p-4 space-y-3">
+        {[1, 2, 3].map((idx) => (
+          <div key={idx} className="flex items-start gap-3 animate-pulse">
+            <div className="w-9 h-9 rounded-xl bg-gray-200 dark:bg-slate-700 shrink-0" />
+            <div className="flex-1 space-y-2">
+              <div className="h-3.5 bg-gray-200 dark:bg-slate-700 rounded w-3/4" />
+              <div className="h-3 bg-gray-100 dark:bg-slate-800 rounded w-full" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-6 text-center">
+        <p className="text-xs text-red-600 dark:text-red-400 mb-2">
+          {error}
+        </p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+        >
+          <RefreshCw size={13} />
+          <span>Thử lại</span>
+        </button>
+      </div>
+    );
+  }
+
+  if (items.length === 0) {
+    return (
+      <div className="py-10 px-6 text-center">
+        <div className="w-12 h-12 rounded-2xl bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-slate-500 flex items-center justify-center mx-auto mb-3">
+          <Bell size={22} />
+        </div>
+        <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">
+          Chưa có thông báo nào
+        </p>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+          Các thông báo về lịch đặt bàn, đơn món ăn và tài khoản sẽ xuất hiện tức thì tại đây.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {items.map((item) => {
+        const visual = getNotificationVisual(item.type);
+        const Icon = visual.icon;
+        const isUnread = !item.readAt;
+
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onItemClick(item)}
+            className={`w-full text-left px-4 py-3.5 flex items-start gap-3 transition-colors cursor-pointer ${
+              isUnread
+                ? 'bg-orange-50/60 dark:bg-orange-950/20 hover:bg-orange-50 dark:hover:bg-orange-950/30'
+                : 'bg-white dark:bg-slate-900 hover:bg-gray-50 dark:hover:bg-slate-800/70'
+            }`}
+          >
+            <div className={`p-2 rounded-xl shrink-0 mt-0.5 ${visual.iconClass}`}>
+              <Icon size={17} />
+            </div>
+
+            <div className="flex-1 min-w-0">
+              <div className="flex items-start justify-between gap-2">
+                <p
+                  className={`text-xs sm:text-sm leading-snug ${
+                    isUnread
+                      ? 'font-bold text-gray-900 dark:text-white'
+                      : 'font-semibold text-gray-700 dark:text-gray-200'
+                  }`}
+                >
+                  {item.title}
+                </p>
+                {isUnread && (
+                  <span className="w-2 h-2 rounded-full bg-primary shrink-0 mt-1.5" />
+                )}
+              </div>
+
+              <p className="mt-1 text-xs text-gray-600 dark:text-gray-400 line-clamp-2 leading-relaxed">
+                {item.body}
+              </p>
+
+              <div className="mt-1.5 flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-gray-400 dark:text-gray-500">
+                  {formatNotificationRelativeTime(item.createdAt)}
+                </span>
+                <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-primary">
+                  <span>Xem chi tiết</span>
+                  <ChevronRight size={13} />
+                </span>
+              </div>
+            </div>
+          </button>
+        );
+      })}
+    </>
+  );
+};
+
 export const NotificationBell: React.FC<NotificationBellProps> = ({
   variant = 'customer',
   isSolidHeader = true,
@@ -54,26 +211,10 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  const filterTabs = useMemo(() => {
-    const base: Array<{ key: FilterTab; label: string }> = [
-      { key: 'ALL', label: 'Tất cả' },
-      { key: 'UNREAD', label: 'Chưa đọc' },
-      { key: 'RESERVATION', label: 'Đặt bàn' },
-      { key: 'PICKUP', label: 'Mang về' },
-    ];
-    if (variant === 'staff') {
-      base.push({ key: 'KITCHEN', label: 'Bếp/Bàn' });
-    }
-    base.push({ key: 'PAYMENT', label: 'Thanh toán' });
-    base.push({ key: 'SECURITY', label: 'Bảo mật' });
-    if (user?.role === 'STAFF' || user?.role === 'KITCHEN') {
-      base.push({ key: 'ACCOUNT', label: 'Tài khoản' });
-    }
-    if (user?.role === 'ADMIN') {
-      base.push({ key: 'SYSTEM', label: 'Hệ thống' });
-    }
-    return base;
-  }, [variant, user?.role]);
+  const filterTabs = useMemo(
+    () => buildFilterTabs(variant, user?.role),
+    [variant, user?.role],
+  );
 
   const filteredNotifications = useMemo(() => {
     if (activeFilter === 'ALL') return notifications;
@@ -123,14 +264,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
     }
   };
 
-  const bellButtonClass =
-    variant === 'staff'
-      ? 'relative p-2.5 rounded-xl bg-gray-100 hover:bg-orange-50 text-gray-700 hover:text-primary border border-gray-200/80 dark:bg-slate-800 dark:border-slate-700 dark:text-gray-200 dark:hover:bg-slate-700 transition-all cursor-pointer'
-      : `relative p-2 rounded-full transition-all duration-300 hover:scale-110 cursor-pointer ${
-          isSolidHeader
-            ? 'text-text-primary dark:text-white hover:bg-light-card dark:hover:bg-dark-card'
-            : 'text-white hover:bg-white/10'
-        }`;
+  const bellButtonClass = getBellButtonClass(variant, isSolidHeader);
 
   return (
     <>
@@ -248,99 +382,14 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
 
             {/* Body */}
             <div className="max-h-96 overflow-y-auto divide-y divide-gray-100 dark:divide-slate-800">
-              {isLoading && notifications.length === 0 ? (
-                <div className="p-4 space-y-3">
-                  {[1, 2, 3].map((idx) => (
-                    <div key={idx} className="flex items-start gap-3 animate-pulse">
-                      <div className="w-9 h-9 rounded-xl bg-gray-200 dark:bg-slate-700 shrink-0" />
-                      <div className="flex-1 space-y-2">
-                        <div className="h-3.5 bg-gray-200 dark:bg-slate-700 rounded w-3/4" />
-                        <div className="h-3 bg-gray-100 dark:bg-slate-800 rounded w-full" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : error ? (
-                <div className="p-6 text-center">
-                  <p className="text-xs text-red-600 dark:text-red-400 mb-2">
-                    {error}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => void refreshNotifications(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                  >
-                    <RefreshCw size={13} />
-                    <span>Thử lại</span>
-                  </button>
-                </div>
-              ) : filteredNotifications.length === 0 ? (
-                <div className="py-10 px-6 text-center">
-                  <div className="w-12 h-12 rounded-2xl bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-slate-500 flex items-center justify-center mx-auto mb-3">
-                    <Bell size={22} />
-                  </div>
-                  <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">
-                    Chưa có thông báo nào
-                  </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    Các thông báo về lịch đặt bàn, đơn món ăn và tài khoản sẽ xuất hiện tức thì tại đây.
-                  </p>
-                </div>
-              ) : (
-                filteredNotifications.map((item) => {
-                  const visual = getNotificationVisual(item.type);
-                  const Icon = visual.icon;
-                  const isUnread = !item.readAt;
-
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleItemClick(item)}
-                      className={`w-full text-left px-4 py-3.5 flex items-start gap-3 transition-colors cursor-pointer ${
-                        isUnread
-                          ? 'bg-orange-50/60 dark:bg-orange-950/20 hover:bg-orange-50 dark:hover:bg-orange-950/30'
-                          : 'bg-white dark:bg-slate-900 hover:bg-gray-50 dark:hover:bg-slate-800/70'
-                      }`}
-                    >
-                      <div className={`p-2 rounded-xl shrink-0 mt-0.5 ${visual.iconClass}`}>
-                        <Icon size={17} />
-                      </div>
-
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-2">
-                          <p
-                            className={`text-xs sm:text-sm leading-snug ${
-                              isUnread
-                                ? 'font-bold text-gray-900 dark:text-white'
-                                : 'font-semibold text-gray-700 dark:text-gray-200'
-                            }`}
-                          >
-                            {item.title}
-                          </p>
-                          {isUnread && (
-                            <span className="w-2 h-2 rounded-full bg-primary shrink-0 mt-1.5" />
-                          )}
-                        </div>
-
-                        <p className="mt-1 text-xs text-gray-600 dark:text-gray-400 line-clamp-2 leading-relaxed">
-                          {item.body}
-                        </p>
-
-                        <div className="mt-1.5 flex items-center justify-between gap-2">
-                          <span className="text-xs font-medium text-gray-400 dark:text-gray-500">
-                            {formatNotificationRelativeTime(item.createdAt)}
-                          </span>
-                          <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-primary">
-                            <span>Xem chi tiết</span>
-                            <ChevronRight size={13} />
-                          </span>
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })
-              )}
+              <NotificationListContent
+                isLoading={isLoading}
+                totalCount={notifications.length}
+                error={error}
+                items={filteredNotifications}
+                onRetry={() => void refreshNotifications(true)}
+                onItemClick={handleItemClick}
+              />
             </div>
           </div>
         )}

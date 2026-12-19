@@ -29,6 +29,24 @@ jobs:
       - name: Run linter
         run: npm run lint
 
+      - name: Check code duplication
+        run: npm run dup
+
+      - name: Generate static analysis HTML reports
+        if: always()
+        run: |
+          mkdir -p reports/jscpd
+          npm run lint:report || true
+          npx jscpd src --reporters html --output reports/jscpd || true
+
+      - name: Upload static analysis report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-static-analysis-report
+          path: reports/
+          retention-days: 14
+
   test:
     name: Test & Coverage
     runs-on: ubuntu-latest
@@ -65,19 +83,26 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Secret scan with Gitleaks
+      - name: Cache Gitleaks binary
+        id: cache-gitleaks
+        uses: actions/cache@v4
+        with:
+          path: /tmp/gitleaks
+          key: gitleaks-8.21.2-linux-x64
+
+      - name: Install Gitleaks
+        if: steps.cache-gitleaks.outputs.cache-hit != 'true'
         run: |
           curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar -xz -C /tmp gitleaks
-          /tmp/gitleaks detect --source . --verbose --redact
+          chmod +x /tmp/gitleaks
+
+      - name: Secret scan with Gitleaks
+        run: /tmp/gitleaks detect --source . --verbose --redact
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
 
       - name: Generate npm audit JSON report
         run: npm audit --omit=dev --json > npm-audit-report.json || true
@@ -145,8 +170,26 @@ jobs:
           name: frontend-dist-e2e
           path: dist/
 
-      - name: Install Playwright Chromium
+      - name: Resolve Playwright version
+        id: playwright-version
+        run: |
+          VERSION=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright Chromium
+        id: cache-playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
+      - name: Install Playwright Chromium and system deps
+        if: steps.cache-playwright.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+
+      - name: Install Playwright system deps (cache hit)
+        if: steps.cache-playwright.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
 
       - name: Run Playwright E2E tests
         run: npx playwright test

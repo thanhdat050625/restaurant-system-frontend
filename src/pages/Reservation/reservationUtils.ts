@@ -84,7 +84,8 @@ export const formatReservationTablesText = (
   if (list.length === 1) {
     return `Bàn ${list[0].tableNumber} · Tầng ${list[0].floor}`;
   }
-  return `Bàn ${list.map((t) => `${t.tableNumber} (T${t.floor})`).join(', ')}`;
+  const formattedTables = list.map((t) => `${t.tableNumber} (T${t.floor})`).join(', ');
+  return `Bàn ${formattedTables}`;
 };
 
 /** Tạo object thông tin bàn dùng cho TableQRModal từ một đơn đặt bàn đã gán bàn */

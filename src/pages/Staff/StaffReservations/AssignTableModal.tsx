@@ -45,6 +45,16 @@ const statusDisplay: Record<string, { label: string; badge: string; isSelectable
   },
 };
 
+const getTableButtonClass = (isSelected: boolean, isSelectable: boolean): string => {
+  if (isSelected) {
+    return 'border-primary bg-primary/10 shadow-sm ring-2 ring-primary/30';
+  }
+  if (isSelectable) {
+    return 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/20 hover:border-emerald-400';
+  }
+  return 'border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/40 opacity-60 cursor-not-allowed';
+};
+
 export const AssignTableModal: React.FC<AssignTableModalProps> = ({
   isOpen,
   onClose,
@@ -120,6 +130,108 @@ export const AssignTableModal: React.FC<AssignTableModalProps> = ({
     }
   };
 
+  const renderTablesGrid = () => {
+    if (isLoading) {
+      return (
+        <div className="py-12 flex flex-col items-center justify-center gap-2 text-gray-500 dark:text-gray-400">
+          <RefreshCw size={24} className="animate-spin text-primary" />
+          <p className="text-sm">Đang tải danh sách bàn...</p>
+        </div>
+      );
+    }
+
+    if (displayedTables.length === 0) {
+      return (
+        <div className="py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+          Không có bàn nào ở tầng này.
+        </div>
+      );
+    }
+
+    return (
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-64 overflow-y-auto custom-scrollbar p-1">
+        {displayedTables.map((t) => {
+          const isLockedOnline = Boolean(t.lockStatus?.isLocked);
+          const statusCfg = isLockedOnline
+            ? {
+                label: 'Đã có khách giữ chỗ',
+                badge: 'bg-amber-100 text-amber-800 border-amber-300',
+                isSelectable: false,
+              }
+            : statusDisplay[t.status] || {
+                label: t.status,
+                badge: 'bg-gray-100 text-gray-600',
+                isSelectable: false,
+              };
+          const isSelected = selectedTableIds.includes(t.id);
+          const isSuitableCapacity = (t.tableType?.capacity || 4) >= reservation.guestCount;
+          const isSelectable = (statusCfg.isSelectable || isSelected) && (!isLockedOnline || isSelected);
+          const tableReservation = t.currentReservation || t.nextReservation || null;
+          const tableReservationEnd = tableReservation
+            ? getEstimatedEndTime(
+                tableReservation.reservationTime,
+                tableReservation.slotDurationMinutes,
+                tableReservation.estimatedEndTime,
+              )
+            : null;
+
+          return (
+            <button
+              key={t.id}
+              type="button"
+              disabled={!isSelectable}
+              onClick={() => toggleTable(t.id)}
+              className={`p-3 rounded-xl border-2 text-left transition-all flex flex-col justify-between gap-2 cursor-pointer ${getTableButtonClass(isSelected, isSelectable)}`}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="font-extrabold text-sm text-gray-800 dark:text-gray-100">
+                  Bàn {t.tableNumber}
+                </span>
+                {isSelected && <Check size={16} className="text-primary font-bold" />}
+              </div>
+
+              <div className="flex items-center justify-between gap-1 text-xs text-gray-500 dark:text-gray-400">
+                <span className="flex items-center gap-1">
+                  <Users size={12} className={isSuitableCapacity ? 'text-primary' : 'text-gray-400'} />
+                  {t.tableType?.capacity || 4} chỗ
+                </span>
+                <span className="text-xs">Tầng {t.floor}</span>
+              </div>
+
+              {tableReservation && (
+                <div className="px-2 py-1 rounded-lg bg-white/85 dark:bg-slate-900/60 border border-gray-200/80 dark:border-slate-700 text-[10px] space-y-0.5">
+                  <div className="flex items-center justify-between gap-1 text-gray-600 dark:text-gray-300">
+                    <span className="inline-flex items-center gap-0.5">
+                      <Clock size={10} className="text-primary shrink-0" />
+                      <span>Đặt</span>
+                    </span>
+                    <span className="font-mono font-bold text-gray-800 dark:text-gray-100">
+                      {tableReservation.reservationTime}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-1 text-gray-600 dark:text-gray-300">
+                    <span>Dự kiến xong</span>
+                    <span className="font-mono font-bold text-gray-800 dark:text-gray-100">
+                      {tableReservationEnd}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <div className="pt-1 border-t border-gray-100 dark:border-slate-700">
+                <span
+                  className={`inline-block px-1.5 py-0.5 rounded text-xs font-bold border ${statusCfg.badge}`}
+                >
+                  {statusCfg.label}
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Xếp bàn cho khách">
       <div className="space-y-4 text-sm">
@@ -188,101 +300,7 @@ export const AssignTableModal: React.FC<AssignTableModalProps> = ({
         </div>
 
         {/* Tables grid */}
-        {isLoading ? (
-          <div className="py-12 flex flex-col items-center justify-center gap-2 text-gray-500 dark:text-gray-400">
-            <RefreshCw size={24} className="animate-spin text-primary" />
-            <p className="text-sm">Đang tải danh sách bàn...</p>
-          </div>
-        ) : displayedTables.length === 0 ? (
-          <div className="py-10 text-center text-sm text-gray-500 dark:text-gray-400">Không có bàn nào ở tầng này.</div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-64 overflow-y-auto custom-scrollbar p-1">
-            {displayedTables.map((t) => {
-              const isLockedOnline = Boolean(t.lockStatus?.isLocked);
-              const statusCfg = isLockedOnline
-                ? {
-                    label: 'Đã có khách giữ chỗ',
-                    badge: 'bg-amber-100 text-amber-800 border-amber-300',
-                    isSelectable: false,
-                  }
-                : statusDisplay[t.status] || {
-                    label: t.status,
-                    badge: 'bg-gray-100 text-gray-600',
-                    isSelectable: false,
-                  };
-              const isSelected = selectedTableIds.includes(t.id);
-              const isSuitableCapacity = (t.tableType?.capacity || 4) >= reservation.guestCount;
-              const isSelectable = (statusCfg.isSelectable || isSelected) && (!isLockedOnline || isSelected);
-              const tableReservation = t.currentReservation || t.nextReservation || null;
-              const tableReservationEnd = tableReservation
-                ? getEstimatedEndTime(
-                    tableReservation.reservationTime,
-                    tableReservation.slotDurationMinutes,
-                    tableReservation.estimatedEndTime,
-                  )
-                : null;
-
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  disabled={!isSelectable}
-                  onClick={() => toggleTable(t.id)}
-                  className={`p-3 rounded-xl border-2 text-left transition-all flex flex-col justify-between gap-2 cursor-pointer ${
-                    isSelected
-                      ? 'border-primary bg-primary/10 shadow-sm ring-2 ring-primary/30'
-                      : isSelectable
-                        ? 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/20 hover:border-emerald-400'
-                        : 'border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/40 opacity-60 cursor-not-allowed'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="font-extrabold text-sm text-gray-800 dark:text-gray-100">
-                      Bàn {t.tableNumber}
-                    </span>
-                    {isSelected && <Check size={16} className="text-primary font-bold" />}
-                  </div>
-
-                  <div className="flex items-center justify-between gap-1 text-xs text-gray-500 dark:text-gray-400">
-                    <span className="flex items-center gap-1">
-                      <Users size={12} className={isSuitableCapacity ? 'text-primary' : 'text-gray-400'} />
-                      {t.tableType?.capacity || 4} chỗ
-                    </span>
-                    <span className="text-xs">Tầng {t.floor}</span>
-                  </div>
-
-                  {tableReservation && (
-                    <div className="px-2 py-1 rounded-lg bg-white/85 dark:bg-slate-900/60 border border-gray-200/80 dark:border-slate-700 text-[10px] space-y-0.5">
-                      <div className="flex items-center justify-between gap-1 text-gray-600 dark:text-gray-300">
-                        <span className="inline-flex items-center gap-0.5">
-                          <Clock size={10} className="text-primary shrink-0" />
-                          <span>Đặt</span>
-                        </span>
-                        <span className="font-mono font-bold text-gray-800 dark:text-gray-100">
-                          {tableReservation.reservationTime}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-1 text-gray-600 dark:text-gray-300">
-                        <span>Dự kiến xong</span>
-                        <span className="font-mono font-bold text-gray-800 dark:text-gray-100">
-                          {tableReservationEnd}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="pt-1 border-t border-gray-100 dark:border-slate-700">
-                    <span
-                      className={`inline-block px-1.5 py-0.5 rounded text-xs font-bold border ${statusCfg.badge}`}
-                    >
-                      {statusCfg.label}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        )}
+        {renderTablesGrid()}
 
         {/* Footer actions */}
         <div className="pt-3 border-t border-gray-200 dark:border-slate-700 flex items-center justify-between gap-2">

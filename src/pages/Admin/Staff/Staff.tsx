@@ -48,7 +48,13 @@ const Staff: React.FC = () => {
   const fetchBranches = useCallback(async () => {
     try {
       const res = await branchService.getBranches({ limit: 100 });
-      const branchList = Array.isArray(res) ? res : (Array.isArray((res as any)?.data) ? (res as any).data : []);
+      const data = (res as { data?: IBranch[] })?.data;
+      let branchList: IBranch[] = [];
+      if (Array.isArray(res)) {
+        branchList = res;
+      } else if (Array.isArray(data)) {
+        branchList = data;
+      }
       setBranches(branchList);
     } catch (error) {
       console.error('Error fetching branches:', error);

@@ -7,6 +7,7 @@ import { MenuItem } from '../../../types/menuItem.type';
 import { MenuCategory } from '../../../types/menuCategory.type';
 import { menuCategoryService } from '../../../services/admin/menuCategory.service';
 import ImageUploadField from '../../../components/common/ImageUploadField';
+import FormActions from '../../../components/Admin/FormActions';
 import toast from 'react-hot-toast';
 
 const menuItemSchema = z.object({
@@ -60,7 +61,13 @@ const MenuItemForm: React.FC<MenuItemFormProps> = ({ initialData, onSubmit, onCa
     try {
       setLoadingCategories(true);
       const res = await menuCategoryService.getAll(false);
-      const list = Array.isArray(res) ? res : (Array.isArray((res as any)?.data) ? (res as any).data : []);
+      const resData = (res as { data?: MenuCategory[] })?.data;
+      let list: MenuCategory[] = [];
+      if (Array.isArray(res)) {
+        list = res;
+      } else if (Array.isArray(resData)) {
+        list = resData;
+      }
       setCategories(list);
     } catch (error) {
       console.error('Error fetching categories for dropdown:', error);
@@ -232,26 +239,12 @@ const MenuItemForm: React.FC<MenuItemFormProps> = ({ initialData, onSubmit, onCa
         </label>
       </div>
 
-      <div className="pt-4 flex items-center justify-end gap-3 border-t mt-6 border-gray-100">
-        {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={isLoading || isUploadingImage}
-            className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-200 transition-colors disabled:opacity-50 cursor-pointer"
-          >
-            Hủy
-          </button>
-        )}
-        <button
-          type="submit"
-          disabled={isLoading || isUploadingImage}
-          className="px-5 py-2.5 text-sm font-semibold text-white bg-primary hover:bg-primary-dark rounded-xl shadow-xs transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer"
-        >
-          {isLoading && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />}
-          <span>{initialData ? 'Cập nhật món ăn' : 'Thêm món ăn mới'}</span>
-        </button>
-      </div>
+      <FormActions
+        onCancel={onCancel}
+        isLoading={isLoading}
+        disabled={isUploadingImage}
+        submitLabel={initialData ? 'Cập nhật món ăn' : 'Thêm món ăn mới'}
+      />
     </form>
   );
 };

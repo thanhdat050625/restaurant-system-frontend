@@ -20,17 +20,28 @@ export interface ITableTurnoverResponse {
   }[];
 }
 
+export interface IBulkCreateTablesDto {
+  branchId: string;
+  tableTypeId: string;
+  quantity: number;
+  startNumber: number;
+  prefix: string;
+  floor: number;
+  status: ITable['status'];
+  note?: string;
+}
+
 export const tableService = {
   getTables: async (params?: QueryRestaurantTableParams): Promise<ApiResponse<ITable[]>> => {
-    return await apiClient.get('/tables', { params });
+    return await apiClient.get<ApiResponse<ITable[]>>('/tables', { params });
   },
 
   getTablesByBranch: async (branchId: string): Promise<ApiResponse<ITable[]>> => {
-    return await apiClient.get(`/tables/branch/${branchId}`);
+    return await apiClient.get<ApiResponse<ITable[]>>(`/tables/branch/${branchId}`);
   },
 
   getTableTurnover: async (branchId: string): Promise<ApiResponse<ITableTurnoverResponse>> => {
-    return await apiClient.get(`/tables/branch/${branchId}/turnover`);
+    return await apiClient.get<ApiResponse<ITableTurnoverResponse>>(`/tables/branch/${branchId}/turnover`);
   },
 
   updateTableStatus: async (
@@ -38,41 +49,43 @@ export const tableService = {
     status: string,
     note?: string,
   ): Promise<ApiResponse<ITable>> => {
-    return await apiClient.patch(`/tables/${id}/status`, { status, note });
+    return await apiClient.patch<ApiResponse<ITable>>(`/tables/${id}/status`, { status, note });
   },
 
   bulkCleanTables: async (
     branchId: string,
     tableIds?: string[],
     note?: string,
-  ): Promise<ApiResponse<{ count: number; message: string; cleanedTables: any[] }>> => {
-    return await apiClient.patch(`/tables/branch/${branchId}/bulk-clean`, { tableIds, note });
+  ): Promise<ApiResponse<{ count: number; message: string; cleanedTables: ITable[] }>> => {
+    return await apiClient.patch<ApiResponse<{ count: number; message: string; cleanedTables: ITable[] }>>(`/tables/branch/${branchId}/bulk-clean`, { tableIds, note });
   },
 
   getTableById: async (id: string): Promise<ApiResponse<ITable>> => {
-    return await apiClient.get(`/tables/${id}`);
+    return await apiClient.get<ApiResponse<ITable>>(`/tables/${id}`);
   },
 
   /**
    * Tìm kiếm bàn trống theo chi nhánh, số khách, tầng (kèm trạng thái lock thời gian thực)
    */
   searchAvailableTables: async (params: SearchAvailableTablesParams): Promise<ApiResponse<ITable[]>> => {
-    return await apiClient.get('/tables/search-available', { params });
+    return await apiClient.get<ApiResponse<ITable[]>>('/tables/search-available', { params });
   },
 
   createTable: async (data: Partial<ITable>): Promise<ApiResponse<ITable>> => {
-    return await apiClient.post('/tables', data);
+    return await apiClient.post<ApiResponse<ITable>>('/tables', data);
   },
 
-  bulkCreateTables: async (data: any): Promise<ApiResponse<{ message: string; count: number }>> => {
-    return await apiClient.post('/tables/bulk', data);
+  bulkCreateTables: async (
+    data: IBulkCreateTablesDto,
+  ): Promise<ApiResponse<{ message: string; count: number }>> => {
+    return await apiClient.post<ApiResponse<{ message: string; count: number }>>('/tables/bulk', data);
   },
 
   updateTable: async (id: string, data: Partial<ITable>): Promise<ApiResponse<ITable>> => {
-    return await apiClient.patch(`/tables/${id}`, data);
+    return await apiClient.patch<ApiResponse<ITable>>(`/tables/${id}`, data);
   },
 
   deleteTable: async (id: string): Promise<ApiResponse<null>> => {
-    return await apiClient.delete(`/tables/${id}`);
+    return await apiClient.delete<ApiResponse<null>>(`/tables/${id}`);
   },
 };

@@ -20,6 +20,14 @@ interface TableQRModalProps {
   onClose: () => void;
 }
 
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') {
+    end -= 1;
+  }
+  return value.slice(0, end);
+}
+
 export const TableQRModal: React.FC<TableQRModalProps> = ({ table, isOpen, onClose }) => {
   const [customOrigin, setCustomOrigin] = useState<string>('');
   const [copied, setCopied] = useState(false);
@@ -33,7 +41,7 @@ export const TableQRModal: React.FC<TableQRModalProps> = ({ table, isOpen, onClo
 
   if (!table) return null;
 
-  const cleanOrigin = (customOrigin || window.location.origin).trim().replace(/\/+$/, '');
+  const cleanOrigin = trimTrailingSlashes((customOrigin || window.location.origin).trim());
   const tableOrderPath = `/table-order/${table.id}`;
   const fullOrderUrl = `${cleanOrigin}${tableOrderPath}`;
 
