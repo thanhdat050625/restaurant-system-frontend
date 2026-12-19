@@ -153,6 +153,93 @@ export interface ApiMockOptions {
 
 export async function setupApiMocks(page: Page, options: ApiMockOptions = {}) {
   let activeRole: TestRole | null = options.initialRole ?? null;
+  const todayIso = new Date().toISOString().split('T')[0];
+
+  const staffReservations: Array<Record<string, unknown>> = [
+    {
+      id: 'res-checkin-1',
+      reservationCode: 'RES-CHECKIN-01',
+      branchId: 'branch-e2e-1',
+      customerName: 'Phạm Hoàng Nam',
+      customerPhone: '0905111222',
+      guestCount: 4,
+      reservationDate: `${todayIso}T00:00:00.000Z`,
+      reservationTime: '18:00',
+      slotDurationMinutes: 90,
+      status: 'CONFIRMED',
+      branch: MOCK_BRANCHES[0],
+      table: { id: 'table-1', tableNumber: 'B101', floor: 1 },
+      reservationTables: [
+        {
+          id: 'rt-1',
+          tableId: 'table-1',
+          table: {
+            id: 'table-1',
+            tableNumber: 'B101',
+            floor: 1,
+            tableType: { id: 'tt-1', name: 'Bàn 4 chỗ', capacity: 4 },
+          },
+        },
+      ],
+      orders: [],
+      payments: [],
+      createdAt: `${todayIso}T09:00:00.000Z`,
+      updatedAt: `${todayIso}T09:00:00.000Z`,
+    },
+    {
+      id: 'res-settle-1',
+      reservationCode: 'RES-SETTLE-01',
+      branchId: 'branch-e2e-1',
+      customerName: 'Võ Thị Lan',
+      customerPhone: '0905333444',
+      guestCount: 4,
+      reservationDate: `${todayIso}T00:00:00.000Z`,
+      reservationTime: '18:30',
+      slotDurationMinutes: 90,
+      status: 'SEATED',
+      branch: MOCK_BRANCHES[0],
+      table: { id: 'table-2', tableNumber: 'B102', floor: 1 },
+      reservationTables: [
+        {
+          id: 'rt-2',
+          tableId: 'table-2',
+          table: {
+            id: 'table-2',
+            tableNumber: 'B102',
+            floor: 1,
+            tableType: { id: 'tt-2', name: 'Bàn 6 chỗ', capacity: 6 },
+          },
+        },
+      ],
+      orders: [
+        {
+          id: 'ord-1',
+          menuItemId: 'item-2',
+          quantity: 1,
+          unitPrice: 360000,
+          menuItem: { id: 'item-2', name: 'Lẩu Thái Hải Sản', imageUrl: null },
+        },
+      ],
+      payments: [
+        {
+          id: 'pay-dep-1',
+          transactionCode: 'DEP-E2E-01',
+          provider: 'SEPAY',
+          purpose: 'RESERVATION_DEPOSIT',
+          status: 'SUCCESS',
+          amount: 100000,
+          expiresAt: `${todayIso}T19:00:00.000Z`,
+          createdAt: `${todayIso}T09:30:00.000Z`,
+        },
+      ],
+      createdAt: `${todayIso}T09:30:00.000Z`,
+      updatedAt: `${todayIso}T10:00:00.000Z`,
+    },
+  ];
+
+  let settlementDone = false;
+  let dineInInvoice: Record<string, unknown> | null = null;
+  const createdPickupOrders = new Map<string, Record<string, unknown>>();
 
   await page.route('**/*', async (route) => {
     const req = route.request();
@@ -332,8 +419,238 @@ export async function setupApiMocks(page: Page, options: ApiMockOptions = {}) {
     if (path === '/reservations' && method === 'GET') {
       return fulfillJson(route, {
         success: true,
-        data: { items: [], meta: { page: 1, limit: 10, total: 0, totalPages: 1 } },
+        data: {
+          items: staffReservations,
+          meta: {
+            page: 1,
+            limit: 100,
+            totalItems: staffReservations.length,
+            totalPages: 1,
+            hasNextPage: false,
+            hasPrevPage: false,
+          },
+        },
       });
+    }
+
+    const reservationStatusMatch = path.match(/^\/reservations\/([^/]+)\/status$/);
+    if (reservationStatusMatch && method === 'PATCH') {
+      const targetId = reservationStatusMatch[1];
+      const payload = req.postDataJSON() as { status?: string } | null;
+      const target = staffReservations.find((r) => r.id === targetId);
+      if (target && payload?.status) {
+        target.status = payload.status;
+      }
+      return fulfillJson(route, {
+        success: true,
+        message: 'Cập nhật trạng thái thành công',
+        data: target ?? null,
+      });
+    }
+
+    const reservationBillMatch = path.match(/^\/reservations\/([^/]+)\/bill$/);
+    if (reservationBillMatch && method === 'GET') {
+      const targetId = reservationBillMatch[1];
+      const target = staffReservations.find((r) => r.id === targetId) ?? staffReservations[1];
+      return fulfillJson(route, {
+        success: true,
+        data: {
+          reservationId: target.id,
+          reservationCode: target.reservationCode,
+          status: target.status,
+          reservationDate: target.reservationDate,
+          reservationTime: target.reservationTime,
+          slotDurationMinutes: 90,
+          customerName: target.customerName,
+          customerPhone: target.customerPhone,
+          branch: MOCK_BRANCHES[0],
+          table: target.table,
+          items: [
+            {
+              id: 'bill-item-1',
+              menuItemId: 'item-2',
+              name: 'Lẩu Thái Hải Sản',
+              quantity: 1,
+              unitPrice: 360000,
+              subtotal: 360000,
+            },
+          ],
+          totalFoodAmount: 360000,
+          depositAmount: 100000,
+          settlementAmount: settlementDone ? 260000 : 0,
+          remainingAmount: settlementDone ? 0 : 260000,
+          isSettled: settlementDone,
+          payments: target.payments,
+        },
+      });
+    }
+
+    const reservationSettleMatch = path.match(/^\/reservations\/([^/]+)\/settle$/);
+    if (reservationSettleMatch && method === 'POST') {
+      settlementDone = true;
+      const targetId = reservationSettleMatch[1];
+      const target = staffReservations.find((r) => r.id === targetId);
+      if (target) {
+        target.status = 'COMPLETED';
+      }
+      return fulfillJson(route, {
+        success: true,
+        message: 'Quyết toán thành công',
+        data: {
+          reservationId: targetId,
+          isSettled: true,
+          settlementAmount: 260000,
+          remainingAmount: 0,
+        },
+      });
+    }
+
+    const dineInSessionMatch = path.match(/^\/dine-in\/tables\/([^/]+)\/session$/);
+    if (dineInSessionMatch && method === 'GET') {
+      return fulfillJson(route, {
+        success: true,
+        data: {
+          table: {
+            id: 'table-1',
+            tableNumber: 'B101',
+            floor: 1,
+            status: dineInInvoice ? 'OCCUPIED' : 'AVAILABLE',
+            capacity: 4,
+            branch: MOCK_BRANCHES[0],
+          },
+          activeInvoice: dineInInvoice,
+          menu: MOCK_MENU_ITEMS.map((m) => ({
+            id: m.id,
+            name: m.name,
+            description: m.description,
+            price: m.price,
+            imageUrl: null,
+            isFeatured: m.isFeatured,
+            preparationTime: 15,
+            category: m.category,
+          })),
+        },
+      });
+    }
+
+    const dineInOrdersMatch = path.match(/^\/dine-in\/tables\/([^/]+)\/orders$/);
+    if (dineInOrdersMatch && method === 'POST') {
+      const body = req.postDataJSON() as {
+        items: Array<{ menuItemId: string; quantity: number; note?: string }>;
+        customerName?: string;
+        note?: string;
+      };
+      const orderItems = body.items.map((entry, idx) => {
+        const menuItem = MOCK_MENU_ITEMS.find((m) => m.id === entry.menuItemId) ?? MOCK_MENU_ITEMS[0];
+        return {
+          id: `di-item-${idx + 1}`,
+          batchId: 'di-batch-1',
+          menuItemId: menuItem.id,
+          quantity: entry.quantity,
+          unitPrice: menuItem.price,
+          subtotal: menuItem.price * entry.quantity,
+          note: entry.note ?? null,
+          status: 'QUEUED',
+          createdAt: `${todayIso}T12:00:00.000Z`,
+          updatedAt: `${todayIso}T12:00:00.000Z`,
+          menuItem: { id: menuItem.id, name: menuItem.name },
+        };
+      });
+      const totalAmount = orderItems.reduce((sum, item) => sum + item.subtotal, 0);
+      const batch = {
+        id: 'di-batch-1',
+        batchNumber: 1,
+        invoiceId: 'inv-qr-1',
+        branchId: 'branch-e2e-1',
+        tableId: 'table-1',
+        orderedByRole: 'USER',
+        note: body.note ?? null,
+        createdAt: `${todayIso}T12:00:00.000Z`,
+        updatedAt: `${todayIso}T12:00:00.000Z`,
+        items: orderItems,
+      };
+      dineInInvoice = {
+        id: 'inv-qr-1',
+        invoiceCode: 'INV-QR-01',
+        branchId: 'branch-e2e-1',
+        tableId: 'table-1',
+        customerName: body.customerName || 'Khách tại bàn',
+        guestCount: 2,
+        subtotal: totalAmount,
+        discountAmount: 0,
+        finalAmount: totalAmount,
+        status: 'OPEN',
+        openedAt: `${todayIso}T12:00:00.000Z`,
+        createdAt: `${todayIso}T12:00:00.000Z`,
+        updatedAt: `${todayIso}T12:00:00.000Z`,
+        batches: [batch],
+      };
+      return fulfillJson(route, {
+        success: true,
+        data: { batch, updatedInvoice: dineInInvoice },
+      }, 201);
+    }
+
+    const dineInRequestPayMatch = path.match(/^\/dine-in\/tables\/([^/]+)\/request-payment$/);
+    if (dineInRequestPayMatch && method === 'POST') {
+      if (dineInInvoice) {
+        dineInInvoice = { ...dineInInvoice, status: 'PAYMENT_PENDING' };
+      }
+      return fulfillJson(route, { success: true, data: dineInInvoice });
+    }
+
+    if (path === '/pickup-orders' && method === 'POST') {
+      const body = req.postDataJSON() as {
+        branchId: string;
+        pickupDate: string;
+        pickupTime: string;
+        customerName: string;
+        customerPhone: string;
+        specialNotes?: string;
+        items: Array<{ menuItemId: string; quantity: number; note?: string }>;
+      };
+      const items = body.items.map((entry, idx) => {
+        const menuItem = MOCK_MENU_ITEMS.find((m) => m.id === entry.menuItemId) ?? MOCK_MENU_ITEMS[0];
+        return {
+          id: `po-item-${idx + 1}`,
+          orderId: 'po-e2e-1',
+          menuItemId: menuItem.id,
+          quantity: entry.quantity,
+          unitPrice: menuItem.price,
+          subtotal: menuItem.price * entry.quantity,
+          note: entry.note ?? null,
+          menuItem,
+        };
+      });
+      const totalAmount = items.reduce((sum, item) => sum + item.subtotal, 0);
+      const created = {
+        id: 'po-e2e-1',
+        orderCode: 'PK-2026-E2E1',
+        branchId: body.branchId,
+        userId: MOCK_USERS.USER.id,
+        customerName: body.customerName,
+        customerPhone: body.customerPhone,
+        pickupDate: body.pickupDate,
+        pickupTime: body.pickupTime,
+        totalAmount,
+        specialNotes: body.specialNotes ?? null,
+        status: 'PENDING',
+        branch: MOCK_BRANCHES[0],
+        items,
+        createdAt: `${todayIso}T12:00:00.000Z`,
+        updatedAt: `${todayIso}T12:00:00.000Z`,
+      };
+      createdPickupOrders.set(created.id, created);
+      return fulfillJson(route, { success: true, data: created }, 201);
+    }
+
+    const pickupDetailMatch = path.match(/^\/pickup-orders\/([^/]+)$/);
+    if (pickupDetailMatch && method === 'GET') {
+      const order = createdPickupOrders.get(pickupDetailMatch[1]);
+      if (order) {
+        return fulfillJson(route, { success: true, data: order });
+      }
+      return fulfillJson(route, { success: false, message: 'Not found' }, 404);
     }
 
     if (path === '/kitchen/queue' && method === 'GET') {
