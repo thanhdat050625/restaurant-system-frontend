@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PaymentResult } from './PaymentResult';
@@ -37,6 +37,7 @@ const renderResult = (search: string) =>
       <Routes>
         <Route path="/payment/result" element={<PaymentResult />} />
         <Route path="/order/:orderId" element={<div>Chi tiết đơn</div>} />
+        <Route path="/staff/reservations" element={<div>Quản lý đặt bàn</div>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -143,5 +144,48 @@ describe('PaymentResult', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText('Thanh toán thất bại')).not.toBeInTheDocument();
     expect(screen.getByText('TXN-SEPAY-PEND')).toBeInTheDocument();
+  });
+
+  it('redirects staff back to reservation management after successful settlement payment', async () => {
+    mockedVerifyMomo.mockResolvedValueOnce({
+      success: true,
+      message: 'ok',
+      data: makeTx({
+        purpose: 'RESERVATION_SETTLEMENT',
+        pickupOrderId: null,
+        reservationId: 'res-settlement-1',
+      }),
+    });
+
+    renderResult('?orderId=TXN-SET-01&partnerCode=MOMO&resultCode=0');
+
+    expect(
+      await screen.findByText('Hóa đơn đặt bàn đã được quyết toán trực tuyến thành công.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Xem thông tin đặt bàn')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quay lại quản lý đặt bàn' }));
+    expect(await screen.findByText('Quản lý đặt bàn')).toBeInTheDocument();
+  });
+
+  it('links staff back to reservation management when settlement payment fails', async () => {
+    mockedVerifyMomo.mockResolvedValueOnce({
+      success: true,
+      message: 'ok',
+      data: makeTx({
+        purpose: 'RESERVATION_SETTLEMENT',
+        status: 'FAILED',
+        paidAt: null,
+        pickupOrderId: null,
+        reservationId: 'res-settlement-2',
+      }),
+    });
+
+    renderResult('?orderId=TXN-SET-02&partnerCode=MOMO&resultCode=1006');
+
+    expect(await screen.findByText('Giao Dịch Chưa Thành Công')).toBeInTheDocument();
+    const backLink = screen.getByRole('link', { name: 'Quay lại quản lý đặt bàn' });
+    expect(backLink).toHaveAttribute('href', '/staff/reservations');
+    expect(screen.queryByRole('link', { name: 'Quay lại đặt bàn' })).not.toBeInTheDocument();
   });
 });

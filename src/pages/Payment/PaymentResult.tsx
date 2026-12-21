@@ -137,6 +137,7 @@ export const PaymentResult = () => {
   const [state, setState] = useState<VerifyState>('LOADING');
   const [transaction, setTransaction] = useState<IPaymentTransaction | null>(null);
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const isSettlement = transaction?.purpose === 'RESERVATION_SETTLEMENT';
 
   useEffect(() => {
     const verifyPayment = async () => {
@@ -211,7 +212,9 @@ export const PaymentResult = () => {
                 Giao Dịch Đã Hoàn Tất!
               </h1>
               <p className="text-xs text-text-secondary dark:text-text-light mb-6">
-                Cảm ơn bạn. Đơn hàng của bạn đã được xác nhận thanh toán trực tuyến.
+                {isSettlement
+                  ? 'Hóa đơn đặt bàn đã được quyết toán trực tuyến thành công.'
+                  : 'Cảm ơn bạn. Đơn hàng của bạn đã được xác nhận thanh toán trực tuyến.'}
               </p>
 
               <div className="p-5 bg-light-card dark:bg-dark-card rounded-2xl border border-light-border dark:border-dark-border text-xs space-y-3 text-left mb-6">
@@ -248,6 +251,18 @@ export const PaymentResult = () => {
 
               <div className="space-y-3">
                 {(() => {
+                  if (isSettlement) {
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => navigate('/staff/reservations', { replace: true })}
+                        className="w-full py-3.5 bg-primary hover:bg-primary-dark text-white font-bold text-xs rounded-xl transition-all shadow-glow flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <span>Quay lại quản lý đặt bàn</span>
+                        <ArrowRight size={16} />
+                      </button>
+                    );
+                  }
                   if (transaction.pickupOrderId) {
                     return (
                       <button
@@ -274,11 +289,11 @@ export const PaymentResult = () => {
                 })()}
 
                 <Link
-                  to="/"
+                  to={isSettlement ? '/staff/table-turnover' : '/'}
                   className="w-full py-3 bg-light-card hover:bg-gray-100 dark:bg-dark-card dark:hover:bg-dark-border/40 text-text-primary dark:text-white font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-2"
                 >
                   <Home size={15} />
-                  <span>Quay về trang chủ</span>
+                  <span>{isSettlement ? 'Trang dọn & xoay vòng bàn' : 'Quay về trang chủ'}</span>
                 </Link>
               </div>
             </motion.div>
@@ -341,7 +356,17 @@ export const PaymentResult = () => {
                     <ArrowRight size={15} />
                   </button>
                 )}
-                {transaction?.reservationId && !transaction.pickupOrderId && (
+                {isSettlement && (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/staff/reservations', { replace: true })}
+                    className="w-full py-3 bg-light-card hover:bg-gray-100 dark:bg-dark-card dark:hover:bg-dark-border/40 text-text-primary dark:text-white font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>Quay lại quản lý đặt bàn</span>
+                    <ArrowRight size={15} />
+                  </button>
+                )}
+                {!isSettlement && transaction?.reservationId && !transaction.pickupOrderId && (
                   <button
                     type="button"
                     onClick={() => navigate('/profile?tab=reservations')}
@@ -352,11 +377,11 @@ export const PaymentResult = () => {
                   </button>
                 )}
                 <Link
-                  to="/"
+                  to={isSettlement ? '/staff/table-turnover' : '/'}
                   className="w-full py-3 bg-light-card hover:bg-gray-100 dark:bg-dark-card dark:hover:bg-dark-border/40 text-text-primary dark:text-white font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-2"
                 >
                   <Home size={15} />
-                  <span>Quay về trang chủ</span>
+                  <span>{isSettlement ? 'Trang dọn & xoay vòng bàn' : 'Quay về trang chủ'}</span>
                 </Link>
               </div>
             </motion.div>
@@ -401,41 +426,67 @@ export const PaymentResult = () => {
               )}
 
               <div className="space-y-3">
-                {transaction?.pickupOrderId ? (
-                  <>
-                    <button
-                      onClick={() => navigate(`/order/${transaction.pickupOrderId}`)}
-                      className="w-full py-3.5 bg-primary hover:bg-primary-dark text-white font-bold text-xs rounded-xl transition-all shadow-glow flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <RefreshCw size={15} />
-                      <span>Xem đơn hàng & Thanh toán lại</span>
-                    </button>
-                    <Link
-                      to="/cart"
-                      className="w-full py-3 bg-light-card hover:bg-gray-100 dark:bg-dark-card dark:hover:bg-dark-border/40 text-text-primary dark:text-white font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-2"
-                    >
-                      <ShoppingBag size={15} />
-                      <span>Quay lại giỏ hàng</span>
-                    </Link>
-                  </>
-                ) : (
-                  <>
-                    <Link
-                      to="/reservation"
-                      className="w-full py-3.5 bg-primary hover:bg-primary-dark text-white font-bold text-xs rounded-xl transition-all shadow-glow flex items-center justify-center gap-2"
-                    >
-                      <RefreshCw size={15} />
-                      <span>Quay lại đặt bàn</span>
-                    </Link>
-                    <Link
-                      to="/"
-                      className="w-full py-3 bg-light-card hover:bg-gray-100 dark:bg-dark-card dark:hover:bg-dark-border/40 text-text-primary dark:text-white font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-2"
-                    >
-                      <Home size={15} />
-                      <span>Quay về trang chủ</span>
-                    </Link>
-                  </>
-                )}
+                {(() => {
+                  if (isSettlement) {
+                    return (
+                      <>
+                        <Link
+                          to="/staff/reservations"
+                          replace
+                          className="w-full py-3.5 bg-primary hover:bg-primary-dark text-white font-bold text-xs rounded-xl transition-all shadow-glow flex items-center justify-center gap-2"
+                        >
+                          <RefreshCw size={15} />
+                          <span>Quay lại quản lý đặt bàn</span>
+                        </Link>
+                        <Link
+                          to="/staff/table-turnover"
+                          className="w-full py-3 bg-light-card hover:bg-gray-100 dark:bg-dark-card dark:hover:bg-dark-border/40 text-text-primary dark:text-white font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-2"
+                        >
+                          <Home size={15} />
+                          <span>Trang dọn & xoay vòng bàn</span>
+                        </Link>
+                      </>
+                    );
+                  }
+                  if (transaction?.pickupOrderId) {
+                    return (
+                      <>
+                        <button
+                          onClick={() => navigate(`/order/${transaction.pickupOrderId}`)}
+                          className="w-full py-3.5 bg-primary hover:bg-primary-dark text-white font-bold text-xs rounded-xl transition-all shadow-glow flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                          <RefreshCw size={15} />
+                          <span>Xem đơn hàng & Thanh toán lại</span>
+                        </button>
+                        <Link
+                          to="/cart"
+                          className="w-full py-3 bg-light-card hover:bg-gray-100 dark:bg-dark-card dark:hover:bg-dark-border/40 text-text-primary dark:text-white font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-2"
+                        >
+                          <ShoppingBag size={15} />
+                          <span>Quay lại giỏ hàng</span>
+                        </Link>
+                      </>
+                    );
+                  }
+                  return (
+                    <>
+                      <Link
+                        to="/reservation"
+                        className="w-full py-3.5 bg-primary hover:bg-primary-dark text-white font-bold text-xs rounded-xl transition-all shadow-glow flex items-center justify-center gap-2"
+                      >
+                        <RefreshCw size={15} />
+                        <span>Quay lại đặt bàn</span>
+                      </Link>
+                      <Link
+                        to="/"
+                        className="w-full py-3 bg-light-card hover:bg-gray-100 dark:bg-dark-card dark:hover:bg-dark-border/40 text-text-primary dark:text-white font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-2"
+                      >
+                        <Home size={15} />
+                        <span>Quay về trang chủ</span>
+                      </Link>
+                    </>
+                  );
+                })()}
               </div>
             </motion.div>
           )}
