@@ -17,6 +17,11 @@ import TableQRModal, { TableQRTarget } from '../../components/table/TableQRModal
 import { buildTableQrTarget } from '../Reservation/reservationUtils';
 import ConfirmModal from '../../components/ui/ConfirmModal';
 import { ReviewModal, ReviewTarget } from '../../components/reviews/ReviewModal';
+import {
+  ReviewDetailModal,
+  ViewingReviewTarget,
+} from '../../components/reviews/ReviewDetailModal';
+import { IReview } from '../../types/review.type';
 
 export const ProfileReservationsTab: React.FC = () => {
   const { user } = useAuth();
@@ -32,14 +37,24 @@ export const ProfileReservationsTab: React.FC = () => {
   const [cancellingReservation, setCancellingReservation] = useState<IReservation | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
   const [reviewedReservations, setReviewedReservations] = useState<Record<string, number>>({});
+  const [reviewsByReservation, setReviewsByReservation] = useState<Record<string, IReview>>({});
   const [reviewTarget, setReviewTarget] = useState<ReviewTarget | null>(null);
+  const [viewingReview, setViewingReview] = useState<ViewingReviewTarget | null>(null);
 
   const fetchReviewedMap = useCallback(async () => {
     try {
       const data = await reviewService.getMyReviews({ page: 1, limit: 100 });
       setReviewedReservations(data?.reviewedReservations || {});
+      const map: Record<string, IReview> = {};
+      for (const item of data?.items || []) {
+        if (item.reservationId) {
+          map[item.reservationId] = item;
+        }
+      }
+      setReviewsByReservation(map);
     } catch {
       setReviewedReservations({});
+      setReviewsByReservation({});
     }
   }, []);
 
@@ -296,6 +311,17 @@ export const ProfileReservationsTab: React.FC = () => {
                 onOpenCancel={setCancellingReservation}
                 onOpenOrderFood={setOrderingFoodReservation}
                 reviewedRating={reviewedReservations[res.id]}
+                hasAdminReply={Boolean(reviewsByReservation[res.id]?.adminReply)}
+                onOpenReviewDetail={
+                  reviewsByReservation[res.id]
+                    ? (r) =>
+                        setViewingReview({
+                          review: reviewsByReservation[r.id],
+                          code: r.reservationCode,
+                          branchName: r.branch?.name || 'Chi nhánh FoodHub',
+                        })
+                    : undefined
+                }
                 onOpenReview={(r) =>
                   setReviewTarget({
                     type: 'RESERVATION',
@@ -375,14 +401,26 @@ export const ProfileReservationsTab: React.FC = () => {
         onClose={() => setReviewTarget(null)}
         onSuccess={(created) => {
           if (created.reservationId) {
+            const reservationId = created.reservationId;
             setReviewedReservations((prev) => ({
               ...prev,
-              [created.reservationId as string]: created.overallRating,
+              [reservationId]: created.overallRating,
+            }));
+            setReviewsByReservation((prev) => ({
+              ...prev,
+              [reservationId]: created,
             }));
           } else {
             fetchReviewedMap();
           }
         }}
+      />
+
+      {/* View Review & Restaurant Reply Modal */}
+      <ReviewDetailModal
+        target={viewingReview}
+        isOpen={Boolean(viewingReview)}
+        onClose={() => setViewingReview(null)}
       />
     </motion.div>
   );
