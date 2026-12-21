@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, Building2, User } from 'lucide-react';
+import { Calendar, Building2, User, QrCode } from 'lucide-react';
 import Modal from '../../components/ui/Modal';
 import SafeImage from '../../components/common/SafeImage';
 import { IReservation } from '../../types/reservation.type';
@@ -17,17 +17,7 @@ export const ReservationQRModal: React.FC<ReservationQRModalProps> = ({
 }) => {
   if (!reservation) return null;
 
-  const qrData =
-    (reservation as any).qrCheckInPayload ||
-    JSON.stringify({
-      code: reservation.reservationCode,
-      branchId: reservation.branchId,
-      phone: reservation.customerPhone,
-    });
-
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(
-    qrData,
-  )}&margin=10`;
+  const qrImageUrl = reservation.qrImageUrl?.trim() || '';
 
   const dateStr = new Date(reservation.reservationDate).toLocaleDateString('vi-VN', {
     day: '2-digit',
@@ -46,12 +36,21 @@ export const ReservationQRModal: React.FC<ReservationQRModalProps> = ({
       <div className="text-center space-y-4">
         {/* QR Code Container */}
         <div className="p-3 bg-white rounded-2xl border-2 border-slate-200 dark:border-slate-700 inline-block shadow-sm">
-          <SafeImage
-            src={qrImageUrl}
-            alt="Mã QR Đặt bàn"
-            fallbackType="qr"
-            className="w-52 h-52 object-contain mx-auto"
-          />
+          {qrImageUrl ? (
+            <SafeImage
+              src={qrImageUrl}
+              alt="Mã QR Đặt bàn"
+              fallbackType="qr"
+              className="w-52 h-52 object-contain mx-auto"
+            />
+          ) : (
+            <div className="w-52 h-52 flex flex-col items-center justify-center gap-2 px-4 text-slate-500">
+              <QrCode className="w-10 h-10 text-slate-400" />
+              <p className="text-xs leading-relaxed">
+                Không thể tải ảnh QR trực tiếp. Vui lòng đọc mã đặt bàn bên dưới cho lễ tân.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Reservation Code Badge */}

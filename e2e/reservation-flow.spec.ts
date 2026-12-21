@@ -31,8 +31,12 @@ test.describe('Online Table Reservation Flow (UC10, UC13, UC14)', () => {
     await page.getByRole('button', { name: 'Thêm Bò Lúc Lắc Khoai Tây' }).click();
     await page.getByRole('button', { name: /Tiếp tục \(1 món\)/i }).click();
 
-    // Bước 4: Xác nhận thông tin liên hệ và hoàn tất đặt bàn
-    const submitBtn = page.getByRole('button', { name: 'Xác nhận đặt bàn' });
+    // Bước 4: Xác nhận thông tin liên hệ và thanh toán cọc online
+    const depositGroup = page.getByRole('group', { name: /Thanh toán tiền cọc món ăn/i });
+    await expect(depositGroup.getByText('Tại nhà hàng')).toHaveCount(0);
+    await expect(depositGroup.getByAltText('MoMo')).toBeVisible();
+    await expect(depositGroup.getByAltText('SePay')).toBeVisible();
+    const submitBtn = page.getByRole('button', { name: /Thanh toán cọc/i });
     await expect(submitBtn).toBeEnabled();
     await submitBtn.click();
 

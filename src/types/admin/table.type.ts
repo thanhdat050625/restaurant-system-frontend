@@ -34,6 +34,8 @@ export interface ITable {
   lockStatus?: ITableLockStatus;
   /** Bàn đã có đơn đặt trong khung giờ đang xem (chỉ có ở API tìm bàn theo khung giờ) */
   isReserved?: boolean;
+  /** Bàn hiện đang có khách ngồi trực tiếp/QR trong khung giờ sát hiện tại */
+  isOccupiedNow?: boolean;
   /** Thời điểm chuyển sang trạng thái DIRTY (timestamp tính bằng mili-giây) */
   dirtySince?: number | null;
   /** Đơn đặt bàn hiện đang dùng bữa tại bàn (trạng thái SEATED) */
