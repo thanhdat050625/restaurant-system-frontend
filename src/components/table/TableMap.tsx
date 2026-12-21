@@ -51,14 +51,14 @@ function computeTableFlags(
   const isLockedByOthers = Boolean(table.lockStatus?.isLocked && !table.lockStatus?.lockedByMe);
   const isLockedByMe = Boolean(table.lockStatus?.isLocked && table.lockStatus?.lockedByMe);
   const isCustomerMode = mode === 'customer';
-  const isOccupied = !isCustomerMode && table.status === 'OCCUPIED';
+  const isOccupied = isCustomerMode ? Boolean(table.isOccupiedNow) : table.status === 'OCCUPIED';
   const isDirty = table.status === 'DIRTY';
   const isMaintenance = table.status === 'MAINTENANCE';
   const isReserved = isCustomerMode
-    ? Boolean(table.isReserved)
+    ? !isOccupied && Boolean(table.isReserved)
     : !isOccupied && !isDirty && !isMaintenance && Boolean(table.isReserved || table.nextReservation);
   const isAvailable = isCustomerMode
-    ? !isReserved && !isMaintenance && !isDirty && !isLockedByOthers && !isLockedByMe
+    ? !isOccupied && !isReserved && !isMaintenance && !isDirty && !isLockedByOthers && !isLockedByMe
     : table.status === 'AVAILABLE' && !isReserved && !isLockedByOthers && !isLockedByMe;
 
   return {
@@ -95,7 +95,7 @@ function getTableAppearance(flags: TableCardFlags, isCustomerMode: boolean): Tab
     return {
       cardStyle: 'bg-rose-500/10 border-rose-400 text-rose-700 dark:text-rose-400',
       badgeBg: 'bg-red-600 text-white',
-      statusText: 'Có khách',
+      statusText: isCustomerMode ? 'Đang phục vụ' : 'Có khách',
     };
   }
   if (flags.isReserved) {
@@ -406,10 +406,12 @@ export const TableMap: React.FC<TableMapProps> = ({
     let reserved = 0;
 
     tables.forEach((t) => {
+      const isOccupiedTable =
+        mode === 'customer' ? Boolean(t.isOccupiedNow) : t.status === 'OCCUPIED';
       const isReservedTable = mode === 'customer' ? Boolean(t.isReserved) : Boolean(t.isReserved || t.nextReservation);
       if (t.lockStatus?.isLocked) {
         locked++;
-      } else if (mode !== 'customer' && t.status === 'OCCUPIED') {
+      } else if (isOccupiedTable) {
         occupied++;
       } else if (mode !== 'customer' && t.status === 'DIRTY') {
         dirty++;
@@ -474,10 +476,12 @@ export const TableMap: React.FC<TableMapProps> = ({
               </span>
             </div>
           )}
-          {mode === 'admin' && (
+          {(mode === 'admin' || stats.occupied > 0) && (
             <div className="flex items-center gap-1.5 font-medium">
               <span className="w-3 h-3 rounded-md bg-red-600 shadow-sm" />
-              <span className="text-gray-700 dark:text-gray-300">Có khách ({stats.occupied})</span>
+              <span className="text-gray-700 dark:text-gray-300">
+                {mode === 'customer' ? 'Đang phục vụ' : 'Có khách'} ({stats.occupied})
+              </span>
             </div>
           )}
         </div>

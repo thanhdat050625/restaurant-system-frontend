@@ -130,6 +130,9 @@ export interface IReservation {
   payments?: IPaymentTransaction[];
   payUrl?: string;
   payment?: IPaymentTransaction;
+  qrCheckInPayload?: string | null;
+  qrImageUrl?: string | null;
+  canCancel?: boolean;
 }
 
 export interface IBillItem {

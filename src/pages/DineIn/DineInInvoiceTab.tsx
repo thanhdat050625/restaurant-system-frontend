@@ -139,13 +139,13 @@ export const DineInInvoiceTab: React.FC<DineInInvoiceTabProps> = ({
     <div className="space-y-4 pb-8">
       {/* Invoice Overview Card */}
       <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-xs space-y-3">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-mono font-bold text-primary bg-primary/10 px-2.5 py-0.5 rounded-full">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span className="text-xs font-mono font-bold text-primary bg-primary/10 px-2.5 py-0.5 rounded-full whitespace-nowrap">
                 {activeInvoice.invoiceCode}
               </span>
-              <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${invStatus.cls}`}>
+              <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap ${invStatus.cls}`}>
                 {invStatus.label}
               </span>
             </div>
@@ -173,9 +173,11 @@ export const DineInInvoiceTab: React.FC<DineInInvoiceTabProps> = ({
             </div>
           </div>
 
-          <div className="text-right">
+          <div className="w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100 dark:border-slate-800 flex sm:block items-baseline justify-between gap-2 text-left sm:text-right">
             <div className="text-xs text-gray-500 dark:text-gray-400">Tổng tạm tính</div>
-            <div className="text-xl font-extrabold text-primary">{formatPrice(finalNum)}</div>
+            <div className="text-xl font-extrabold text-primary whitespace-nowrap">
+              {formatPrice(finalNum)}
+            </div>
           </div>
         </div>
 
@@ -216,16 +218,16 @@ export const DineInInvoiceTab: React.FC<DineInInvoiceTabProps> = ({
               key={batch.id}
               className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 space-y-3"
             >
-              <div className="flex items-center justify-between border-b border-gray-100 dark:border-slate-800 pb-2">
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-slate-800 text-gray-800 dark:text-gray-200 text-xs font-bold">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 dark:border-slate-800 pb-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-slate-800 text-gray-800 dark:text-gray-200 text-xs font-bold whitespace-nowrap">
                     Đợt #{batch.batchNumber}
                   </span>
                   <span className="text-[11px] text-gray-400 dark:text-gray-500">
                     {batch.orderedByRole === 'STAFF' ? 'Nhân viên gọi' : 'Khách gọi tại bàn'}
                   </span>
                 </div>
-                <span className="text-xs text-gray-500 dark:text-gray-400">
+                <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
                   {new Date(batch.createdAt).toLocaleTimeString('vi-VN', {
                     hour: '2-digit',
                     minute: '2-digit',
@@ -279,12 +281,12 @@ export const DineInInvoiceTab: React.FC<DineInInvoiceTabProps> = ({
 
                       <div className="flex flex-col items-end gap-1 shrink-0">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${statusInfo.cls}`}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold whitespace-nowrap ${statusInfo.cls}`}
                         >
                           {statusInfo.icon}
                           {statusInfo.label}
                         </span>
-                        <span className="text-xs font-mono font-bold text-gray-700 dark:text-gray-200">
+                        <span className="text-xs font-mono font-bold text-gray-700 dark:text-gray-200 whitespace-nowrap">
                           {isCancelled ? '0 ₫' : formatPrice(Number(item.subtotal))}
                         </span>
                       </div>
