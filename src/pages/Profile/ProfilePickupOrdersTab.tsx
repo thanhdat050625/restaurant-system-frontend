@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { ShoppingBag, Clock, Building2, QrCode, RefreshCw, Star } from 'lucide-react';
+import { ShoppingBag, Clock, Building2, QrCode, RefreshCw, Star, MessageSquareReply } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
   pickupOrderService,
@@ -17,6 +17,11 @@ import ConfirmModal from '../../components/ui/ConfirmModal';
 import Modal from '../../components/ui/Modal';
 import SafeImage from '../../components/common/SafeImage';
 import { ReviewModal, ReviewTarget } from '../../components/reviews/ReviewModal';
+import {
+  ReviewDetailModal,
+  ViewingReviewTarget,
+} from '../../components/reviews/ReviewDetailModal';
+import { IReview } from '../../types/review.type';
 
 const PICKUP_STATUS_META: Record<PickupOrderStatus, { className: string; label: string }> = {
   PENDING: {
@@ -61,17 +66,21 @@ const getPickupBranchAddress = (branch: IPickupOrder['branch']): string | undefi
 interface PickupOrderCardProps {
   order: IPickupOrder;
   reviewedRating?: number;
+  hasAdminReply?: boolean;
   onSelectQr: (order: IPickupOrder) => void;
   onSelectCancel: (order: IPickupOrder) => void;
   onSelectReview: (target: ReviewTarget) => void;
+  onSelectViewReview?: (order: IPickupOrder) => void;
 }
 
 const PickupOrderCard: React.FC<PickupOrderCardProps> = ({
   order,
   reviewedRating,
+  hasAdminReply,
   onSelectQr,
   onSelectCancel,
   onSelectReview,
+  onSelectViewReview,
 }) => {
   const statusMeta = getPickupStatusMeta(order.status);
 
@@ -146,10 +155,22 @@ const PickupOrderCard: React.FC<PickupOrderCardProps> = ({
 
         {order.status === 'COMPLETED' &&
           (reviewedRating ? (
-            <span className="py-2 px-3 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 text-xs font-semibold rounded-xl inline-flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => onSelectViewReview?.(order)}
+              disabled={!onSelectViewReview}
+              title="Xem đánh giá của bạn và phản hồi từ nhà hàng"
+              className="py-2 px-3 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:cursor-default"
+            >
               <Star size={13} className="fill-amber-400 text-amber-400" />
               <span>{reviewedRating.toFixed(1)} ★</span>
-            </span>
+              {hasAdminReply && (
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-primary/15 text-primary">
+                  <MessageSquareReply size={10} />
+                  Đã phản hồi
+                </span>
+              )}
+            </button>
           ) : (
             <button
               type="button"
@@ -187,14 +208,24 @@ export const ProfilePickupOrdersTab: React.FC = () => {
 
   // Review state
   const [reviewedPickupOrders, setReviewedPickupOrders] = useState<Record<string, number>>({});
+  const [reviewsByPickup, setReviewsByPickup] = useState<Record<string, IReview>>({});
   const [reviewTarget, setReviewTarget] = useState<ReviewTarget | null>(null);
+  const [viewingReview, setViewingReview] = useState<ViewingReviewTarget | null>(null);
 
   const fetchReviewedMap = useCallback(async () => {
     try {
       const data = await reviewService.getMyReviews({ page: 1, limit: 100 });
       setReviewedPickupOrders(data?.reviewedPickupOrders || {});
+      const map: Record<string, IReview> = {};
+      for (const item of data?.items || []) {
+        if (item.pickupOrderId) {
+          map[item.pickupOrderId] = item;
+        }
+      }
+      setReviewsByPickup(map);
     } catch {
       setReviewedPickupOrders({});
+      setReviewsByPickup({});
     }
   }, []);
 
@@ -362,9 +393,20 @@ export const ProfilePickupOrdersTab: React.FC = () => {
                 key={order.id}
                 order={order}
                 reviewedRating={reviewedPickupOrders[order.id]}
+                hasAdminReply={Boolean(reviewsByPickup[order.id]?.adminReply)}
                 onSelectQr={setSelectedQrOrder}
                 onSelectCancel={setCancelTarget}
                 onSelectReview={setReviewTarget}
+                onSelectViewReview={
+                  reviewsByPickup[order.id]
+                    ? (o) =>
+                        setViewingReview({
+                          review: reviewsByPickup[o.id],
+                          code: o.orderCode,
+                          branchName: o.branch?.name || 'Chi nhánh FoodHub',
+                        })
+                    : undefined
+                }
               />
             ))}
           </div>
@@ -427,14 +469,26 @@ export const ProfilePickupOrdersTab: React.FC = () => {
         onClose={() => setReviewTarget(null)}
         onSuccess={(created) => {
           if (created.pickupOrderId) {
+            const pickupOrderId = created.pickupOrderId;
             setReviewedPickupOrders((prev) => ({
               ...prev,
-              [created.pickupOrderId as string]: created.overallRating,
+              [pickupOrderId]: created.overallRating,
+            }));
+            setReviewsByPickup((prev) => ({
+              ...prev,
+              [pickupOrderId]: created,
             }));
           } else {
             fetchReviewedMap();
           }
         }}
+      />
+
+      {/* Modal xem đánh giá và phản hồi từ nhà hàng */}
+      <ReviewDetailModal
+        target={viewingReview}
+        isOpen={Boolean(viewingReview)}
+        onClose={() => setViewingReview(null)}
       />
     </div>
   );

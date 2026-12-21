@@ -12,6 +12,7 @@ import {
   ExternalLink,
   CreditCard,
   Star,
+  MessageSquareReply,
 } from 'lucide-react';
 import { IReservation, ReservationStatus } from '../../types/reservation.type';
 import { formatPrice } from '../../utils/helpers';
@@ -25,6 +26,8 @@ interface ReservationHistoryCardProps {
   onOpenOrderFood?: (res: IReservation) => void;
   onOpenDetail?: (res: IReservation) => void;
   onOpenReview?: (res: IReservation) => void;
+  onOpenReviewDetail?: (res: IReservation) => void;
+  hasAdminReply?: boolean;
   reviewedRating?: number;
 }
 
@@ -73,6 +76,8 @@ export const ReservationHistoryCard: React.FC<ReservationHistoryCardProps> = ({
   onOpenOrderFood,
   onOpenDetail,
   onOpenReview,
+  onOpenReviewDetail,
+  hasAdminReply,
   reviewedRating,
 }) => {
   const status = statusConfig[reservation.status] || {
@@ -293,10 +298,22 @@ export const ReservationHistoryCard: React.FC<ReservationHistoryCardProps> = ({
 
           {reservation.status === 'COMPLETED' && (
             reviewedRating ? (
-              <span className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 inline-flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => onOpenReviewDetail?.(reservation)}
+                disabled={!onOpenReviewDetail}
+                title="Xem đánh giá của bạn và phản hồi từ nhà hàng"
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:cursor-default"
+              >
                 <Star size={13} className="fill-amber-400 text-amber-400" />
-                <span>Đã đánh giá ({reviewedRating.toFixed(1)} ★)</span>
-              </span>
+                <span>Xem đánh giá ({reviewedRating.toFixed(1)} ★)</span>
+                {hasAdminReply && (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-primary/15 text-primary">
+                    <MessageSquareReply size={10} />
+                    Đã phản hồi
+                  </span>
+                )}
+              </button>
             ) : (
               onOpenReview && (
                 <button
