@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import {
   ChevronDown,
@@ -29,6 +29,7 @@ import {
 } from '../menuHelpers';
 import ParallaxMenuSlide from './ParallaxMenuSlide';
 import ParallaxMenuDetailPanel from './ParallaxMenuDetailPanel';
+import ParallaxMenuSearch from './ParallaxMenuSearch';
 
 const readSavedBranchId = (): string => {
   try {
@@ -60,6 +61,7 @@ const ParallaxMenu: React.FC = () => {
   const { categorySlug } = useParams<{ categorySlug?: string }>();
   const categoryParam = categorySlug || 'all';
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlBranchId = searchParams.get('branchId') || '';
 
@@ -90,6 +92,11 @@ const ParallaxMenu: React.FC = () => {
   const [menuRetryCount, setMenuRetryCount] = useState(0);
 
   const [isBranchDropdownOpen, setIsBranchDropdownOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [pendingDishId, setPendingDishId] = useState<string | null>(() => {
+    const state = location.state as { jumpToDishId?: string } | null;
+    return state?.jumpToDishId || null;
+  });
   const [isAddingId, setIsAddingId] = useState<string | null>(null);
   const [detailState, setDetailState] = useState<{
     contextKey: string;
@@ -284,7 +291,15 @@ const ParallaxMenu: React.FC = () => {
   const activeFilterKey = `${selectedBranchId}|${categoryParam}`;
   const [slideState, setSlideState] = useState({ filterKey: activeFilterKey, index: 0 });
   const total = showcaseItems.length;
-  const rawIndex = slideState.filterKey === activeFilterKey ? slideState.index : 0;
+  const resolvedPendingIndex = pendingDishId
+    ? showcaseItems.findIndex((item) => item.id === pendingDishId)
+    : -1;
+  let rawIndex = 0;
+  if (resolvedPendingIndex !== -1) {
+    rawIndex = resolvedPendingIndex;
+  } else if (slideState.filterKey === activeFilterKey) {
+    rawIndex = slideState.index;
+  }
   const activeIndex = total > 0 ? Math.min(rawIndex, total - 1) : 0;
 
   const detailContextKey = `${activeFilterKey}|${activeIndex}`;
@@ -293,6 +308,7 @@ const ParallaxMenu: React.FC = () => {
   const openDetailItem = useCallback(
     (item: PublicMenuDisplayItem) => {
       setIsBranchDropdownOpen(false);
+      setIsSearchOpen(false);
       setDetailState({ contextKey: detailContextKey, item });
     },
     [detailContextKey],
@@ -317,6 +333,7 @@ const ParallaxMenu: React.FC = () => {
       if (total === 0 || isCooling.current) return;
       const clamped = Math.max(0, Math.min(total - 1, index));
       if (clamped === activeIndex) return;
+      setPendingDishId(null);
       setSlideState({ filterKey: activeFilterKey, index: clamped });
       isCooling.current = true;
       if (cooldownTimerRef.current) clearTimeout(cooldownTimerRef.current);
@@ -330,11 +347,11 @@ const ParallaxMenu: React.FC = () => {
   const handleWheel = useCallback(
     (e: WheelEvent) => {
       e.preventDefault();
-      if (isCooling.current || isBranchDropdownOpen || detailItem) return;
+      if (isCooling.current || isBranchDropdownOpen || isSearchOpen || detailItem) return;
       const dir = e.deltaY > 0 ? 1 : -1;
       goTo(activeIndex + dir);
     },
-    [activeIndex, goTo, isBranchDropdownOpen, detailItem],
+    [activeIndex, goTo, isBranchDropdownOpen, isSearchOpen, detailItem],
   );
 
   const touchStartY = useRef(0);
@@ -343,11 +360,11 @@ const ParallaxMenu: React.FC = () => {
   };
   const handleTouchEnd = useCallback(
     (e: React.TouchEvent<HTMLDivElement>) => {
-      if (isBranchDropdownOpen || detailItem) return;
+      if (isBranchDropdownOpen || isSearchOpen || detailItem) return;
       const delta = touchStartY.current - e.changedTouches[0].clientY;
       if (Math.abs(delta) > 60) goTo(activeIndex + (delta > 0 ? 1 : -1));
     },
-    [activeIndex, goTo, isBranchDropdownOpen, detailItem],
+    [activeIndex, goTo, isBranchDropdownOpen, isSearchOpen, detailItem],
   );
 
   useEffect(() => {
@@ -356,13 +373,13 @@ const ParallaxMenu: React.FC = () => {
         if (e.key === 'Escape') closeDetailItem();
         return;
       }
-      if (isBranchDropdownOpen) return;
+      if (isBranchDropdownOpen || isSearchOpen) return;
       if (e.key === 'ArrowDown') goTo(activeIndex + 1);
       if (e.key === 'ArrowUp') goTo(activeIndex - 1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [activeIndex, goTo, detailItem, closeDetailItem, isBranchDropdownOpen]);
+  }, [activeIndex, goTo, detailItem, closeDetailItem, isBranchDropdownOpen, isSearchOpen]);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -374,8 +391,10 @@ const ParallaxMenu: React.FC = () => {
 
   const handleBranchSelect = (nextBranchId: string) => {
     setIsBranchDropdownOpen(false);
+    setIsSearchOpen(false);
     if (!nextBranchId || nextBranchId === selectedBranchId) return;
     closeDetailItem();
+    setPendingDishId(null);
     setSavedBranchId(nextBranchId);
     try {
       localStorage.setItem(MENU_BRANCH_STORAGE_KEY, nextBranchId);
@@ -386,6 +405,29 @@ const ParallaxMenu: React.FC = () => {
     nextParams.set('branchId', nextBranchId);
     setSearchParams(nextParams, { replace: true });
   };
+
+  const handleSelectDishFromSearch = useCallback(
+    (item: PublicMenuDisplayItem) => {
+      const idx = showcaseItems.findIndex((entry) => entry.id === item.id);
+      if (idx !== -1) {
+        setPendingDishId(null);
+        setSlideState({ filterKey: activeFilterKey, index: idx });
+        return;
+      }
+      const queryString = selectedBranchId ? `?branchId=${selectedBranchId}` : '';
+      setPendingDishId(item.id);
+      navigate(`/menu${queryString}`, { state: { jumpToDishId: item.id } });
+    },
+    [showcaseItems, activeFilterKey, selectedBranchId, navigate],
+  );
+
+  const handleSelectCategoryFromSearch = useCallback(
+    (slug: string) => {
+      const queryString = selectedBranchId ? `?branchId=${selectedBranchId}` : '';
+      navigate(`/menu/${slug}${queryString}`);
+    },
+    [selectedBranchId, navigate],
+  );
 
   const handleClearCategory = () => {
     const queryString = selectedBranchId ? `?branchId=${selectedBranchId}` : '';
@@ -486,17 +528,34 @@ const ParallaxMenu: React.FC = () => {
           </div>
         )}
 
-        <div
-          ref={branchDropdownRef}
-          className="relative ml-auto pointer-events-auto"
-          onWheel={(e) => e.stopPropagation()}
-          onTouchStart={(e) => e.stopPropagation()}
-          onTouchEnd={(e) => e.stopPropagation()}
-        >
-          <button
-            type="button"
-            onClick={() => setIsBranchDropdownOpen((open) => !open)}
-            disabled={isLoadingBranches || activeBranches.length === 0}
+        <div className="ml-auto flex items-start gap-2 pointer-events-auto">
+          <ParallaxMenuSearch
+            isOpen={isSearchOpen}
+            onToggle={() => {
+              setIsBranchDropdownOpen(false);
+              setIsSearchOpen((open) => !open);
+            }}
+            onClose={() => setIsSearchOpen(false)}
+            branchItems={branchItems}
+            categories={initialState.categories}
+            onSelectDish={handleSelectDishFromSearch}
+            onSelectCategory={handleSelectCategoryFromSearch}
+          />
+
+          <div
+            ref={branchDropdownRef}
+            className="relative pointer-events-auto"
+            onWheel={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+            onTouchEnd={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setIsSearchOpen(false);
+                setIsBranchDropdownOpen((open) => !open);
+              }}
+              disabled={isLoadingBranches || activeBranches.length === 0}
             aria-expanded={isBranchDropdownOpen}
             aria-haspopup="listbox"
             aria-label="Chọn chi nhánh xem thực đơn"
@@ -610,6 +669,7 @@ const ParallaxMenu: React.FC = () => {
               </Motion.div>
             )}
           </AnimatePresence>
+          </div>
         </div>
       </div>
 
@@ -746,8 +806,8 @@ const ParallaxMenu: React.FC = () => {
       )}
 
       {total > 0 && !isLoading && (
-        <div className="absolute bottom-4 right-6 z-30 font-mono text-xs text-white/30 tracking-widest">
-          <span className="text-white/80 font-bold text-sm">
+        <div className="absolute bottom-4 right-4 sm:right-6 z-30 font-mono text-xs text-white/60 sm:text-white/30 tracking-widest bg-black/45 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10 sm:bg-transparent sm:backdrop-blur-none sm:px-0 sm:py-0 sm:rounded-none sm:border-0">
+          <span className="text-white/95 sm:text-white/80 font-bold text-sm">
             {String(activeIndex + 1).padStart(2, '0')}
           </span>
           /{String(total).padStart(2, '0')}

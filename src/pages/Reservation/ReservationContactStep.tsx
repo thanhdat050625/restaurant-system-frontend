@@ -6,8 +6,8 @@ import {
   Mail,
   MessageSquareText,
   Wallet,
-  Banknote,
 } from 'lucide-react';
+import { PaymentProviderLogo } from '../../components/common/PaymentProviderLogo';
 import { SectionTitle, StepActions } from './reservationUi';
 import { ui } from './reservationUtils';
 import { formatPrice } from '../../utils/helpers';
@@ -26,8 +26,8 @@ interface ReservationContactStepProps {
   isSubmitting: boolean;
   onBack: () => void;
   onSubmit: () => void;
-  paymentProvider: 'COD' | 'MOMO' | 'SEPAY';
-  setPaymentProvider: (provider: 'COD' | 'MOMO' | 'SEPAY') => void;
+  paymentProvider: 'MOMO' | 'SEPAY';
+  setPaymentProvider: (provider: 'MOMO' | 'SEPAY') => void;
   hasPreOrders: boolean;
   preOrdersTotal: number;
 }
@@ -72,7 +72,7 @@ export const ReservationContactStep: React.FC<ReservationContactStepProps> = ({
   let nextLabel = 'Xác nhận đặt bàn';
   if (isSubmitting) {
     nextLabel = 'Đang ghi nhận đặt bàn...';
-  } else if (hasPreOrders && paymentProvider !== 'COD') {
+  } else if (hasPreOrders) {
     nextLabel = `Thanh toán cọc ${formatPrice(preOrdersTotal)}`;
   }
 
@@ -146,7 +146,7 @@ export const ReservationContactStep: React.FC<ReservationContactStepProps> = ({
                     Thanh toán tiền cọc món ăn
                   </h3>
                   <p className="text-xs text-text-secondary dark:text-text-light mt-0.5">
-                    Đơn có chọn trước món. Bạn có thể cọc online ngay để đảm bảo chuẩn bị chu đáo.
+                    Đơn có chọn trước món. Vui lòng chọn cổng thanh toán trực tuyến để đặt cọc.
                   </p>
                 </div>
                 <span className="text-sm font-extrabold text-primary font-mono bg-primary/10 px-3 py-1 rounded-xl">
@@ -155,31 +155,7 @@ export const ReservationContactStep: React.FC<ReservationContactStepProps> = ({
               </div>
             </legend>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <label
-                className={`relative flex flex-col p-4 rounded-2xl border-2 cursor-pointer transition-all ${
-                  paymentProvider === 'COD'
-                    ? 'border-primary bg-primary/5 dark:bg-primary/10'
-                    : 'border-light-border dark:border-dark-border hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-dark-surface'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="reservationPaymentMethod"
-                  value="COD"
-                  checked={paymentProvider === 'COD'}
-                  onChange={() => setPaymentProvider('COD')}
-                  className="sr-only"
-                />
-                <div className="flex items-center gap-2 mb-2">
-                  <Banknote className="text-amber-500" size={20} />
-                  <span className="font-bold text-xs text-text-primary dark:text-white">Tại nhà hàng</span>
-                </div>
-                <p className="text-[11px] text-text-secondary dark:text-text-light">
-                  Thanh toán cọc hoặc toàn bộ khi đến dùng bữa tại quầy.
-                </p>
-              </label>
-
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label
                 className={`relative flex flex-col p-4 rounded-2xl border-2 cursor-pointer transition-all ${
                   paymentProvider === 'MOMO'
@@ -195,10 +171,8 @@ export const ReservationContactStep: React.FC<ReservationContactStepProps> = ({
                   onChange={() => setPaymentProvider('MOMO')}
                   className="sr-only"
                 />
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="w-5 h-5 rounded-md bg-[#A50064] text-white flex items-center justify-center font-black text-[10px]">
-                    M
-                  </span>
+                <div className="flex items-center gap-2.5 mb-2">
+                  <PaymentProviderLogo provider="MOMO" size="sm" />
                   <span className="font-bold text-xs text-text-primary dark:text-white">Ví MoMo</span>
                 </div>
                 <p className="text-[11px] text-text-secondary dark:text-text-light">
@@ -221,10 +195,8 @@ export const ReservationContactStep: React.FC<ReservationContactStepProps> = ({
                   onChange={() => setPaymentProvider('SEPAY')}
                   className="sr-only"
                 />
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="w-5 h-5 rounded-md bg-[#0052cc] text-white flex items-center justify-center font-black text-[10px]">
-                    S
-                  </span>
+                <div className="flex items-center gap-2.5 mb-2">
+                  <PaymentProviderLogo provider="SEPAY" size="sm" />
                   <span className="font-bold text-xs text-text-primary dark:text-white">SePay</span>
                 </div>
                 <p className="text-[11px] text-text-secondary dark:text-text-light">

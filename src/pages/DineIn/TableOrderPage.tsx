@@ -229,9 +229,9 @@ export const TableOrderPage: React.FC = () => {
     <div className="min-h-screen bg-gray-50 dark:bg-slate-950 text-gray-900 dark:text-white transition-colors">
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-gray-200 dark:border-slate-800 shadow-xs">
-        <div className="max-w-4xl mx-auto px-4 py-3 space-y-2.5">
+        <div className="max-w-4xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
               <Link
                 to="/"
                 title="Trang chủ"
@@ -240,15 +240,15 @@ export const TableOrderPage: React.FC = () => {
                 <ArrowLeft size={18} />
               </Link>
               <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                   <h1 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white truncate">
                     {table.tableNumber}
                   </h1>
-                  <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold whitespace-nowrap shrink-0">
                     Tầng {table.floor}
                   </span>
                   <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap shrink-0 ${
                       socketConnected
                         ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
                         : 'bg-gray-100 text-gray-500 dark:bg-slate-800 dark:text-gray-400'
@@ -258,11 +258,11 @@ export const TableOrderPage: React.FC = () => {
                     {socketConnected ? 'Realtime' : 'Ngoại tuyến'}
                   </span>
                 </div>
-                <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5 truncate">
+                <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5 min-w-0 mt-0.5">
                   <MapPin size={12} className="shrink-0 text-primary" />
                   <span className="truncate">{table.branch?.name}</span>
                   {table.capacity && (
-                    <span className="inline-flex items-center gap-0.5 shrink-0">
+                    <span className="inline-flex items-center gap-0.5 shrink-0 whitespace-nowrap">
                       • <Users size={11} /> {table.capacity} chỗ
                     </span>
                   )}
@@ -292,22 +292,27 @@ export const TableOrderPage: React.FC = () => {
           </div>
 
           {/* Active Table Context Banner */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-gray-50 dark:bg-slate-800/80 border border-gray-200/80 dark:border-slate-700/80 text-xs">
-            <div className="flex items-center gap-2 min-w-0">
-              <UserCheck size={14} className="text-primary shrink-0" />
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3 py-2 rounded-xl bg-gray-50 dark:bg-slate-800/80 border border-gray-200/80 dark:border-slate-700/80 text-xs">
+            <div className="flex items-start gap-2 min-w-0 flex-1">
+              <UserCheck size={14} className="text-primary shrink-0 mt-0.5" />
               {activeInvoice ? (
-                <span className="truncate text-gray-700 dark:text-gray-200">
-                  Khách: <strong>{activeInvoice.customerName}</strong> • Mã HĐ:{' '}
-                  <strong className="font-mono text-primary">{activeInvoice.invoiceCode}</strong>
-                </span>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-snug text-gray-700 dark:text-gray-200">
+                  <span>
+                    Khách: <strong>{activeInvoice.customerName}</strong>
+                  </span>
+                  <span className="whitespace-nowrap">
+                    Mã HĐ:{' '}
+                    <strong className="font-mono text-primary">{activeInvoice.invoiceCode}</strong>
+                  </span>
+                </div>
               ) : (
-                <span className="text-gray-600 dark:text-gray-300">
-                  Trạng thái: <strong>{statusTextMap[table.status] || table.status}</strong> — Chọn món để bắt đầu phục vụ
+                <span className="leading-snug text-gray-600 dark:text-gray-300">
+                  Trạng thái: <strong>{statusTextMap[table.status] || table.status}</strong> — Chọn món, gửi bếp rồi theo dõi tại tab <strong>Đơn &amp; Hóa đơn</strong>
                 </span>
               )}
             </div>
             {activeInvoice && (
-              <span className="font-extrabold text-primary shrink-0">
+              <span className="font-extrabold text-primary whitespace-nowrap shrink-0">
                 {formatPrice(Number(activeInvoice.finalAmount || 0))}
               </span>
             )}
@@ -318,30 +323,30 @@ export const TableOrderPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('MENU')}
-              className={`py-2 px-3 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-all cursor-pointer ${
+              className={`py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap min-w-0 transition-all cursor-pointer ${
                 activeTab === 'MENU'
                   ? 'bg-primary text-white shadow-sm'
                   : 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700'
               }`}
             >
-              <UtensilsCrossed size={16} />
-              <span>Thực đơn ({menu.length})</span>
+              <UtensilsCrossed size={15} className="shrink-0" />
+              <span className="truncate">Thực đơn ({menu.length})</span>
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab('INVOICE')}
-              className={`py-2 px-3 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-all cursor-pointer ${
+              className={`py-2.5 px-2 sm:px-3 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap min-w-0 transition-all cursor-pointer ${
                 activeTab === 'INVOICE'
                   ? 'bg-primary text-white shadow-sm'
                   : 'bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700'
               }`}
             >
-              <Receipt size={16} />
-              <span>Đơn &amp; Hóa đơn</span>
+              <Receipt size={15} className="shrink-0" />
+              <span className="truncate">Đơn &amp; Hóa đơn</span>
               {orderedItemsCount > 0 && (
                 <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
                     activeTab === 'INVOICE'
                       ? 'bg-white text-primary'
                       : 'bg-primary text-white'
@@ -356,7 +361,7 @@ export const TableOrderPage: React.FC = () => {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-4xl mx-auto px-4 pt-4">
+      <main className="max-w-4xl mx-auto px-3 sm:px-4 pt-3.5 sm:pt-4 pb-6">
         {invoiceJustClosed && !activeInvoice && (
           <div className="mb-4 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center gap-3 text-emerald-800 dark:text-emerald-300">
             <CheckCircle2 size={22} className="shrink-0" />

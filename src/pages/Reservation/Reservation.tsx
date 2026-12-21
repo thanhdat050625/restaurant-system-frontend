@@ -67,7 +67,7 @@ export const Reservation: React.FC = () => {
   );
 
   const [preOrders, setPreOrders] = useState<IPreOrderItem[]>([]);
-  const [paymentProvider, setPaymentProvider] = useState<'COD' | 'MOMO' | 'SEPAY'>('COD');
+  const [paymentProvider, setPaymentProvider] = useState<'MOMO' | 'SEPAY'>('MOMO');
 
   const preOrdersTotal = useMemo(
     () => preOrders.reduce((sum, p) => sum + (p.menuItem?.price || 0) * p.quantity, 0),
@@ -211,8 +211,7 @@ export const Reservation: React.FC = () => {
         customerPhone: phone.replace(/[\s.-]/g, ''),
         customerEmail: email.trim() || undefined,
         specialNotes: specialNotes.trim() || undefined,
-        paymentProvider:
-          preOrders.length > 0 && paymentProvider !== 'COD' ? paymentProvider : undefined,
+        paymentProvider: preOrders.length > 0 ? paymentProvider : undefined,
         preOrders: preOrders.map((p) => ({
           menuItemId: p.menuItemId,
           quantity: p.quantity,
@@ -252,7 +251,7 @@ export const Reservation: React.FC = () => {
     setTime('');
     clearHold(false);
     setPreOrders([]);
-    setPaymentProvider('COD');
+    setPaymentProvider('MOMO');
     setSpecialNotes('');
   };
 
