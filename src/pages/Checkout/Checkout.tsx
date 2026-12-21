@@ -11,6 +11,7 @@ import {
   AlertCircle,
   ShoppingBag,
   ArrowLeft,
+  Lock,
 } from 'lucide-react';
 import { PaymentProviderLogo } from '../../components/common/PaymentProviderLogo';
 import toast from 'react-hot-toast';
@@ -45,6 +46,20 @@ const getBranchDescription = (branch: IBranch): string | undefined => {
   return branch.address?.detail;
 };
 
+const VN_PHONE_REGEX = /^(0|\+84)[35789]\d{8}$/;
+
+const isValidVnPhone = (phone: string): boolean => {
+  const normalized = phone.replace(/[\s.-]/g, '');
+  return VN_PHONE_REGEX.test(normalized);
+};
+
+const getDayOfWeekFromDateString = (dateStr: string): number | null => {
+  const parts = dateStr.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null;
+  const [year, month, day] = parts;
+  return new Date(year, month - 1, day).getDay();
+};
+
 const getCheckoutSubmitLabel = (
   isSubmitting: boolean,
   paymentMethod: CheckoutPaymentMethod,
@@ -59,8 +74,9 @@ const getCheckoutSubmitLabel = (
 
 const Checkout: React.FC = () => {
   const navigate = useNavigate();
-  const { items, branchId: cartBranchId, subtotal, total, clearCart } = useCart();
+  const { items, branchId: cartBranchId, branchName: cartBranchName, subtotal, total, clearCart } = useCart();
   const { user } = useAuth();
+  const isBranchLocked = Boolean(cartBranchId);
 
   const [branches, setBranches] = useState<IBranch[]>([]);
   const [selectedBranchId, setSelectedBranchId] = useState<string>(cartBranchId ?? '');
@@ -104,8 +120,8 @@ const Checkout: React.FC = () => {
         const activeBranches = list.filter((b) => b.status === 'ACTIVE');
         setBranches(activeBranches);
         setSelectedBranchId((current) => {
+          if (cartBranchId) return cartBranchId;
           if (current && activeBranches.some((b) => b.id === current)) return current;
-          if (cartBranchId && activeBranches.some((b) => b.id === cartBranchId)) return cartBranchId;
           return activeBranches[0]?.id ?? '';
         });
       } catch {
@@ -126,10 +142,21 @@ const Checkout: React.FC = () => {
     [branches, selectedBranchId],
   );
 
-  const timeSlots = useMemo(() => {
-    if (!selectedBranch) return [];
-    const openTime = selectedBranch.openingTime || '08:00';
-    const closeTime = selectedBranch.closingTime || '22:00';
+  const { timeSlots, isClosedDay } = useMemo(() => {
+    if (!selectedBranch) return { timeSlots: [] as string[], isClosedDay: false };
+
+    const dayOfWeek = getDayOfWeekFromDateString(pickupDate);
+    const opHour =
+      dayOfWeek !== null
+        ? selectedBranch.operatingHours?.find((h) => h.dayOfWeek === dayOfWeek)
+        : undefined;
+
+    if (opHour && !opHour.isOpen) {
+      return { timeSlots: [] as string[], isClosedDay: true };
+    }
+
+    const openTime = opHour?.openTime || selectedBranch.openingTime || '08:00';
+    const closeTime = opHour?.closeTime || selectedBranch.closingTime || '22:00';
 
     const [openH, openM] = openTime.split(':').map(Number);
     const [closeH, closeM] = closeTime.split(':').map(Number);
@@ -148,10 +175,16 @@ const Checkout: React.FC = () => {
       const mStr = String(m % 60).padStart(2, '0');
       slots.push(`${hStr}:${mStr}`);
     }
-    return slots;
+    return { timeSlots: slots, isClosedDay: false };
   }, [selectedBranch, pickupDate]);
 
   useEffect(() => {
+    if (timeSlots.length === 0 && pickupTime !== '') {
+      const timer = setTimeout(() => {
+        setPickupTime('');
+      }, 0);
+      return () => clearTimeout(timer);
+    }
     if (timeSlots.length > 0 && (!pickupTime || !timeSlots.includes(pickupTime))) {
       const timer = setTimeout(() => {
         setPickupTime(timeSlots[0]);
@@ -167,7 +200,8 @@ const Checkout: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!selectedBranchId) {
+    const effectiveBranchId = isBranchLocked && cartBranchId ? cartBranchId : selectedBranchId;
+    if (!effectiveBranchId) {
       toast.error('Vui lòng chọn chi nhánh ghé lấy món');
       return;
     }
@@ -179,11 +213,15 @@ const Checkout: React.FC = () => {
       toast.error('Vui lòng nhập họ tên và số điện thoại người nhận');
       return;
     }
+    if (!isValidVnPhone(form.phone.trim())) {
+      toast.error('Số điện thoại không hợp lệ (ví dụ: 0912345678)');
+      return;
+    }
 
     setIsSubmitting(true);
     try {
       const payload: ICreatePickupOrderRequest = {
-        branchId: selectedBranchId,
+        branchId: effectiveBranchId,
         pickupDate,
         pickupTime,
         customerName: form.name.trim(),
@@ -307,21 +345,54 @@ const Checkout: React.FC = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="md:col-span-3">
-                    <label className="block text-xs font-semibold text-text-secondary dark:text-text-light mb-1.5">
-                      Chi nhánh ghé lấy món *
-                    </label>
-                    <Select
-                      value={selectedBranchId}
-                      onChange={setSelectedBranchId}
-                      icon={Building2}
-                      placeholder="Chọn chi nhánh ghé lấy món"
-                      aria-label="Chi nhánh ghé lấy món"
-                      options={branches.map((b) => ({
-                        value: b.id,
-                        label: b.name,
-                        description: getBranchDescription(b),
-                      }))}
-                    />
+                    <div className="flex items-center justify-between mb-1.5 gap-2">
+                      <label className="block text-xs font-semibold text-text-secondary dark:text-text-light">
+                        Chi nhánh ghé lấy món *
+                      </label>
+                      {isBranchLocked && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-primary/10 text-primary">
+                          <Lock size={11} />
+                          <span>Cố định theo giỏ hàng</span>
+                        </span>
+                      )}
+                    </div>
+                    {isBranchLocked ? (
+                      <div className="space-y-1.5">
+                        <div className="flex items-start gap-3 px-3.5 py-3 rounded-xl bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border">
+                          <Building2 size={18} className="text-primary shrink-0 mt-0.5" />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold text-text-primary dark:text-white truncate">
+                              {selectedBranch?.name || cartBranchName || 'Chi nhánh đã chọn'}
+                            </p>
+                            {selectedBranch && getBranchDescription(selectedBranch) && (
+                              <p className="text-[11px] text-text-secondary dark:text-text-light mt-0.5">
+                                {getBranchDescription(selectedBranch)}
+                              </p>
+                            )}
+                          </div>
+                          <Lock size={15} className="text-text-light shrink-0 mt-0.5" aria-hidden="true" />
+                        </div>
+                        <p className="text-[11px] text-text-secondary dark:text-text-light">
+                          Chi nhánh được khóa theo các món trong giỏ hàng để đảm bảo đúng giá và tình trạng món.{' '}
+                          <Link to="/menu" className="text-primary font-semibold hover:underline">
+                            Quay lại Thực đơn để đổi chi nhánh
+                          </Link>
+                        </p>
+                      </div>
+                    ) : (
+                      <Select
+                        value={selectedBranchId}
+                        onChange={setSelectedBranchId}
+                        icon={Building2}
+                        placeholder="Chọn chi nhánh ghé lấy món"
+                        aria-label="Chi nhánh ghé lấy món"
+                        options={branches.map((b) => ({
+                          value: b.id,
+                          label: b.name,
+                          description: getBranchDescription(b),
+                        }))}
+                      />
+                    )}
                   </div>
 
                   <div>
@@ -345,7 +416,11 @@ const Checkout: React.FC = () => {
                     {timeSlots.length === 0 ? (
                       <div className="p-2.5 bg-amber-50 dark:bg-amber-950/40 rounded-xl text-amber-800 dark:text-amber-300 text-xs flex items-center gap-1.5 border border-amber-200 dark:border-amber-900/40">
                         <AlertCircle size={14} />
-                        <span>Đã hết khung giờ phục vụ trong ngày đã chọn.</span>
+                        <span>
+                          {isClosedDay
+                            ? 'Chi nhánh không mở cửa phục vụ vào ngày đã chọn. Vui lòng chọn ngày khác.'
+                            : 'Đã hết khung giờ phục vụ trong ngày đã chọn.'}
+                        </span>
                       </div>
                     ) : (
                       <Select
