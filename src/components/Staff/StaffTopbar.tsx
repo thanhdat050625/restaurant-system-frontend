@@ -89,13 +89,16 @@ const StaffTopbar: React.FC<StaffTopbarProps> = ({ onOpenMobileMenu }) => {
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         <NotificationBell variant="staff" />
 
-        <div className="hidden sm:flex items-center gap-2.5 px-3.5 py-1.5 bg-orange-50/80 dark:bg-orange-950/30 border border-orange-200/80 dark:border-orange-900/50 rounded-xl shadow-2xs max-w-[200px]">
+        <div className="hidden sm:flex items-center gap-2.5 px-3.5 py-1.5 bg-orange-50/80 dark:bg-orange-950/30 border border-orange-200/80 dark:border-orange-900/50 rounded-xl shadow-2xs max-w-[300px] lg:max-w-[400px] xl:max-w-none">
           <Building2 size={16} className="text-primary shrink-0" />
           <div className="flex flex-col min-w-0">
-            <span className="text-xs font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-400">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-400 leading-tight">
               Cơ Sở Làm Việc
             </span>
-            <span className="text-sm font-bold text-gray-900 dark:text-gray-100 truncate" title={displayName}>
+            <span
+              className="text-xs sm:text-sm font-bold text-gray-900 dark:text-gray-100 leading-tight break-words"
+              title={displayName}
+            >
               {displayName}
             </span>
           </div>
