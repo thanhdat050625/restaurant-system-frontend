@@ -11,9 +11,8 @@ import {
   AlertCircle,
   ShoppingBag,
   ArrowLeft,
-  QrCode,
-  CreditCard,
 } from 'lucide-react';
+import { PaymentProviderLogo } from '../../components/common/PaymentProviderLogo';
 import toast from 'react-hot-toast';
 import PageWrapper from '../../layouts/PageWrapper';
 import { useCart } from '../../features/menu/CartContext';
@@ -483,9 +482,7 @@ const Checkout: React.FC = () => {
                       onChange={() => setPaymentMethod('MOMO')}
                       className="accent-[#A50064] w-4 h-4 cursor-pointer"
                     />
-                    <div className="w-10 h-10 rounded-xl bg-[#A50064]/10 flex items-center justify-center text-[#A50064] shrink-0 font-extrabold text-xs">
-                      <QrCode size={20} />
-                    </div>
+                    <PaymentProviderLogo provider="MOMO" size="md" />
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
                         <p className="text-xs font-bold text-text-primary dark:text-white">
@@ -518,9 +515,7 @@ const Checkout: React.FC = () => {
                       onChange={() => setPaymentMethod('SEPAY')}
                       className="accent-[#0052cc] w-4 h-4 cursor-pointer"
                     />
-                    <div className="w-10 h-10 rounded-xl bg-[#0052cc]/10 flex items-center justify-center text-[#0052cc] shrink-0 font-extrabold text-xs">
-                      <CreditCard size={20} />
-                    </div>
+                    <PaymentProviderLogo provider="SEPAY" size="md" />
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
                         <p className="text-xs font-bold text-text-primary dark:text-white">

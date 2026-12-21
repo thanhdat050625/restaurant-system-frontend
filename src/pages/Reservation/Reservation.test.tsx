@@ -347,7 +347,10 @@ describe('Reservation', () => {
       target: { value: 'Bàn gần cửa sổ' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đặt bàn' }));
+    expect(screen.queryByText('Tại nhà hàng')).not.toBeInTheDocument();
+    expect(screen.getByAltText('MoMo')).toBeInTheDocument();
+    expect(screen.getByAltText('SePay')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Thanh toán cọc/i }));
 
     expect(await screen.findByText('FH-2026-001')).toBeInTheDocument();
     expect(screen.getByText(/Chờ thanh toán/)).toBeInTheDocument();
@@ -359,6 +362,7 @@ describe('Reservation', () => {
         customerName: 'Trần Minh Khách',
         customerPhone: '0912345678',
         specialNotes: 'Bàn gần cửa sổ',
+        paymentProvider: 'MOMO',
         preOrders: [{ menuItemId: 'menu-1', quantity: 1, note: undefined }],
       }),
     );

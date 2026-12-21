@@ -16,10 +16,10 @@ import {
   CreditCard,
   Banknote,
   RotateCcw,
-  ExternalLink,
   Loader2,
   type LucideIcon,
 } from 'lucide-react';
+import { PaymentProviderLogo } from '../../components/common/PaymentProviderLogo';
 import toast from 'react-hot-toast';
 import PageWrapper from '../../layouts/PageWrapper';
 import SafeImage from '../../components/common/SafeImage';
@@ -220,7 +220,7 @@ const OrderPaymentSection: React.FC<OrderPaymentSectionProps> = ({
                 {payingProvider === 'MOMO' ? (
                   <Loader2 size={15} className="animate-spin" />
                 ) : (
-                  <ExternalLink size={15} />
+                  <PaymentProviderLogo provider="MOMO" size="xs" className="ring-1 ring-white/70" />
                 )}
                 <span>Thanh toán trực tuyến bằng MoMo</span>
               </button>
@@ -234,7 +234,7 @@ const OrderPaymentSection: React.FC<OrderPaymentSectionProps> = ({
                 {payingProvider === 'SEPAY' ? (
                   <Loader2 size={15} className="animate-spin" />
                 ) : (
-                  <ExternalLink size={15} />
+                  <PaymentProviderLogo provider="SEPAY" size="xs" />
                 )}
                 <span>Thanh toán trực tuyến qua SePay (VietQR / Thẻ)</span>
               </button>

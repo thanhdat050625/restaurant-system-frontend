@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '../../../components/ui/Modal';
+import { PaymentProviderLogo } from '../../../components/common/PaymentProviderLogo';
 import { IReservation, IReservationBill } from '../../../types/reservation.type';
 import { PaymentProvider } from '../../../types/payment.type';
 import { reservationService } from '../../../services/reservationService';
@@ -196,9 +197,7 @@ const SettlementPaymentSection: React.FC<SettlementPaymentSectionProps> = ({
           }`}
         >
           <div className="flex items-center gap-2 mb-1">
-            <span className="w-5 h-5 rounded bg-[#A50064] text-white flex items-center justify-center font-bold text-xs">
-              M
-            </span>
+            <PaymentProviderLogo provider="MOMO" size="xs" />
             <span className="font-bold text-sm text-gray-800 dark:text-gray-100">Ví MoMo</span>
           </div>
           <p className="text-xs text-gray-500 dark:text-gray-400">Tạo mã thanh toán MoMo (hỗ trợ QR, ATM, Thẻ quốc tế).</p>
@@ -214,9 +213,7 @@ const SettlementPaymentSection: React.FC<SettlementPaymentSectionProps> = ({
           }`}
         >
           <div className="flex items-center gap-2 mb-1">
-            <span className="w-5 h-5 rounded bg-[#0052cc] text-white flex items-center justify-center font-bold text-xs">
-              S
-            </span>
+            <PaymentProviderLogo provider="SEPAY" size="xs" />
             <span className="font-bold text-sm text-gray-800 dark:text-gray-100">SePay</span>
           </div>
           <p className="text-xs text-gray-500 dark:text-gray-400">Tạo mã SePay (VietQR ngân hàng, Thẻ).</p>
