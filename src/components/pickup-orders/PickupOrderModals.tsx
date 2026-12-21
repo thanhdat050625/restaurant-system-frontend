@@ -1,10 +1,14 @@
 import React, { Suspense, lazy } from 'react';
-import { AlertCircle, XCircle } from 'lucide-react';
+import { AlertCircle, Banknote, XCircle } from 'lucide-react';
 import { IPickupOrder, PickupOrderStatus } from '../../types/pickup-order.type';
 import { formatPrice } from '../../utils/helpers';
 import Modal from '../ui/Modal';
 import ConfirmModal from '../ui/ConfirmModal';
-import { PICKUP_NEXT_ACTIONS, PICKUP_STATUS_CONFIG } from './pickupOrderHelpers';
+import {
+  getPickupPaymentState,
+  PICKUP_NEXT_ACTIONS,
+  PICKUP_STATUS_CONFIG,
+} from './pickupOrderHelpers';
 
 const QrScannerModal = lazy(() => import('../common/QrScannerModal'));
 
@@ -22,6 +26,11 @@ interface PickupOrderModalsProps {
   updatingOrderId?: string | null;
   onUpdateStatus?: (orderId: string, status: PickupOrderStatus) => void;
   onRequestCancel?: (order: IPickupOrder) => void;
+  confirmPaymentTarget?: IPickupOrder | null;
+  onCloseConfirmPayment?: () => void;
+  onConfirmCashPayment?: () => void;
+  isConfirmingPayment?: boolean;
+  onRequestConfirmCashPayment?: (order: IPickupOrder) => void;
 }
 
 const PickupOrderModals: React.FC<PickupOrderModalsProps> = ({
@@ -38,10 +47,16 @@ const PickupOrderModals: React.FC<PickupOrderModalsProps> = ({
   updatingOrderId = null,
   onUpdateStatus,
   onRequestCancel,
+  confirmPaymentTarget = null,
+  onCloseConfirmPayment,
+  onConfirmCashPayment,
+  isConfirmingPayment = false,
+  onRequestConfirmCashPayment,
 }) => {
   const statusMeta = selectedOrder ? PICKUP_STATUS_CONFIG[selectedOrder.status] : undefined;
   const nextAction = selectedOrder ? PICKUP_NEXT_ACTIONS[selectedOrder.status] : undefined;
   const NextActionIcon = nextAction?.icon;
+  const paymentState = selectedOrder ? getPickupPaymentState(selectedOrder) : null;
 
   return (
     <>
@@ -186,11 +201,40 @@ const PickupOrderModals: React.FC<PickupOrderModalsProps> = ({
               </div>
             </div>
 
-            <div className="pt-2 flex justify-between items-center text-base font-bold border-t border-gray-100 dark:border-slate-700 text-gray-800 dark:text-gray-100">
-              <span>Tổng cộng:</span>
-              <span className="text-primary text-lg">
-                {formatPrice(Number(selectedOrder.totalAmount))}
-              </span>
+            <div className="pt-2 space-y-3 border-t border-gray-100 dark:border-slate-700">
+              <div className="flex justify-between items-center text-base font-bold text-gray-800 dark:text-gray-100">
+                <span>Tổng cộng:</span>
+                <span className="text-primary text-lg">
+                  {formatPrice(Number(selectedOrder.totalAmount))}
+                </span>
+              </div>
+
+              {paymentState && (
+                <div className="p-3 rounded-xl bg-gray-50 dark:bg-slate-800/80 border border-gray-200/70 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <span className="text-xs text-gray-500 dark:text-gray-400 block">
+                      Trạng thái thanh toán
+                    </span>
+                    <span
+                      className={`inline-block px-2.5 py-0.5 rounded-lg text-xs font-semibold border ${paymentState.badgeClass}`}
+                    >
+                      {paymentState.label}
+                    </span>
+                  </div>
+
+                  {paymentState.canConfirmCash && onRequestConfirmCashPayment && (
+                    <button
+                      type="button"
+                      disabled={isConfirmingPayment}
+                      onClick={() => onRequestConfirmCashPayment(selectedOrder)}
+                      className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <Banknote size={15} />
+                      <span>Xác nhận thu tiền mặt</span>
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="pt-2 flex justify-end">
@@ -217,6 +261,20 @@ const PickupOrderModals: React.FC<PickupOrderModalsProps> = ({
         onConfirm={onConfirmCancel}
         onClose={onCloseCancel}
       />
+
+      {onCloseConfirmPayment && onConfirmCashPayment && (
+        <ConfirmModal
+          isOpen={Boolean(confirmPaymentTarget)}
+          title="Xác nhận đã thu tiền mặt (COD)"
+          message={`Xác nhận đã thu đủ ${formatPrice(Number(confirmPaymentTarget?.totalAmount ?? 0))} tiền mặt cho đơn mang về #${confirmPaymentTarget?.orderCode ?? ''} của khách ${confirmPaymentTarget?.customerName ?? ''}?`}
+          confirmText="Xác nhận đã thu"
+          cancelText="Đóng"
+          type="warning"
+          isLoading={isConfirmingPayment}
+          onConfirm={onConfirmCashPayment}
+          onClose={onCloseConfirmPayment}
+        />
+      )}
 
       {isScanModalOpen && (
         <Suspense fallback={null}>

@@ -8,7 +8,7 @@ import {
   XCircle,
   type LucideIcon,
 } from 'lucide-react';
-import { PickupOrderStatus } from '../../types/pickup-order.type';
+import { IPickupOrder, PickupOrderStatus } from '../../types/pickup-order.type';
 
 export interface PickupStatusMeta {
   label: string;
@@ -146,4 +146,85 @@ export const parsePickupVerifyCode = (rawInput: string): string => {
     // Plain code string rather than JSON payload
   }
   return code.replace(/^["']|["']$/g, '').toUpperCase();
+};
+
+export interface PickupPaymentState {
+  isPaid: boolean;
+  canConfirmCash: boolean;
+  label: string;
+  badgeClass: string;
+}
+
+const getProviderShortLabel = (provider: string): string => {
+  if (provider === 'MOMO') return 'MoMo';
+  if (provider === 'SEPAY') return 'SePay';
+  if (provider === 'CASH') return 'Tiền mặt';
+  return provider;
+};
+
+export const getPickupPaymentState = (order: IPickupOrder): PickupPaymentState => {
+  const payments = order.payments ?? [];
+  const successTx = payments.find((p) => p.status === 'SUCCESS');
+  if (successTx) {
+    return {
+      isPaid: true,
+      canConfirmCash: false,
+      label: `Đã thanh toán (${getProviderShortLabel(successTx.provider)})`,
+      badgeClass:
+        'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+    };
+  }
+
+  const refundedTx = payments.find((p) => p.status === 'REFUNDED');
+  if (refundedTx) {
+    return {
+      isPaid: false,
+      canConfirmCash: false,
+      label: `Đã hoàn tiền (${getProviderShortLabel(refundedTx.provider)})`,
+      badgeClass:
+        'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
+    };
+  }
+
+  const pendingOnlineTx = payments.find(
+    (p) => p.status === 'PENDING' && p.provider !== 'CASH',
+  );
+  if (pendingOnlineTx) {
+    return {
+      isPaid: false,
+      canConfirmCash: false,
+      label: `Chờ thanh toán ${getProviderShortLabel(pendingOnlineTx.provider)}`,
+      badgeClass:
+        'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+    };
+  }
+
+  // Đơn cũ hoàn tất không có PaymentTransaction được backend tính là đã thu tiền mặt
+  if (order.status === 'COMPLETED' && payments.length === 0) {
+    return {
+      isPaid: true,
+      canConfirmCash: false,
+      label: 'Đã thu tiền mặt (COD)',
+      badgeClass:
+        'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+    };
+  }
+
+  if (order.status === 'CANCELLED') {
+    return {
+      isPaid: false,
+      canConfirmCash: false,
+      label: 'COD (Đã hủy)',
+      badgeClass:
+        'bg-gray-100 text-gray-600 border-gray-200 dark:bg-slate-800 dark:text-gray-400 dark:border-slate-700',
+    };
+  }
+
+  return {
+    isPaid: false,
+    canConfirmCash: true,
+    label: 'COD • Chưa thu tiền',
+    badgeClass:
+      'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60',
+  };
 };

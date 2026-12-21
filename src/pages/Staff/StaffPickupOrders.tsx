@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { ShoppingBag, Search, Clock, Building2 } from 'lucide-react';
+import { ShoppingBag, Search, Clock, Building2, Banknote } from 'lucide-react';
 import { useAuth } from '../../features/auth/AuthContext';
 import {
   pickupOrderService,
@@ -9,6 +9,7 @@ import { socketService } from '../../services/socketService';
 import { IPickupOrder } from '../../types/pickup-order.type';
 import { formatPrice } from '../../utils/helpers';
 import {
+  getPickupPaymentState,
   PICKUP_NEXT_ACTIONS,
   PICKUP_STATUS_CONFIG,
 } from '../../components/pickup-orders/pickupOrderHelpers';
@@ -145,6 +146,7 @@ export const StaffPickupOrders: React.FC = () => {
           const conf = PICKUP_STATUS_CONFIG[order.status];
           const StatusIcon = conf.icon;
           const nextAction = PICKUP_NEXT_ACTIONS[order.status];
+          const paymentState = getPickupPaymentState(order);
           const isUpdating = workflow.updatingOrderId === order.id;
 
           return (
@@ -192,44 +194,62 @@ export const StaffPickupOrders: React.FC = () => {
                   )}
                 </div>
 
-                <div className="mt-3 pt-2 border-t border-gray-100 dark:border-slate-700/60 flex justify-between items-center text-sm">
-                  <span className="text-gray-500 dark:text-gray-400 font-medium">Tổng tiền:</span>
+                <div className="mt-3 pt-2 border-t border-gray-100 dark:border-slate-700/60 flex justify-between items-center gap-2 text-sm">
+                  <span
+                    className={`px-2 py-0.5 rounded-lg text-xs font-semibold border ${paymentState.badgeClass}`}
+                  >
+                    {paymentState.label}
+                  </span>
                   <span className="font-extrabold text-base text-primary">
                     {formatPrice(Number(order.totalAmount))}
                   </span>
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-gray-100 dark:border-slate-700/60 flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => workflow.setSelectedOrder(order)}
-                  className="flex-1 py-2 px-3 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 text-sm font-medium rounded-xl transition-colors cursor-pointer"
-                >
-                  Chi tiết
-                </button>
-
-                {nextAction && (
+              <div className="pt-2 border-t border-gray-100 dark:border-slate-700/60 space-y-2">
+                {paymentState.canConfirmCash && (
                   <button
                     type="button"
-                    disabled={isUpdating}
-                    onClick={() => workflow.handleUpdateStatus(order.id, nextAction.nextStatus)}
-                    className={`flex-1 py-2 px-3 text-sm font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50 ${nextAction.cardClassName}`}
+                    disabled={workflow.isConfirmingPayment}
+                    onClick={() => workflow.setConfirmPaymentTarget(order)}
+                    className="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    {nextAction.cardLabel}
+                    <Banknote size={15} />
+                    <span>Thu tiền mặt (COD)</span>
                   </button>
                 )}
 
-                {(order.status === 'PENDING' || order.status === 'CONFIRMED') && (
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => workflow.setCancelOrderTarget(order)}
-                    className="py-2 px-2.5 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl text-sm font-medium transition-colors cursor-pointer"
-                    title="Hủy đơn"
+                    onClick={() => workflow.setSelectedOrder(order)}
+                    className="flex-1 py-2 px-3 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-200 text-sm font-medium rounded-xl transition-colors cursor-pointer"
                   >
-                    Hủy
+                    Chi tiết
                   </button>
-                )}
+
+                  {nextAction && (
+                    <button
+                      type="button"
+                      disabled={isUpdating}
+                      onClick={() => workflow.handleUpdateStatus(order.id, nextAction.nextStatus)}
+                      className={`flex-1 py-2 px-3 text-sm font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50 ${nextAction.cardClassName}`}
+                    >
+                      {nextAction.cardLabel}
+                    </button>
+                  )}
+
+                  {(order.status === 'PENDING' || order.status === 'CONFIRMED') && (
+                    <button
+                      type="button"
+                      onClick={() => workflow.setCancelOrderTarget(order)}
+                      className="py-2 px-2.5 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl text-sm font-medium transition-colors cursor-pointer"
+                      title="Hủy đơn"
+                    >
+                      Hủy
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           );
@@ -306,6 +326,11 @@ export const StaffPickupOrders: React.FC = () => {
         isScanModalOpen={workflow.isScanModalOpen}
         onCloseScanner={() => workflow.setIsScanModalOpen(false)}
         onScanSuccess={(code) => workflow.handleVerifyCode(code)}
+        confirmPaymentTarget={workflow.confirmPaymentTarget}
+        onCloseConfirmPayment={() => workflow.setConfirmPaymentTarget(null)}
+        onConfirmCashPayment={workflow.handleConfirmCashPayment}
+        isConfirmingPayment={workflow.isConfirmingPayment}
+        onRequestConfirmCashPayment={(order) => workflow.setConfirmPaymentTarget(order)}
       />
     </div>
   );
