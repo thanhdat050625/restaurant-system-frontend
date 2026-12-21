@@ -25,7 +25,6 @@ import {
 import toast from 'react-hot-toast';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useSocketConnectionStatus } from '../../hooks/useSocketConnectionStatus';
-import { extractEntityByKey } from '../../features/notifications/notificationVisuals';
 import { reservationService } from '../../services/reservationService';
 import { socketService } from '../../services/socketService';
 import { IReservation, ReservationStatus } from '../../types/reservation.type';
@@ -41,6 +40,7 @@ import {
   getReservationTablesList,
 } from '../Reservation/reservationUtils';
 import { ReservationSettlementModal } from './StaffReservations/ReservationSettlementModal';
+import { useStaffReservationDeepLink } from './StaffReservations/useStaffReservationDeepLink';
 import ConfirmModal from '../../components/ui/ConfirmModal';
 
 const QrScannerModal = lazy(() => import('../../components/common/QrScannerModal'));
@@ -390,7 +390,6 @@ export const StaffReservations: React.FC = () => {
   const [cancelTarget, setCancelTarget] = useState<IReservation | null>(null);
   const [cancelReason, setCancelReason] = useState('');
 
-  const handledCodeRef = useRef<string | null>(null);
   const reservationsRef = useRef<IReservation[]>([]);
   useEffect(() => {
     reservationsRef.current = reservations;
@@ -428,58 +427,24 @@ export const StaffReservations: React.FC = () => {
     fetchReservations(true);
   }, [fetchReservations]);
 
-  // Mở chi tiết đơn đặt bàn khi nhân viên bấm vào thông báo popup / chuông (?code=RES-...)
-  useEffect(() => {
-    const codeParam = searchParams.get('code')?.trim();
-    if (!codeParam) {
-      handledCodeRef.current = null;
-      return;
-    }
-    if (branchId && loading) return;
+  const handleResetFilters = useCallback(() => {
+    setStatusFilter('ALL');
+    setSearchTerm('');
+  }, []);
 
-    const clearCodeParam = () => {
-      const next = new URLSearchParams(searchParams);
-      next.delete('code');
-      setSearchParams(next, { replace: true });
-    };
-
-    const existing = reservationsRef.current.find(
-      (r) => r.reservationCode === codeParam,
-    );
-    if (existing) {
-      setStatusFilter('ALL');
-      setSearchTerm('');
-      setDetailTarget(existing);
-      clearCodeParam();
-      return;
-    }
-
-    if (handledCodeRef.current === codeParam) return;
-    handledCodeRef.current = codeParam;
-
-    reservationService
-      .getReservationById(codeParam)
-      .then((res) => {
-        const found = extractEntityByKey<IReservation>(res, 'reservationCode');
-        if (found) {
-          const resDate = String(found.reservationDate).slice(0, 10);
-          if (resDate && resDate !== dateFilter) {
-            setDateFilter(resDate);
-          }
-          setStatusFilter('ALL');
-          setSearchTerm('');
-          setDetailTarget(found);
-        } else {
-          toast.error('Không tìm thấy đơn đặt bàn.');
-        }
-      })
-      .catch(() => {
-        toast.error('Không tìm thấy đơn đặt bàn.');
-      })
-      .finally(() => {
-        clearCodeParam();
-      });
-  }, [searchParams, setSearchParams, branchId, loading, dateFilter]);
+  useStaffReservationDeepLink({
+    branchId,
+    loading,
+    dateFilter,
+    searchParams,
+    setSearchParams,
+    reservationsRef,
+    extractReservationList,
+    onDateChange: setDateFilter,
+    onResetFilters: handleResetFilters,
+    onOpenDetail: setDetailTarget,
+    onOpenSettlement: setSettlementTarget,
+  });
 
   // Real-time WebSocket sync
   useEffect(() => {
