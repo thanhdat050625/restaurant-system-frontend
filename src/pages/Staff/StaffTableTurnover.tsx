@@ -316,7 +316,6 @@ export const StaffTableTurnover: React.FC = () => {
                 table={table}
                 onUpdateStatus={handleUpdateStatus}
                 onViewQr={setQrTable}
-                onViewInvoice={setInvoiceTable}
                 isUpdating={updatingTableId === table.id}
               />
             ))}
@@ -392,7 +391,6 @@ export const StaffTableTurnover: React.FC = () => {
                 table={table}
                 onUpdateStatus={handleUpdateStatus}
                 onViewQr={setQrTable}
-                onViewInvoice={setInvoiceTable}
                 isUpdating={updatingTableId === table.id}
               />
             ))}
