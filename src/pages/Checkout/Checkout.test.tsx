@@ -278,4 +278,78 @@ describe('Checkout', () => {
       });
     }
   });
+
+  it('locks pickup branch to the cart branch and links back to menu to switch branch', async () => {
+    mockedGetBranches.mockResolvedValueOnce({
+      success: true,
+      message: 'ok',
+      data: [
+        sampleBranch,
+        {
+          ...sampleBranch,
+          id: 'branch-2',
+          name: 'FoodHub Thủ Đức',
+          streetAddress: '456 Võ Văn Ngân, Thủ Đức',
+        },
+      ],
+    });
+
+    renderCheckout();
+
+    expect(await screen.findByText('Cố định theo giỏ hàng')).toBeInTheDocument();
+    expect(screen.getByText('FoodHub Quận 1')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Chi nhánh ghé lấy món' })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /Quay lại Thực đơn để đổi chi nhánh/i }),
+    ).toHaveAttribute('href', '/menu');
+  });
+
+  it('blocks submit when operatingHours marks the selected day as closed', async () => {
+    // 2026-12-20 is Sunday (dayOfWeek = 0)
+    mockedGetBranches.mockResolvedValueOnce({
+      success: true,
+      message: 'ok',
+      data: [
+        {
+          ...sampleBranch,
+          operatingHours: [
+            {
+              dayOfWeek: 0,
+              isOpen: false,
+              openTime: '08:00',
+              closeTime: '22:00',
+            },
+          ],
+        },
+      ],
+    });
+
+    renderCheckout();
+
+    expect(
+      await screen.findByText(
+        'Chi nhánh không mở cửa phục vụ vào ngày đã chọn. Vui lòng chọn ngày khác.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Đặt món/i })).toBeDisabled();
+  });
+
+  it('rejects invalid Vietnamese phone number before submitting order', async () => {
+    renderCheckout();
+
+    expect(await screen.findByText('10:30')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Đặt món/i })).toBeEnabled();
+    });
+
+    fireEvent.change(screen.getByPlaceholderText('0912345678'), {
+      target: { value: '12345' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Đặt món/i }));
+
+    expect(mockedToast.error).toHaveBeenCalledWith(
+      'Số điện thoại không hợp lệ (ví dụ: 0912345678)',
+    );
+    expect(mockedCreatePickupOrder).not.toHaveBeenCalled();
+  });
 });
