@@ -5,7 +5,9 @@ import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { Mail, Lock, Eye, EyeOff, ArrowLeft, KeyRound, CheckCircle2 } from 'lucide-react';
 import PageWrapper from '../../layouts/PageWrapper';
 import SafeImage from '../../components/common/SafeImage';
+import { OtpExpiryNotice } from '../../components/common/OtpExpiryNotice';
 import { useAuth } from '../../features/auth/AuthContext';
+import { useOtpTimers } from '../../hooks/useOtpTimers';
 
 const formatAuthError = (err: unknown, fallback: string): string => {
   if (axios.isAxiosError<{ message?: string | string[] }>(err)) {
@@ -33,6 +35,7 @@ const ForgotPassword: React.FC = () => {
 
   const { forgotPassword, resetPassword, resendOtp, isLoading } = useAuth();
   const navigate = useNavigate();
+  const { expiresIn, resendCooldown, startTimers, resetTimers } = useOtpTimers();
 
   const handleRequestOtp = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -40,6 +43,7 @@ const ForgotPassword: React.FC = () => {
     try {
       const response = await forgotPassword({ email });
       if (response?.success) {
+        startTimers();
         setStep(2);
       }
     } catch (err: unknown) {
@@ -75,6 +79,7 @@ const ForgotPassword: React.FC = () => {
     try {
       const response = await resendOtp({ email });
       if (response?.success) {
+        startTimers();
         setSuccessMessage(response.message ? response.message : 'Mã OTP mới đã được gửi!');
       }
     } catch (err: unknown) {
@@ -193,7 +198,7 @@ const ForgotPassword: React.FC = () => {
 
                   <form onSubmit={handleResetPassword} className="space-y-5 text-left">
                     <div>
-                      <div className="relative max-w-[240px] mx-auto mb-4">
+                      <div className="relative max-w-[240px] mx-auto mb-2">
                         <KeyRound size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-light" />
                         <input
                           type="text"
@@ -205,6 +210,11 @@ const ForgotPassword: React.FC = () => {
                           required
                         />
                       </div>
+                      <OtpExpiryNotice
+                        expiresIn={expiresIn}
+                        expiredText="Mã OTP đã hết hạn. Vui lòng gửi lại mã mới."
+                        className="mb-4 w-full justify-center"
+                      />
                     </div>
 
                     <div>
@@ -265,7 +275,7 @@ const ForgotPassword: React.FC = () => {
                     <div className="flex flex-col gap-3 pt-2 text-center">
                       <button
                         type="submit"
-                        disabled={isLoading || otp.length !== 6 || !newPassword}
+                        disabled={isLoading || otp.length !== 6 || !newPassword || expiresIn === 0}
                         className="w-full py-3.5 bg-primary hover:bg-primary-dark disabled:opacity-70 disabled:hover:shadow-none text-white font-semibold rounded-xl transition-all hover:shadow-glow flex items-center justify-center gap-2"
                       >
                         {isLoading ? (
@@ -280,10 +290,12 @@ const ForgotPassword: React.FC = () => {
                       <button
                         type="button"
                         onClick={handleResendOtp}
-                        disabled={isLoading}
-                        className="text-primary hover:text-primary-dark text-sm font-medium"
+                        disabled={isLoading || resendCooldown > 0}
+                        className="text-primary hover:text-primary-dark disabled:opacity-50 text-sm font-medium"
                       >
-                        Gửi lại mã OTP
+                        {resendCooldown > 0
+                          ? `Gửi lại mã OTP (${resendCooldown}s)`
+                          : 'Gửi lại mã OTP'}
                       </button>
                       <button
                         type="button"
@@ -291,6 +303,7 @@ const ForgotPassword: React.FC = () => {
                           setStep(1);
                           setError('');
                           setSuccessMessage('');
+                          resetTimers();
                         }}
                         className="text-text-secondary hover:text-text-primary text-sm font-medium mt-1"
                       >

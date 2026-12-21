@@ -5,7 +5,9 @@ import { motion as Motion } from 'framer-motion';
 import { Mail, Lock, Eye, EyeOff, User, Phone, ArrowLeft, KeyRound, CheckCircle2 } from 'lucide-react';
 import PageWrapper from '../../layouts/PageWrapper';
 import SafeImage from '../../components/common/SafeImage';
+import { OtpExpiryNotice } from '../../components/common/OtpExpiryNotice';
 import { useAuth } from '../../features/auth/AuthContext';
+import { useOtpTimers } from '../../hooks/useOtpTimers';
 
 interface RegisterFormState {
   fullName: string;
@@ -50,8 +52,13 @@ const validateRegisterForm = (form: RegisterFormState, otp: string): string | nu
   return null;
 };
 
-const getOtpButtonLabel = (isSendingOtp: boolean, isOtpSent: boolean): string => {
+const getOtpButtonLabel = (
+  isSendingOtp: boolean,
+  isOtpSent: boolean,
+  resendCooldown: number,
+): string => {
   if (isSendingOtp) return 'Đang gửi...';
+  if (resendCooldown > 0) return `Gửi lại (${resendCooldown}s)`;
   return isOtpSent ? 'Gửi lại mã' : 'Nhận mã OTP';
 };
 
@@ -76,6 +83,7 @@ const Register: React.FC = () => {
 
   const { requestRegisterOtp, register, isLoading } = useAuth();
   const navigate = useNavigate();
+  const { expiresIn, resendCooldown, startTimers, resetTimers } = useOtpTimers();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -86,6 +94,7 @@ const Register: React.FC = () => {
         setIsOtpSent(false);
         setOtp('');
         setSuccessMessage('');
+        resetTimers();
       }
       return;
     }
@@ -110,6 +119,7 @@ const Register: React.FC = () => {
       const response = await requestRegisterOtp({ email });
       if (response?.success) {
         setIsOtpSent(true);
+        startTimers();
         setSuccessMessage(
           response.message ? response.message : 'Mã OTP đã được gửi đến email của bạn!',
         );
@@ -282,10 +292,10 @@ const Register: React.FC = () => {
                       <button
                         type="button"
                         onClick={handleRequestOtp}
-                        disabled={isSendingOtp || !form.email}
+                        disabled={isSendingOtp || resendCooldown > 0 || !form.email}
                         className="px-4 py-2.5 bg-primary/10 text-primary hover:bg-primary/20 disabled:opacity-50 font-semibold rounded-xl text-sm whitespace-nowrap transition-colors"
                       >
-                        {getOtpButtonLabel(isSendingOtp, isOtpSent)}
+                        {getOtpButtonLabel(isSendingOtp, isOtpSent, resendCooldown)}
                       </button>
                     </div>
                   </div>
@@ -307,6 +317,13 @@ const Register: React.FC = () => {
                         required
                       />
                     </div>
+                    {isOtpSent && (
+                      <OtpExpiryNotice
+                        expiresIn={expiresIn}
+                        expiredText='Mã OTP đã hết hạn. Vui lòng nhấn "Gửi lại mã" để nhận mã mới.'
+                        className="mt-1.5"
+                      />
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -370,7 +387,7 @@ const Register: React.FC = () => {
 
                   <button
                     type="submit"
-                    disabled={isLoading || otp.length !== 6 || !isOtpSent}
+                    disabled={isLoading || otp.length !== 6 || !isOtpSent || expiresIn === 0}
                     className="w-full py-3.5 mt-2 bg-primary hover:bg-primary-dark disabled:opacity-70 text-white font-semibold rounded-xl transition-all hover:shadow-glow flex items-center justify-center gap-2"
                   >
                     {isLoading ? (
