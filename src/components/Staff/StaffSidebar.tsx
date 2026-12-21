@@ -102,13 +102,13 @@ const StaffSidebar: React.FC<StaffSidebarProps> = ({ onCloseMobile }) => {
 
         {/* Branch Badge Card */}
         <div className="p-4 border-b border-gray-100 dark:border-slate-800 bg-gray-50/50 dark:bg-slate-900/60">
-          <div className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 shadow-sm">
-            <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+          <div className="flex items-start gap-2.5 px-3 py-2.5 bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 shadow-sm">
+            <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0 mt-0.5">
               <Building2 size={16} />
             </div>
-            <div className="min-w-0">
-              <p className="text-xs uppercase font-semibold text-gray-500 dark:text-slate-400 tracking-wider">Chi nhánh làm việc</p>
-              <p className="text-sm font-semibold text-gray-900 dark:text-white truncate" title={displayName}>
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] uppercase font-semibold text-gray-500 dark:text-slate-400 tracking-wider">Chi nhánh làm việc</p>
+              <p className="text-sm font-semibold text-gray-900 dark:text-white leading-snug break-words" title={displayName}>
                 {displayName}
               </p>
             </div>
