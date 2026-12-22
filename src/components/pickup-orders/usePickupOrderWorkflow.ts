@@ -37,6 +37,8 @@ export function usePickupOrderWorkflow({
   const [verifyCodeInput, setVerifyCodeInput] = useState<string>('');
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
   const [isScanModalOpen, setIsScanModalOpen] = useState<boolean>(false);
+  const [confirmPaymentTarget, setConfirmPaymentTarget] = useState<IPickupOrder | null>(null);
+  const [isConfirmingPayment, setIsConfirmingPayment] = useState<boolean>(false);
 
   const handledCodeRef = useRef<string | null>(null);
   const ordersRef = useRef<IPickupOrder[]>([]);
@@ -161,6 +163,26 @@ export function usePickupOrderWorkflow({
     }
   };
 
+  const handleConfirmCashPayment = async () => {
+    if (!confirmPaymentTarget) return;
+    const target = confirmPaymentTarget;
+    setIsConfirmingPayment(true);
+    try {
+      const res = await pickupOrderService.confirmCashPayment(target.id);
+      const updated = res?.data;
+      toast.success(`Đã xác nhận thu tiền mặt đơn #${target.orderCode}!`);
+      setConfirmPaymentTarget(null);
+      await onRefresh();
+      if (updated && selectedOrder?.id === target.id) {
+        setSelectedOrder(updated);
+      }
+    } catch (err: unknown) {
+      toast.error(getPickupApiErrorMessage(err, 'Không thể xác nhận thu tiền mặt.'));
+    } finally {
+      setIsConfirmingPayment(false);
+    }
+  };
+
   return {
     selectedOrder,
     setSelectedOrder,
@@ -173,8 +195,12 @@ export function usePickupOrderWorkflow({
     isVerifying,
     isScanModalOpen,
     setIsScanModalOpen,
+    confirmPaymentTarget,
+    setConfirmPaymentTarget,
+    isConfirmingPayment,
     handleUpdateStatus,
     handleConfirmCancel,
     handleVerifyCode,
+    handleConfirmCashPayment,
   };
 }

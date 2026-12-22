@@ -69,4 +69,10 @@ export const pickupOrderService = {
       orderCode,
     });
   },
+
+  confirmCashPayment: async (id: string) => {
+    return apiClient.post<ApiResponse<IPickupOrder>>(
+      `/pickup-orders/${id}/confirm-cash-payment`,
+    );
+  },
 };

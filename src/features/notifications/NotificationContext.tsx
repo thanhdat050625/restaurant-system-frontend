@@ -254,6 +254,29 @@ function resolvePickupNotificationAction(
   return buildDetailModalWithLink('/profile?tab=pickup-orders', currentUrl, 'Xem đơn mang về');
 }
 
+function resolveStaffTablePaymentAction(
+  reservationCode: string | undefined,
+  tableId: string | undefined,
+  currentUrl: string,
+  currentPathname: string,
+): ResolvedNotificationAction {
+  if (reservationCode) {
+    return buildNavigateOrModal(
+      `/staff/reservations?code=${encodeURIComponent(reservationCode)}&settle=1`,
+      currentUrl,
+      'Mở quyết toán',
+    );
+  }
+  if (tableId) {
+    return buildNavigateOrModal(
+      `/staff/reservations?settleTable=${encodeURIComponent(tableId)}`,
+      currentUrl,
+      'Mở quyết toán',
+    );
+  }
+  return buildDetailModalWithLink('/staff/reservations', currentPathname, 'Mở trang Đặt bàn');
+}
+
 function resolveKitchenOrTableNotificationAction(
   notification: INotification,
   userRole: string | undefined,
@@ -278,6 +301,14 @@ function resolveKitchenOrTableNotificationAction(
   }
 
   if (userRole === 'STAFF') {
+    if (notification.type === 'TABLE_PAYMENT_REQUESTED') {
+      return resolveStaffTablePaymentAction(
+        notification.data?.reservationCode,
+        tableId,
+        currentUrl,
+        currentPathname,
+      );
+    }
     if (isKitchenQueueAlert) {
       return buildKitchenQueueAction(currentPathname, branchId);
     }

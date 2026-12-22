@@ -14,7 +14,6 @@ import { socketService } from '../../services/socketService';
 import { TableTurnoverCard } from './TableTurnoverCard';
 import { ITable } from '../../types/admin/table.type';
 import { TableQRModal } from '../../components/table/TableQRModal';
-import { TableInvoiceModal } from '../../components/table/TableInvoiceModal';
 
 const getTableStatusSuccessMessage = (status: string): string => {
   if (status === 'AVAILABLE') {
@@ -39,7 +38,6 @@ export const StaffTableTurnover: React.FC = () => {
   const [selectedFloor, setSelectedFloor] = useState<number | 'ALL'>('ALL');
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL');
   const [qrTable, setQrTable] = useState<ITable | null>(null);
-  const [invoiceTable, setInvoiceTable] = useState<ITable | null>(null);
 
   const fetchTurnover = useCallback(
     async (showLoading = false) => {
@@ -62,7 +60,7 @@ export const StaffTableTurnover: React.FC = () => {
     fetchTurnover(true);
   }, [fetchTurnover]);
 
-  // Chọn & mở bàn khi nhân viên bấm vào thông báo yêu cầu thanh toán / món READY / dọn bàn (?table=...)
+  // Định vị bàn khi nhân viên bấm vào thông báo món READY / hủy / dọn bàn (?table=...)
   useEffect(() => {
     const tableParam = searchParams.get('table')?.trim();
     if (!tableParam || isLoading || !turnoverData?.floors) return;
@@ -78,9 +76,7 @@ export const StaffTableTurnover: React.FC = () => {
     if (matched) {
       setSelectedFloor(matched.floor);
       setSelectedStatus('ALL');
-      if (matched.status === 'OCCUPIED') {
-        setInvoiceTable(matched);
-      } else if (matched.status === 'DIRTY') {
+      if (matched.status === 'DIRTY') {
         toast(`Bàn ${matched.tableNumber} (Tầng ${matched.floor}) đang chờ dọn dẹp.`);
       } else {
         toast(`Đã định vị Bàn ${matched.tableNumber} (Tầng ${matched.floor}).`);
@@ -402,13 +398,6 @@ export const StaffTableTurnover: React.FC = () => {
         table={qrTable}
         isOpen={Boolean(qrTable)}
         onClose={() => setQrTable(null)}
-      />
-
-      <TableInvoiceModal
-        table={invoiceTable}
-        isOpen={Boolean(invoiceTable)}
-        onClose={() => setInvoiceTable(null)}
-        onCheckoutSuccess={() => fetchTurnover(false)}
       />
     </div>
   );
