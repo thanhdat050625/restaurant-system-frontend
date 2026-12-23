@@ -84,7 +84,12 @@ export const reservationService = {
 
   settleBill: async (
     id: string,
-    data: { paymentMethod: PaymentProvider; note?: string },
+    data: {
+      paymentMethod: PaymentProvider;
+      note?: string;
+      cancelQueuedItems?: boolean;
+      confirmUnservedItems?: boolean;
+    },
   ): Promise<ApiResponse<IReservationBill | { payUrl?: string; transactionCode?: string }>> => {
     return await apiClient.post<ApiResponse<IReservationBill | { payUrl?: string; transactionCode?: string }>>(`/reservations/${id}/settle`, data);
   },
