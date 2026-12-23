@@ -437,6 +437,14 @@ describe('KitchenDashboard', () => {
       expect(mockedGetKitchenQueue.mock.calls.length).toBeGreaterThan(callsBeforeSocket);
     });
 
+    const callsBeforeClose = mockedGetKitchenQueue.mock.calls.length;
+    act(() => {
+      emitSocket('table:invoice_closed', { invoiceId: 'inv-1', invoiceCode: 'INV-001' });
+    });
+    await waitFor(() => {
+      expect(mockedGetKitchenQueue.mock.calls.length).toBeGreaterThan(callsBeforeClose);
+    });
+
     unmount();
     expect(socketService.leaveKitchen).toHaveBeenCalled();
     expect(socketService.leaveBranch).toHaveBeenCalled();
