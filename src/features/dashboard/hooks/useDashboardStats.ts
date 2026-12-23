@@ -36,7 +36,7 @@ export function useDashboardStats() {
 
       const [branchesRes, tablesRes, tableTypesRes, categoriesRes, menuItemsRes] = await Promise.all([
         branchService.getBranches({ limit: 100 }).catch(() => ({ data: [] as IBranch[] })),
-        tableService.getTables({ limit: 1000 }).catch(() => ({ data: [] as ITable[] })),
+        tableService.getTables({ limit: 500 }).catch(() => ({ data: [] as ITable[] })),
         tableTypeService.getTableTypes({ limit: 100 }).catch(() => ({ data: [] as ITableType[] })),
         menuCategoryService.getAll({ includeInactive: true, limit: 100 }).catch(() => ({ data: [] as MenuCategory[] })),
         menuItemService.getAll({ includeInactive: true, limit: 1000 }).catch(() => ({ data: [] as MenuItem[] })),
