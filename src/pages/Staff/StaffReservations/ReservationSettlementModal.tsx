@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
+  AlertTriangle,
   Banknote,
   CheckCircle2,
   Printer,
@@ -10,15 +11,65 @@ import {
   Clock,
   MapPin,
   User,
+  XCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '../../../components/ui/Modal';
 import { PaymentProviderLogo } from '../../../components/common/PaymentProviderLogo';
-import { IReservation, IReservationBill } from '../../../types/reservation.type';
+import {
+  IBillItem,
+  IBillUnservedSummary,
+  IReservation,
+  IReservationBill,
+} from '../../../types/reservation.type';
+import { KitchenItemStatus } from '../../../types/dine-in.type';
 import { PaymentProvider } from '../../../types/payment.type';
 import { reservationService } from '../../../services/reservationService';
+import { kitchenService } from '../../../services/kitchenService';
 import { socketService } from '../../../services/socketService';
 import { formatPrice } from '../../../utils/helpers';
+
+const BILL_ITEM_STATUS_META: Record<
+  Exclude<KitchenItemStatus, 'CANCELLED'>,
+  { label: string; cls: string }
+> = {
+  QUEUED: {
+    label: 'Chờ bếp',
+    cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+  },
+  PREPARING: {
+    label: 'Đang nấu',
+    cls: 'bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300',
+  },
+  READY: {
+    label: 'Đã xong · Chờ bưng',
+    cls: 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300',
+  },
+  SERVED: {
+    label: 'Đã phục vụ',
+    cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
+  },
+};
+
+function computeClientUnservedSummary(bill: IReservationBill): IBillUnservedSummary {
+  if (bill.unservedSummary) {
+    return bill.unservedSummary;
+  }
+  let queuedCount = 0;
+  let preparingCount = 0;
+  let readyCount = 0;
+  for (const item of bill.items) {
+    if (item.status === 'QUEUED') queuedCount += 1;
+    else if (item.status === 'PREPARING') preparingCount += 1;
+    else if (item.status === 'READY') readyCount += 1;
+  }
+  return {
+    queuedCount,
+    preparingCount,
+    readyCount,
+    totalUnserved: queuedCount + preparingCount + readyCount,
+  };
+}
 
 interface ReservationSettlementModalProps {
   isOpen: boolean;
@@ -30,9 +81,16 @@ interface ReservationSettlementModalProps {
 interface SettlementInvoiceSummaryProps {
   bill: IReservationBill;
   printAreaRef: React.RefObject<HTMLDivElement | null>;
+  cancellingItemId: string | null;
+  onCancelQueuedItem: (item: IBillItem) => void;
 }
 
-const SettlementInvoiceSummary: React.FC<SettlementInvoiceSummaryProps> = ({ bill, printAreaRef }) => (
+const SettlementInvoiceSummary: React.FC<SettlementInvoiceSummaryProps> = ({
+  bill,
+  printAreaRef,
+  cancellingItemId,
+  onCancelQueuedItem,
+}) => (
   <div ref={printAreaRef} className="space-y-3">
     <div className="p-3 bg-gray-50 dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
       <div className="space-y-0.5">
@@ -73,22 +131,50 @@ const SettlementInvoiceSummary: React.FC<SettlementInvoiceSummaryProps> = ({ bil
         {bill.items.length === 0 ? (
           <p className="p-3 text-center text-gray-500 dark:text-gray-400 italic">Không có món ăn trong đơn này.</p>
         ) : (
-          bill.items.map((item) => (
-            <div key={item.id} className="p-2.5 flex items-center justify-between gap-2 hover:bg-gray-50 dark:hover:bg-slate-700/30">
-              <div className="min-w-0">
-                <p className="font-semibold text-gray-800 dark:text-gray-100 truncate">{item.name}</p>
-                {item.note && <p className="text-xs text-amber-600 italic truncate">"{item.note}"</p>}
+          bill.items.map((item) => {
+            const statusMeta =
+              item.status && item.status !== 'CANCELLED'
+                ? BILL_ITEM_STATUS_META[item.status]
+                : null;
+            const canQuickCancel = !bill.isSettled && item.status === 'QUEUED';
+            return (
+              <div key={item.id} className="p-2.5 flex items-center justify-between gap-2 hover:bg-gray-50 dark:hover:bg-slate-700/30">
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <p className="font-semibold text-gray-800 dark:text-gray-100 truncate">{item.name}</p>
+                    {statusMeta && (
+                      <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${statusMeta.cls}`}>
+                        {statusMeta.label}
+                      </span>
+                    )}
+                  </div>
+                  {item.note && <p className="text-xs text-amber-600 italic truncate">"{item.note}"</p>}
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="text-right">
+                    <span className="text-xs text-gray-500 dark:text-gray-400 font-mono">
+                      {formatPrice(item.unitPrice)} × {item.quantity} ={' '}
+                    </span>
+                    <span className="font-bold font-mono text-gray-800 dark:text-gray-200">
+                      {formatPrice(item.subtotal)}
+                    </span>
+                  </div>
+                  {canQuickCancel && (
+                    <button
+                      type="button"
+                      disabled={cancellingItemId === item.id}
+                      onClick={() => onCancelQueuedItem(item)}
+                      className="px-2 py-1 rounded-lg text-[11px] font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      title="Hủy món chưa làm khỏi hóa đơn"
+                    >
+                      <XCircle size={12} />
+                      <span>Hủy món</span>
+                    </button>
+                  )}
+                </div>
               </div>
-              <div className="text-right shrink-0">
-                <span className="text-xs text-gray-500 dark:text-gray-400 font-mono">
-                  {formatPrice(item.unitPrice)} × {item.quantity} ={' '}
-                </span>
-                <span className="font-bold font-mono text-gray-800 dark:text-gray-200">
-                  {formatPrice(item.subtotal)}
-                </span>
-              </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>
@@ -122,6 +208,68 @@ const SettlementInvoiceSummary: React.FC<SettlementInvoiceSummaryProps> = ({ bil
         </span>
       </div>
     </div>
+  </div>
+);
+
+interface SettlementUnservedWarningProps {
+  summary: IBillUnservedSummary;
+  isCancellingAll: boolean;
+  confirmUnserved: boolean;
+  onCancelAllQueued: () => void;
+  onToggleConfirm: (checked: boolean) => void;
+}
+
+const SettlementUnservedWarning: React.FC<SettlementUnservedWarningProps> = ({
+  summary,
+  isCancellingAll,
+  confirmUnserved,
+  onCancelAllQueued,
+  onToggleConfirm,
+}) => (
+  <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 space-y-2.5 text-xs text-amber-900 dark:text-amber-200">
+    <div className="flex items-start justify-between gap-2 flex-wrap">
+      <div className="flex items-start gap-2 flex-1 min-w-0">
+        <AlertTriangle size={16} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+        <div className="space-y-0.5">
+          <p className="font-bold text-sm">
+            Còn {summary.totalUnserved} món chưa đánh dấu &quot;Đã phục vụ&quot;
+          </p>
+          <p className="opacity-90">
+            Chờ bếp làm: <strong>{summary.queuedCount}</strong> · Đang nấu:{' '}
+            <strong>{summary.preparingCount}</strong> · Đã xong chờ bưng:{' '}
+            <strong>{summary.readyCount}</strong>. Kiểm tra lại để tránh thu tiền món khách chưa dùng.
+          </p>
+        </div>
+      </div>
+
+      {summary.queuedCount > 0 && (
+        <button
+          type="button"
+          disabled={isCancellingAll}
+          onClick={onCancelAllQueued}
+          className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50 shrink-0"
+        >
+          <XCircle size={13} />
+          <span>
+            {isCancellingAll
+              ? 'Đang hủy...'
+              : `Hủy tất cả món chưa làm (${summary.queuedCount})`}
+          </span>
+        </button>
+      )}
+    </div>
+
+    <label className="flex items-start gap-2 pt-2 border-t border-amber-200 dark:border-amber-800/70 cursor-pointer select-none">
+      <input
+        type="checkbox"
+        checked={confirmUnserved}
+        onChange={(e) => onToggleConfirm(e.target.checked)}
+        className="mt-0.5 rounded border-amber-400 text-primary focus:ring-primary cursor-pointer"
+      />
+      <span className="font-medium leading-snug">
+        Tôi đã kiểm tra với khách/bếp và xác nhận vẫn tính các món chưa cập nhật &quot;Đã phục vụ&quot; vào hóa đơn này.
+      </span>
+    </label>
   </div>
 );
 
@@ -303,6 +451,9 @@ export const ReservationSettlementModal: React.FC<ReservationSettlementModalProp
   const [cashNote, setCashNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [onlinePayUrl, setOnlinePayUrl] = useState<string | null>(null);
+  const [cancellingItemId, setCancellingItemId] = useState<string | null>(null);
+  const [isCancellingAllQueued, setIsCancellingAllQueued] = useState(false);
+  const [confirmUnserved, setConfirmUnserved] = useState(false);
 
   const printAreaRef = useRef<HTMLDivElement>(null);
 
@@ -326,6 +477,7 @@ export const ReservationSettlementModal: React.FC<ReservationSettlementModalProp
       setOnlinePayUrl(null);
       setCashNote('');
       setPaymentMethod('CASH');
+      setConfirmUnserved(false);
     }
   }, [isOpen, reservation?.id, loadBill]);
 
@@ -359,14 +511,62 @@ export const ReservationSettlementModal: React.FC<ReservationSettlementModalProp
     };
   }, [isOpen, reservation?.id, loadBill, onSettledSuccess]);
 
+  const handleCancelQueuedItem = async (item: IBillItem) => {
+    setCancellingItemId(item.id);
+    try {
+      await kitchenService.updateOrderItemStatus(item.id, {
+        status: 'CANCELLED',
+        cancelledReason: 'Hủy món chưa làm trước khi quyết toán',
+      });
+      toast.success(`Đã hủy "${item.name}" khỏi hóa đơn và hàng đợi bếp.`);
+      setConfirmUnserved(false);
+      await loadBill();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Không thể hủy món chưa làm.');
+    } finally {
+      setCancellingItemId(null);
+    }
+  };
+
+  const handleCancelAllQueued = async () => {
+    if (!bill) return;
+    const queuedItems = bill.items.filter((item) => item.status === 'QUEUED');
+    if (queuedItems.length === 0) return;
+
+    setIsCancellingAllQueued(true);
+    try {
+      await Promise.all(
+        queuedItems.map((item) =>
+          kitchenService.updateOrderItemStatus(item.id, {
+            status: 'CANCELLED',
+            cancelledReason: 'Hủy món chưa làm trước khi quyết toán',
+          }),
+        ),
+      );
+      toast.success(`Đã hủy ${queuedItems.length} món chưa làm khỏi hóa đơn.`);
+      setConfirmUnserved(false);
+      await loadBill();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Không thể hủy các món chưa làm.');
+    } finally {
+      setIsCancellingAllQueued(false);
+    }
+  };
+
   const handleSettle = async () => {
     if (!reservation?.id || !bill) return;
+    const unserved = computeClientUnservedSummary(bill);
+    if (unserved.totalUnserved > 0 && !confirmUnserved) {
+      toast.error('Vui lòng hủy món chưa làm hoặc xác nhận các món chưa phục vụ trước khi quyết toán.');
+      return;
+    }
 
     setIsSubmitting(true);
     try {
       const res: any = await reservationService.settleBill(reservation.id, {
         paymentMethod,
         note: cashNote.trim() || undefined,
+        confirmUnservedItems: unserved.totalUnserved > 0 ? true : undefined,
       });
 
       const resData = res?.data?.data || res?.data || res;
@@ -420,9 +620,32 @@ export const ReservationSettlementModal: React.FC<ReservationSettlementModalProp
       );
     }
 
+    const unservedSummary = computeClientUnservedSummary(bill);
+    const hasUnservedItems = !bill.isSettled && unservedSummary.totalUnserved > 0;
+    const settleDisabled =
+      isSubmitting ||
+      isCancellingAllQueued ||
+      Boolean(cancellingItemId) ||
+      (hasUnservedItems && !confirmUnserved);
+
     return (
       <div className="space-y-4 text-sm">
-        <SettlementInvoiceSummary bill={bill} printAreaRef={printAreaRef} />
+        <SettlementInvoiceSummary
+          bill={bill}
+          printAreaRef={printAreaRef}
+          cancellingItemId={cancellingItemId}
+          onCancelQueuedItem={handleCancelQueuedItem}
+        />
+
+        {hasUnservedItems && (
+          <SettlementUnservedWarning
+            summary={unservedSummary}
+            isCancellingAll={isCancellingAllQueued}
+            confirmUnserved={confirmUnserved}
+            onCancelAllQueued={handleCancelAllQueued}
+            onToggleConfirm={setConfirmUnserved}
+          />
+        )}
 
         <SettlementPaymentSection
           bill={bill}
@@ -456,7 +679,7 @@ export const ReservationSettlementModal: React.FC<ReservationSettlementModalProp
             {!bill.isSettled && (
               <button
                 type="button"
-                disabled={isSubmitting}
+                disabled={settleDisabled}
                 onClick={handleSettle}
                 className="px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-xl text-sm font-semibold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
