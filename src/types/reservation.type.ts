@@ -1,4 +1,4 @@
-import { IInvoice } from './dine-in.type';
+import { IInvoice, KitchenItemStatus } from './dine-in.type';
 import { PaymentProvider, IPaymentTransaction } from './payment.type';
 
 export type ReservationStatus =
@@ -144,6 +144,15 @@ export interface IBillItem {
   subtotal: number;
   note?: string | null;
   imageUrl?: string | null;
+  batchNumber?: number;
+  status?: KitchenItemStatus;
+}
+
+export interface IBillUnservedSummary {
+  queuedCount: number;
+  preparingCount: number;
+  readyCount: number;
+  totalUnserved: number;
 }
 
 export interface IReservationBill {
@@ -169,6 +178,7 @@ export interface IReservationBill {
     floor?: number;
   } | null;
   items: IBillItem[];
+  unservedSummary?: IBillUnservedSummary;
   totalFoodAmount: number;
   depositAmount: number;
   settlementAmount: number;

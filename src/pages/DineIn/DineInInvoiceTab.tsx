@@ -134,6 +134,19 @@ export const DineInInvoiceTab: React.FC<DineInInvoiceTabProps> = ({
   const subtotalNum = Number(activeInvoice.subtotal || 0);
   const discountNum = Number(activeInvoice.discountAmount || 0);
   const finalNum = Number(activeInvoice.finalAmount || 0);
+  const unservedItemsCount = batches.reduce(
+    (sum, batch) =>
+      sum +
+      batch.items.filter(
+        (item) =>
+          item.status === 'QUEUED' || item.status === 'PREPARING' || item.status === 'READY',
+      ).length,
+    0,
+  );
+  const paymentRequestMessage =
+    unservedItemsCount > 0
+      ? `Hóa đơn ${activeInvoice.invoiceCode} tại ${tableNumber} có tổng tạm tính ${formatPrice(finalNum)}. Lưu ý: Hiện còn ${unservedItemsCount} món đang chờ bếp làm hoặc chưa mang ra bàn — nhân viên sẽ xác nhận hủy món chưa làm hoặc gói mang về trước khi thu tiền.`
+      : `Hóa đơn ${activeInvoice.invoiceCode} tại ${tableNumber} có tổng cộng ${formatPrice(finalNum)}. Nhân viên phục vụ sẽ nhận thông báo ngay và đến bàn hỗ trợ bạn thanh toán.`;
 
   return (
     <div className="space-y-4 pb-8">
@@ -335,7 +348,7 @@ export const DineInInvoiceTab: React.FC<DineInInvoiceTabProps> = ({
         onClose={() => !requestingPay && setShowConfirmPay(false)}
         onConfirm={handleConfirmPaymentRequest}
         title="Yêu cầu thanh toán tại bàn?"
-        message={`Hóa đơn ${activeInvoice.invoiceCode} tại ${tableNumber} có tổng cộng ${formatPrice(finalNum)}. Nhân viên phục vụ sẽ nhận thông báo ngay và đến bàn hỗ trợ bạn thanh toán.`}
+        message={paymentRequestMessage}
         confirmText="Gửi yêu cầu thanh toán"
         cancelText="Gọi thêm món"
         type="info"

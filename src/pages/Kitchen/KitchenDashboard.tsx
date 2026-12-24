@@ -474,16 +474,28 @@ export const KitchenDashboard: React.FC = () => {
       void fetchQueueRef.current(false);
     };
 
+    const handleInvoiceClosed = () => {
+      void fetchQueueRef.current(false);
+    };
+
+    const handleReservationUpdated = () => {
+      void fetchQueueRef.current(false);
+    };
+
     socketService.on('kitchen:new_batch', handleNewBatch);
     socketService.on('kitchen:item_updated', handleItemUpdated);
     socketService.on('pickupOrder:created', handlePickupCreated);
     socketService.on('pickupOrder:statusChanged', handlePickupStatusChanged);
+    socketService.on('table:invoice_closed', handleInvoiceClosed);
+    socketService.on('reservation:updated', handleReservationUpdated);
 
     return () => {
       socketService.off('kitchen:new_batch', handleNewBatch);
       socketService.off('kitchen:item_updated', handleItemUpdated);
       socketService.off('pickupOrder:created', handlePickupCreated);
       socketService.off('pickupOrder:statusChanged', handlePickupStatusChanged);
+      socketService.off('table:invoice_closed', handleInvoiceClosed);
+      socketService.off('reservation:updated', handleReservationUpdated);
       socketService.leaveKitchen(effectiveBranchId);
       socketService.leaveBranch(effectiveBranchId);
     };
