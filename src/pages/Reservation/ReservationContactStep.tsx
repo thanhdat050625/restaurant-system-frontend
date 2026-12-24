@@ -11,6 +11,7 @@ import { PaymentProviderLogo } from '../../components/common/PaymentProviderLogo
 import { SectionTitle, StepActions } from './reservationUi';
 import { ui } from './reservationUtils';
 import { formatPrice } from '../../utils/helpers';
+import { computeReservationDeposit } from '../../utils/reservationDeposit';
 
 interface ReservationContactStepProps {
   name: string;
@@ -68,12 +69,13 @@ export const ReservationContactStep: React.FC<ReservationContactStepProps> = ({
 }) => {
   const normalizedPhone = phone.replace(/[\s.-]/g, '');
   const phoneInvalid = phone.trim() !== '' && !PHONE_PATTERN.test(normalizedPhone);
+  const depositAmount = computeReservationDeposit(preOrdersTotal);
 
   let nextLabel = 'Xác nhận đặt bàn';
   if (isSubmitting) {
     nextLabel = 'Đang ghi nhận đặt bàn...';
   } else if (hasPreOrders) {
-    nextLabel = `Thanh toán cọc ${formatPrice(preOrdersTotal)}`;
+    nextLabel = `Thanh toán cọc ${formatPrice(depositAmount)}`;
   }
 
   return (
@@ -148,9 +150,13 @@ export const ReservationContactStep: React.FC<ReservationContactStepProps> = ({
                   <p className="text-xs text-text-secondary dark:text-text-light mt-0.5">
                     Đơn có chọn trước món. Vui lòng chọn cổng thanh toán trực tuyến để đặt cọc.
                   </p>
+                  <p className="text-xs text-text-secondary dark:text-text-light mt-1">
+                    Tiền món {formatPrice(preOrdersTotal)} · Cọc tối thiểu 50.000đ hoặc 20% tiền món, phần còn lại
+                    thanh toán khi dùng bữa.
+                  </p>
                 </div>
                 <span className="text-sm font-extrabold text-primary font-mono bg-primary/10 px-3 py-1 rounded-xl">
-                  {formatPrice(preOrdersTotal)}
+                  {formatPrice(depositAmount)}
                 </span>
               </div>
             </legend>

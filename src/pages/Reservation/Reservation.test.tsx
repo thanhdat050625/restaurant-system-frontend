@@ -283,7 +283,7 @@ describe('Reservation', () => {
           purpose: 'RESERVATION_DEPOSIT',
           reservationId: 'res-1',
           provider: 'SEPAY',
-          amount: 95000,
+          amount: 50000,
           status: 'PENDING',
           expiresAt: '2026-12-20T09:15:00.000Z',
           createdAt: '2026-12-20T09:00:00.000Z',
@@ -350,7 +350,7 @@ describe('Reservation', () => {
     expect(screen.queryByText('Tại nhà hàng')).not.toBeInTheDocument();
     expect(screen.getByAltText('MoMo')).toBeInTheDocument();
     expect(screen.getByAltText('SePay')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Thanh toán cọc/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Thanh toán cọc 50\.000/i }));
 
     expect(await screen.findByText('FH-2026-001')).toBeInTheDocument();
     expect(screen.getByText(/Chờ thanh toán/)).toBeInTheDocument();
